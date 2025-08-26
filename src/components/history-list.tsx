@@ -28,7 +28,7 @@ export function HistoryList() {
   useEffect(() => {
     const lowercasedFilter = searchTerm.toLowerCase();
     const filteredData = allHistory.filter(item => {
-        const primaryGuess = item.speciesGuesses && item.speciesGuesses[0] ? item.speciesGuesses[0] : null;
+        const primaryGuess = item.speciesGuess;
         if (!primaryGuess) return false;
 
         const speciesMatch = primaryGuess.commonName.toLowerCase().includes(lowercasedFilter);
@@ -78,7 +78,7 @@ export function HistoryList() {
         ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredHistory.map((item) => {
-                const primaryGuess = item.speciesGuesses && item.speciesGuesses[0] ? item.speciesGuesses[0] : null;
+                const primaryGuess = item.speciesGuess;
                 if (!primaryGuess) return null;
 
                 return (

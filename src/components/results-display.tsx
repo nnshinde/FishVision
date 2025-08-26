@@ -27,8 +27,6 @@ export function ResultsDisplay() {
   const [isAnalyzingHealth, setIsAnalyzingHealth] = useState(false);
   const [history, setHistory] = useState<ScanResult[]>([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
-  const [showManualInput, setShowManualInput] = useState(false);
-  const [manualSpeciesName, setManualSpeciesName] = useState('');
   const router = useRouter();
   const { toast } = useToast();
 
@@ -62,7 +60,7 @@ export function ResultsDisplay() {
   const handleHealthAnalysis = async () => {
     if (!result) return;
     setIsAnalyzingHealth(true);
-    const primaryGuess = result.speciesGuesses[0];
+    const primaryGuess = result.speciesGuess;
 
     const healthResult = await performHealthAnalysis({
       photoDataUri: result.photoDataUri,
@@ -112,7 +110,7 @@ export function ResultsDisplay() {
   };
 
   const submitQuestion = async (question: string) => {
-    if (!question.trim() || !result || !result.speciesGuesses[0]) return;
+    if (!question.trim() || !result || !result.speciesGuess) return;
   
     setIsChatting(true);
   
@@ -125,7 +123,7 @@ export function ResultsDisplay() {
     setResult(updatedResultWithUserMessage);
   
     const chatRequest = {
-      speciesName: result.speciesGuesses[0].commonName,
+      speciesName: result.speciesGuess.commonName,
       diseaseDescription: result.diseaseInfo?.name || '',
       question: question,
     };
@@ -169,57 +167,6 @@ export function ResultsDisplay() {
   const handleSuggestionClick = (suggestion: string) => {
     submitQuestion(suggestion);
   };
-  
-  const handleSelectSpecies = (selectedIndex: number) => {
-    if (!result || selectedIndex === 0) return;
-
-    const newGuesses = [...result.speciesGuesses];
-    const selectedGuess = newGuesses.splice(selectedIndex, 1)[0];
-    newGuesses.unshift(selectedGuess);
-
-    const updatedResult: ScanResult = {
-      ...result,
-      speciesGuesses: newGuesses,
-      // Reset health analysis when species changes
-      diseaseDetected: null, 
-      diseaseInfo: null,
-    };
-    
-    setResult(updatedResult);
-    setLatestScan(updatedResult);
-    if(isSaved) {
-        saveScanToHistory(updatedResult);
-    }
-  };
-
-  const handleManualSpeciesSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!manualSpeciesName.trim() || !result) return;
-    
-    const manualGuess: SpeciesGuess = {
-      commonName: manualSpeciesName.trim(),
-      scientificName: 'Manually Specified',
-      confidenceLevel: 1, // Treat as 100% confident since user provided it
-    };
-
-    const updatedResult: ScanResult = {
-      ...result,
-      speciesGuesses: [manualGuess, ...result.speciesGuesses.filter(g => g.scientificName !== 'Manually Specified')],
-      diseaseDetected: null, 
-      diseaseInfo: null,
-    };
-
-    setResult(updatedResult);
-    setLatestScan(updatedResult);
-    if (isSaved) {
-      saveScanToHistory(updatedResult);
-    }
-
-    setManualSpeciesName('');
-    setShowManualInput(false);
-    toast({ title: "Species Updated", description: `Analysis will now use "${manualGuess.commonName}".` });
-  };
-
 
   if (loading) {
     return (
@@ -244,7 +191,7 @@ export function ResultsDisplay() {
     );
   }
 
-  if (!result || !result.speciesGuesses || result.speciesGuesses.length === 0) {
+  if (!result || !result.speciesGuess) {
     return (
       <Card className="w-full text-center py-12 shadow-lg">
          <CardHeader>
@@ -259,7 +206,7 @@ export function ResultsDisplay() {
     );
   }
 
-  const primaryGuess = result.speciesGuesses[0];
+  const primaryGuess = result.speciesGuess;
   const suggestions = [
     `Diet?`,
     `Tank size?`,
@@ -309,50 +256,19 @@ export function ResultsDisplay() {
             <Card>
               <CardHeader className="p-4">
                   <CardTitle className="text-lg flex items-center gap-2"><Thermometer className="h-5 w-5"/> Species Identification</CardTitle>
-                  <CardDescription className="text-xs">Select the most likely match below, or enter one manually.</CardDescription>
               </CardHeader>
               <CardContent className="p-4 pt-0 space-y-2">
-                {result.speciesGuesses.map((guess, index) => (
-                    <button 
-                        key={index} 
-                        className={cn(
-                            "w-full text-left p-3 rounded-md border transition-all flex items-center justify-between",
-                            index === 0 ? "bg-accent/30 border-accent shadow" : "hover:bg-muted/50"
-                        )}
-                        onClick={() => handleSelectSpecies(index)}
-                        disabled={index === 0}
-                    >
-                        <div>
-                            <p className={cn("font-semibold", index === 0 && "text-accent-foreground")}>{guess.commonName}</p>
-                            <p className="text-xs text-muted-foreground italic">{guess.scientificName}</p>
-                        </div>
-                        <div className='flex items-center gap-2'>
-                             <Badge variant={guess.scientificName === 'Manually Specified' ? 'default' : (index === 0 ? 'default' : 'secondary')} className={cn(index === 0 && "bg-accent text-accent-foreground")}>
-                                {guess.scientificName === 'Manually Specified' ? 'Manual' : `${(guess.confidenceLevel * 100).toFixed(0)}%`}
-                            </Badge>
-                            {index === 0 && <Check className="h-5 w-5 text-primary" />}
-                        </div>
-                    </button>
-                ))}
-                <div className="pt-2">
-                  {showManualInput ? (
-                    <form onSubmit={handleManualSpeciesSubmit} className="flex gap-2">
-                      <Input
-                        value={manualSpeciesName}
-                        onChange={(e) => setManualSpeciesName(e.target.value)}
-                        placeholder="Enter fish name..."
-                        className="h-9"
-                        autoFocus
-                      />
-                      <Button type="submit" size="sm">Save</Button>
-                      <Button type="button" size="sm" variant="ghost" onClick={() => setShowManualInput(false)}>Cancel</Button>
-                    </form>
-                  ) : (
-                    <Button variant="link" size="sm" className="text-muted-foreground p-0 h-auto" onClick={() => setShowManualInput(true)}>
-                      <Edit className="mr-1 h-3 w-3" />
-                      Incorrect? Enter species manually
-                    </Button>
-                  )}
+                <div className="w-full text-left p-3 rounded-md border bg-accent/30 border-accent shadow flex items-center justify-between">
+                    <div>
+                        <p className="font-semibold text-accent-foreground">{primaryGuess.commonName}</p>
+                        <p className="text-xs text-muted-foreground italic">{primaryGuess.scientificName}</p>
+                    </div>
+                    <div className='flex items-center gap-2'>
+                         <Badge variant={'default'} className="bg-accent text-accent-foreground">
+                            {`${(primaryGuess.confidenceLevel * 100).toFixed(0)}%`}
+                        </Badge>
+                        <Check className="h-5 w-5 text-primary" />
+                    </div>
                 </div>
               </CardContent>
             </Card>
@@ -369,7 +285,18 @@ export function ResultsDisplay() {
                <CardContent className="p-4 pt-0 space-y-4">
                   {result.diseaseDetected === null && (
                     <div className="flex flex-col items-start gap-4">
-                        <p className="text-muted-foreground">The species has been identified. Would you like to check this fish for common diseases?</p>
+                        {result.healthCheckRecommended ? (
+                          <Alert variant="destructive" className="bg-destructive/10 border-destructive/30">
+                            <ShieldAlert className="h-4 w-4" />
+                            <AlertTitle className="font-semibold">Health Check Recommended</AlertTitle>
+                            <AlertDescription>
+                                Our AI noticed potential signs of a health issue. We recommend running a full health analysis.
+                            </AlertDescription>
+                          </Alert>
+                        ) : (
+                           <p className="text-muted-foreground">The species has been identified. Would you like to check this fish for common diseases?</p>
+                        )}
+                       
                         <Button onClick={handleHealthAnalysis} disabled={isAnalyzingHealth}>
                             {isAnalyzingHealth ? (
                                 <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Analyzing...</>

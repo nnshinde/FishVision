@@ -19,14 +19,15 @@ export async function performSpeciesIdentification(
   try {
     const speciesResult = await identifyFishSpecies({ photoDataUri });
     
-    if (!speciesResult.guesses || speciesResult.guesses.length === 0) {
+    if (!speciesResult.speciesGuess) {
       return { success: false, error: 'Could not identify the fish species.' };
     }
 
     const result: ScanResult = {
       id: new Date().getTime().toString(), // Use timestamp for simple unique ID
       photoDataUri,
-      speciesGuesses: speciesResult.guesses,
+      speciesGuess: speciesResult.speciesGuess,
+      healthCheckRecommended: speciesResult.healthCheckRecommended,
       diseaseDetected: null, // Set to null initially
       diseaseInfo: null,
       timestamp: new Date().toISOString(),

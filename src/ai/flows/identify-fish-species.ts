@@ -1,7 +1,7 @@
 'use server';
 
 /**
- * @fileOverview An AI agent for identifying fish species from an image.
+ * @fileOverview An AI agent for identifying fish species from an image and providing a preliminary health assessment.
  *
  * - identifyFishSpecies - A function that handles the fish species identification process.
  * - IdentifyFishSpeciesInput - The input type for the identifyFishSpecies function.
@@ -21,11 +21,12 @@ const IdentifyFishSpeciesInputSchema = z.object({
 export type IdentifyFishSpeciesInput = z.infer<typeof IdentifyFishSpeciesInputSchema>;
 
 const IdentifyFishSpeciesOutputSchema = z.object({
-  guesses: z.array(z.object({
+  speciesGuess: z.object({
     commonName: z.string().describe('The common name of the fish.'),
     scientificName: z.string().describe('The scientific (Latin) name of the fish.'),
     confidenceLevel: z.number().describe('The confidence level of the identification (0-1).'),
-  })).describe('A list of the top 3 possible fish species identified, ordered by confidence.'),
+  }).describe('The single most likely fish species identified.'),
+  healthCheckRecommended: z.boolean().describe('Whether a follow-up health check is recommended based on visual indicators.')
 });
 export type IdentifyFishSpeciesOutput = z.infer<typeof IdentifyFishSpeciesOutputSchema>;
 
@@ -39,13 +40,14 @@ const prompt = ai.definePrompt({
   output: {schema: IdentifyFishSpeciesOutputSchema},
   prompt: `You are an expert marine biologist specializing in identifying fish species.
 
-You will use this information to identify the fish species from the provided photo.
+You will use this information to identify the fish species from the provided photo. You will also do a quick preliminary check for any obvious signs of disease (like white spots, damaged fins, or unusual growths).
 
-Analyze the following image and provide the top 3 most likely fish species matches. For each match, provide its common name, its scientific (Latin) name, and a confidence level (0-1).
+1.  Analyze the following image and provide the single most likely fish species match. For the match, provide its common name, its scientific (Latin) name, and a confidence level (0-1).
+2.  Based on your visual check, set 'healthCheckRecommended' to true if you see any potential signs of disease or abnormalities. Otherwise, set it to false.
 
 Photo: {{media url=photoDataUri}}
 
-Ensure the output is structured according to the IdentifyFishSpeciesOutputSchema. Order the guesses from most to least confident.
+Ensure the output is structured according to the IdentifyFishSpeciesOutputSchema.
 `,
 });
 
