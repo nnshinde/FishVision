@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { performChat } from '@/app/scan/actions';
@@ -293,9 +293,13 @@ export function ResultsDisplay() {
                 </AlertDescription>
             </Alert>
             <div className="flex flex-col sm:flex-row gap-2 w-full">
-                <Button onClick={handleSaveToHistory} disabled={isSaved} className="w-full sm:w-auto">
+                <Button onClick={() => router.push('/scan')} className="w-full sm:w-auto">
+                    <ScanLine className="mr-2 h-4 w-4" />
+                    Scan New Fish
+                </Button>
+                <Button onClick={handleSaveToHistory} disabled={isSaved} variant="outline" className="w-full sm:w-auto">
                   <Save className="mr-2 h-4 w-4" />
-                  {isSaved ? 'Saved to History' : 'Save to History'}
+                  {isSaved ? 'Saved' : 'Save'}
                 </Button>
                 <Link 
                   href={`https://www.google.com/search?q=${encodeURIComponent(primaryGuess.commonName + (result.diseaseDetected && result.diseaseInfo ? ' ' + result.diseaseInfo.name : ''))}`} 
@@ -373,3 +377,5 @@ export function ResultsDisplay() {
     </div>
   );
 }
+
+    
