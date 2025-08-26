@@ -12,6 +12,8 @@ import { useToast } from '@/hooks/use-toast';
 import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
+const MAX_IMAGE_DIMENSION = 1024; // Max width/height for the resized image
+
 export function ScanForm() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -77,21 +79,6 @@ export function ScanForm() {
         setPreview(dataUri);
     }
   };
-
-  const dataURLtoFile = (dataurl: string, filename: string) => {
-    const arr = dataurl.split(',');
-    if (arr.length < 2) return null;
-    const mimeMatch = arr[0].match(/:(.*?);/);
-    if (!mimeMatch) return null;
-    const mime = mimeMatch[1];
-    const bstr = atob(arr[1]);
-    let n = bstr.length;
-    const u8arr = new Uint8Array(n);
-    while(n--){
-        u8arr[n] = bstr.charCodeAt(n);
-    }
-    return new File([u8arr], filename, {type:mime});
-  }
   
   const resetSelection = () => {
       setPreview(null);
@@ -101,18 +88,76 @@ export function ScanForm() {
       }
   }
 
+  const resizeImage = (file: File | Blob): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = (event) => {
+        const img = document.createElement('img');
+        img.src = event.target?.result as string;
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let { width, height } = img;
+
+          if (width > height) {
+            if (width > MAX_IMAGE_DIMENSION) {
+              height = Math.round((height * MAX_IMAGE_DIMENSION) / width);
+              width = MAX_IMAGE_DIMENSION;
+            }
+          } else {
+            if (height > MAX_IMAGE_DIMENSION) {
+              width = Math.round((width * MAX_IMAGE_DIMENSION) / height);
+              height = MAX_IMAGE_DIMENSION;
+            }
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            return reject(new Error('Could not get canvas context'));
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.9)); // Get JPEG with 90% quality
+        };
+        img.onerror = (error) => reject(error);
+      };
+      reader.onerror = (error) => reject(error);
+    });
+  };
+
+  const dataURLtoBlob = (dataurl: string): Blob | null => {
+      const arr = dataurl.split(',');
+      if (arr.length < 2) return null;
+      const mimeMatch = arr[0].match(/:(.*?);/);
+      if (!mimeMatch) return null;
+      const mime = mimeMatch[1];
+      const bstr = atob(arr[1]);
+      let n = bstr.length;
+      const u8arr = new Uint8Array(n);
+      while (n--) {
+          u8arr[n] = bstr.charCodeAt(n);
+      }
+      return new Blob([u8arr], { type: mime });
+  }
+
   const handleScan = async () => {
-    let photoDataUri: string | null = null;
+    let imageDataSource: File | Blob | null = null;
 
     if (mode === 'upload') {
       if (!file) {
         setError('Please select an image first.');
         return;
       }
+      imageDataSource = file;
     } else { // camera mode
       if (!preview) {
         setError('Please capture a photo first.');
         return;
+      }
+      imageDataSource = dataURLtoBlob(preview);
+      if (!imageDataSource) {
+          setError('Could not process captured image.');
+          return;
       }
     }
 
@@ -126,21 +171,14 @@ export function ScanForm() {
     setError(null);
     setLatestScan(null);
 
-    if (mode === 'upload' && file) {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => {
-        photoDataUri = reader.result as string;
-        runAnalysis(photoDataUri);
-      };
-      reader.onerror = () => {
-        setIsLoading(false);
-        setError("Failed to read the file.");
-        toast({ variant: "destructive", title: "File Error", description: "Could not read the selected file." });
-      };
-    } else if (mode === 'camera' && preview) {
-      photoDataUri = preview;
-      runAnalysis(photoDataUri);
+    try {
+      const resizedDataUri = await resizeImage(imageDataSource);
+      runAnalysis(resizedDataUri);
+    } catch (e) {
+      setIsLoading(false);
+      const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred during image processing.';
+      setError(`Failed to process image: ${errorMessage}`);
+      toast({ variant: "destructive", title: "Image Error", description: "Could not process the selected image." });
     }
   };
 
