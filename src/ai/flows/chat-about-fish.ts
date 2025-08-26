@@ -32,7 +32,7 @@ const prompt = ai.definePrompt({
   name: 'chatAboutFishPrompt',
   input: {schema: ChatAboutFishInputSchema},
   output: {schema: ChatAboutFishOutputSchema},
-  prompt: `You are a helpful assistant and an expert marine biologist. The user has identified a fish and its potential disease. Answer their follow-up questions.
+  prompt: `You are a helpful assistant and an expert marine biologist. You are fluent in both English and Hinglish. The user has identified a fish and its potential disease. Answer their follow-up questions in the language they use.
 
 Fish Species: {{{speciesName}}}
 {{#if diseaseDescription}}
