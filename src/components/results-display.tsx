@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -11,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { performChat } from '@/app/scan/actions';
@@ -46,15 +47,13 @@ export function ResultsDisplay() {
     }
   };
 
-  const handleChatSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!chatInput.trim() || !result) return;
+  const submitQuestion = async (question: string) => {
+    if (!question.trim() || !result) return;
   
     setIsChatting(true);
   
-    const userMessage: ChatMessage = { role: 'user', content: chatInput };
+    const userMessage: ChatMessage = { role: 'user', content: question };
   
-    // Optimistically update UI
     const updatedResultWithUserMessage = {
         ...result,
         chatHistory: [...(result.chatHistory || []), userMessage],
@@ -64,10 +63,8 @@ export function ResultsDisplay() {
     const chatRequest = {
       speciesName: result.speciesName,
       diseaseDescription: result.diseaseDescription,
-      question: chatInput,
+      question: question,
     };
-  
-    setChatInput('');
   
     const res = await performChat(chatRequest);
   
@@ -97,6 +94,16 @@ export function ResultsDisplay() {
     }
   
     setIsChatting(false);
+  };
+
+  const handleChatSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    submitQuestion(chatInput);
+    setChatInput('');
+  };
+
+  const handleSuggestionClick = (suggestion: string) => {
+    submitQuestion(suggestion);
   };
   
   if (loading) {
@@ -138,6 +145,17 @@ export function ResultsDisplay() {
   }
 
   const confidencePercentage = (result.confidenceLevel * 100).toFixed(0);
+  
+  const suggestions = [
+    `What does a ${result.speciesName} eat?`,
+    `What is the typical habitat for a ${result.speciesName}?`,
+    `How big can a ${result.speciesName} get?`,
+    `Is ${result.speciesName} good for aquariums?`
+  ];
+  
+  if (result.diseaseDetected) {
+      suggestions.push(`How do I treat ${result.diseaseDescription}?`);
+  }
 
   return (
     <div className="space-y-8">
@@ -207,16 +225,33 @@ export function ResultsDisplay() {
                   </div>
                 ))
               ) : (
-                <div className="flex items-center justify-center h-full text-muted-foreground">
-                  <p>Chat history will appear here.</p>
+                <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+                  <Sparkles className="h-8 w-8 mb-2" />
+                  <p>Ask a question or try a suggestion!</p>
                 </div>
               )}
             </div>
+             {(result.chatHistory || []).length === 0 && (
+                <div className="flex flex-wrap gap-2">
+                    {suggestions.map((q, i) => (
+                        <Button
+                          key={i}
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleSuggestionClick(q)}
+                          disabled={isChatting}
+                          className="text-xs h-auto py-1 px-2"
+                        >
+                          {q}
+                        </Button>
+                    ))}
+                </div>
+            )}
             <form onSubmit={handleChatSubmit} className="flex gap-2">
               <Input
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder={`e.g., What does a ${result.speciesName} eat?`}
+                placeholder="Ask another question..."
                 disabled={isChatting}
               />
               <Button type="submit" disabled={isChatting || !chatInput.trim()}>
@@ -234,3 +269,4 @@ export function ResultsDisplay() {
     </div>
   );
 }
+
