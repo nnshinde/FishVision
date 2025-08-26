@@ -288,7 +288,7 @@ export function ScanForm() {
               </TabsTrigger>
           </TabsList>
           <TabsContent value="upload">
-              <div className="space-y-2 mt-2">
+              <div className="space-y-4 mt-2">
                   <div
                       className="relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors"
                       onClick={() => fileInputRef.current?.click()}
@@ -317,6 +317,9 @@ export function ScanForm() {
                           Clear Image
                       </Button>
                   )}
+                   <Button onClick={handleScan} disabled={!file || !preview || isLoading} className="w-full" size="lg">
+                      ✅ Scan Now
+                  </Button>
               </div>
           </TabsContent>
           <TabsContent value="camera">
@@ -381,11 +384,6 @@ export function ScanForm() {
           </Alert>
         )}
         
-        { mode === 'upload' &&
-          <Button onClick={handleScan} disabled={!file || !preview || isLoading} className="w-full" size="lg">
-              ✅ Scan Now
-          </Button>
-        }
       </>
     )}
     </div>
