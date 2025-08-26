@@ -40,8 +40,15 @@ export function getHistory(): ScanResult[] {
 
 export function saveScanToHistory(result: ScanResult) {
   if (typeof window === 'undefined') return;
+  
+  // Special case to clear history if result is null
+  if (result === null) {
+      window.localStorage.setItem(HISTORY_KEY, JSON.stringify([]));
+      return;
+  }
+
   const history = getHistory();
-  // Avoid duplicates
+  // Avoid duplicates by filtering out any existing item with the same ID
   const filteredHistory = history.filter(item => item.id !== result.id);
   const newHistory = [result, ...filteredHistory].slice(0, MAX_HISTORY_ITEMS);
   window.localStorage.setItem(HISTORY_KEY, JSON.stringify(newHistory));

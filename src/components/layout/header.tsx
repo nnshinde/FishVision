@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fish, History, Settings, ExternalLink } from "lucide-react";
+import { Fish, History, Settings } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -30,17 +30,6 @@ export function AppHeader() {
           </span>
         </Link>
         <nav className="flex flex-1 items-center justify-end space-x-2">
-          <a href="https://fishkeepersclub.com" target="_blank" rel="noopener noreferrer">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="flex items-center gap-2"
-                aria-label="FishkeepersClub.com"
-              >
-                <ExternalLink className="h-4 w-4" />
-                <span className="hidden sm:inline">FishkeepersClub.com</span>
-              </Button>
-          </a>
           {navLinks.map(({ href, icon: Icon, label }) => (
             <Link key={href} href={href} passHref>
               <Button

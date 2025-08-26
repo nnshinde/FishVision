@@ -261,14 +261,13 @@ export function ResultsDisplay() {
 
   const primaryGuess = result.speciesGuesses[0];
   const suggestions = [
-    `What does a ${primaryGuess.commonName} eat?`,
-    `What is the typical habitat for a ${primaryGuess.commonName}?`,
-    `How big can a ${primaryGuess.commonName} get?`,
-    `Is ${primaryGuess.commonName} good for aquariums?`
+    `Diet?`,
+    `Tank size?`,
+    `Habitat?`,
   ];
   
   if (result.diseaseDetected && result.diseaseInfo) {
-      suggestions.push(`Tell me more about treating ${result.diseaseInfo.name}.`);
+      suggestions.push(`Treatment for ${result.diseaseInfo.name}?`);
   }
 
   const canNavigate = history.length > 1 && currentIndex !== -1;
@@ -357,7 +356,7 @@ export function ResultsDisplay() {
                   <CardTitle className="text-lg flex items-center gap-2">
                     {result.diseaseDetected === null && <Stethoscope className="h-5 w-5" />}
                     {result.diseaseDetected === true && <Bug className="h-5 w-5 text-destructive"/>}
-                    {result.diseaseDetected === false && <CheckCircle className="h-5 w-5"/>}
+                    {result.diseaseDetected === false && <CheckCircle className="h-5 w-5 text-green-600"/>}
                     Health Analysis
                   </CardTitle>
                </CardHeader>
@@ -400,7 +399,7 @@ export function ResultsDisplay() {
                     </div>
                   )}
                   {result.diseaseDetected === false && (
-                    <p className="text-muted-foreground">No visible diseases or abnormalities detected.</p>
+                    <p className="text-green-700">No visible diseases or abnormalities detected.</p>
                   )}
                </CardContent>
             </Card>
@@ -423,17 +422,6 @@ export function ResultsDisplay() {
                   <Save className="mr-2 h-4 w-4" />
                   {isSaved ? 'Saved' : 'Save'}
                 </Button>
-                <Link 
-                  href={`https://www.google.com/search?q=${encodeURIComponent(primaryGuess.commonName + (result.diseaseDetected && result.diseaseInfo ? ' ' + result.diseaseInfo.name : ''))}`} 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="w-full sm:w-auto"
-                >
-                  <Button variant="outline" className="w-full">
-                    <Info className="mr-2 h-4 w-4" />
-                    Learn More
-                  </Button>
-                </Link>
             </div>
         </CardFooter>
       </Card>
@@ -461,22 +449,20 @@ export function ResultsDisplay() {
                 </div>
               )}
             </div>
-             {(result.chatHistory || []).length === 0 && (
-                <div className="flex flex-wrap gap-2">
-                    {suggestions.map((q, i) => (
-                        <Button
-                          key={i}
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleSuggestionClick(q)}
-                          disabled={isChatting}
-                          className="text-xs h-auto py-1 px-2"
-                        >
-                          {q}
-                        </Button>
-                    ))}
-                </div>
-            )}
+            <div className="flex flex-wrap gap-2">
+                {suggestions.map((q, i) => (
+                    <Button
+                      key={i}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleSuggestionClick(q)}
+                      disabled={isChatting}
+                      className="text-xs h-auto py-1 px-2"
+                    >
+                      {q}
+                    </Button>
+                ))}
+            </div>
             <form onSubmit={handleChatSubmit} className="flex gap-2">
               <Input
                 value={chatInput}

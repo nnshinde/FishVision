@@ -10,8 +10,9 @@ import { Input } from '@/components/ui/input';
 import { getPrivacySettings, setLatestScan } from '@/lib/history';
 import { performSpeciesIdentification } from '@/app/scan/actions';
 import { useToast } from '@/hooks/use-toast';
-import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle, Fish } from 'lucide-react';
+import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle, Fish, Info } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Progress } from './ui/progress';
 
 const MAX_IMAGE_DIMENSION = 1024; // Max width/height for the resized image
 
@@ -36,6 +37,7 @@ export function ScanForm() {
   const [mode, setMode] = useState<'upload' | 'camera'>('upload');
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [currentFact, setCurrentFact] = useState(funFacts[0]);
+  const [progress, setProgress] = useState(0);
   
   const router = useRouter();
   const { toast } = useToast();
@@ -79,7 +81,21 @@ export function ScanForm() {
 
   useEffect(() => {
     let factInterval: NodeJS.Timeout;
+    let progressInterval: NodeJS.Timeout;
+
     if (isLoading) {
+      setProgress(0);
+      
+      progressInterval = setInterval(() => {
+        setProgress(prev => {
+            if (prev >= 95) {
+                clearInterval(progressInterval);
+                return 95;
+            }
+            return prev + 5;
+        });
+      }, 500);
+
       factInterval = setInterval(() => {
         setCurrentFact(prevFact => {
           const currentIndex = funFacts.indexOf(prevFact);
@@ -88,7 +104,10 @@ export function ScanForm() {
         });
       }, 3000);
     }
-    return () => clearInterval(factInterval);
+    return () => {
+        clearInterval(factInterval);
+        clearInterval(progressInterval);
+    }
   }, [isLoading]);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -223,7 +242,9 @@ export function ScanForm() {
 
   const runAnalysis = async (photoDataUri: string) => {
       const result = await performSpeciesIdentification(photoDataUri);
-      setIsLoading(false);
+      
+      setProgress(100);
+
       if (result.success && result.data) {
         setLatestScan(result.data);
         toast({ title: "Identification Complete", description: "View your scan results now." });
@@ -232,6 +253,7 @@ export function ScanForm() {
         setError(result.error || 'An unexpected error occurred.');
         toast({ variant: "destructive", title: "Analysis Failed", description: result.error || 'Please try again.' });
       }
+      setIsLoading(false);
   }
 
 
@@ -242,6 +264,9 @@ export function ScanForm() {
             <LoaderCircle className="h-12 w-12 animate-spin text-primary mb-4" />
             <p className="text-xl font-semibold mb-2">Identifying...</p>
             <p className="text-muted-foreground max-w-xs">Our AI is analyzing your image. This may take a moment.</p>
+            <div className='w-full max-w-sm mt-4'>
+                <Progress value={progress} className="w-full" />
+            </div>
             <div className="mt-8 p-4 bg-accent/30 rounded-lg max-w-sm w-full">
               <p className="text-sm font-semibold text-accent-foreground mb-1 flex items-center justify-center gap-2"><Fish className="h-4 w-4" /> Did you know?</p>
               <p className="text-sm text-muted-foreground transition-opacity duration-500 ease-in-out">{currentFact}</p>
@@ -279,7 +304,7 @@ export function ScanForm() {
                       {preview && mode === 'upload' ? (
                       <Image src={preview} alt="Fish preview" layout="fill" objectFit="contain" className="rounded-lg p-2" />
                       ) : (
-                      <div className="text-center text-muted-foreground">
+                      <div className="text-center text-muted-foreground p-4">
                           <UploadCloud className="mx-auto h-12 w-12" />
                           <p className="mt-2 font-semibold">Click to upload or drag and drop</p>
                           <p className="text-xs">PNG, JPG, or WEBP</p>
@@ -303,9 +328,15 @@ export function ScanForm() {
                       </div>
                   ) : (
                       <div className="relative w-full aspect-video bg-muted rounded-lg flex items-center justify-center">
+                          <div className='absolute inset-2 border-2 border-dashed border-white/50 rounded-lg z-10 pointer-events-none flex items-center justify-center'>
+                             <div className='bg-black/30 p-2 rounded-md text-white text-xs flex items-center gap-1'>
+                               <Info className="h-3 w-3" />
+                               Ensure fish is centered & well-lit.
+                             </div>
+                          </div>
                           <video ref={videoRef} className="w-full h-full object-cover rounded-md" autoPlay muted playsInline />
                           {hasCameraPermission === false && (
-                              <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4">
+                              <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-muted">
                                 <AlertCircle className="h-8 w-8 text-destructive mb-2"/>
                                 <p className="font-semibold text-destructive">Camera permission denied.</p>
                                 <p className="text-xs text-muted-foreground">Please enable camera access in your browser settings to use this feature.</p>
@@ -326,10 +357,15 @@ export function ScanForm() {
                           </Button>
                       )}
                       {mode === 'camera' && preview && (
-                          <Button onClick={resetSelection} disabled={isLoading} className="w-full" variant="secondary">
+                          <>
+                           <Button onClick={resetSelection} disabled={isLoading} className="w-full" variant="secondary">
                               <RefreshCcw className="mr-2 h-5 w-5" />
                               Retake
-                          </Button>
+                           </Button>
+                            <Button onClick={handleScan} className="w-full">
+                                ✅ Scan Now
+                            </Button>
+                          </>
                       )}
                   </div>
               </div>
@@ -344,14 +380,14 @@ export function ScanForm() {
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
-
-        <Button onClick={handleScan} disabled={(!file && !preview) || isLoading} className="w-full" size="lg">
-            'Identify Fish'
-        </Button>
+        
+        { mode === 'upload' &&
+          <Button onClick={handleScan} disabled={!file || !preview || isLoading} className="w-full" size="lg">
+              ✅ Scan Now
+          </Button>
+        }
       </>
     )}
     </div>
   );
 }
-
-    

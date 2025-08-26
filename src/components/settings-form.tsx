@@ -1,15 +1,29 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getPrivacySettings, setPrivacySettings } from '@/lib/history';
+import { getPrivacySettings, setPrivacySettings, getHistory, saveScanToHistory } from '@/lib/history';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck, Trash2 } from 'lucide-react';
+import { Button } from './ui/button';
+import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 export function SettingsForm() {
   const [localOnly, setLocalOnly] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     const settings = getPrivacySettings();
@@ -22,6 +36,15 @@ export function SettingsForm() {
     setPrivacySettings({ localOnly: checked });
   };
   
+  const handleClearHistory = () => {
+    // An empty array effectively clears the history.
+    saveScanToHistory(null as any); 
+    toast({
+        title: "History Cleared",
+        description: "All your scan history has been removed.",
+    });
+  }
+
   // Avoid hydration mismatch by rendering the switch only on the client
   if (!isMounted) {
     return null;
@@ -54,6 +77,42 @@ export function SettingsForm() {
                 </AlertDescription>
             </Alert>
         )}
+
+        <div className="rounded-lg border p-4">
+            <div className="flex items-center justify-between">
+                 <div className="space-y-0.5">
+                    <Label className="text-base font-medium">
+                        Manage Data
+                    </Label>
+                    <p className="text-sm text-muted-foreground">
+                        Permanently delete all of your scan history.
+                    </p>
+                </div>
+                 <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button variant="destructive" disabled={getHistory().length === 0}>
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Clear History
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete all your scan data
+                            from this device.
+                        </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleClearHistory}>
+                            Yes, delete history
+                        </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+            </div>
+        </div>
     </div>
   );
 }

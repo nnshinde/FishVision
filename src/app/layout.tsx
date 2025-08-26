@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { AppHeader } from '@/components/layout/header';
 import { Toaster } from "@/components/ui/toaster"
+import Link from 'next/link';
+import { ExternalLink } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'FishkeepersClub AI',
@@ -26,6 +28,19 @@ export default function RootLayout({
           <main className="flex flex-1 flex-col bg-background">
             {children}
           </main>
+          <footer className="py-4 px-4 md:px-6 border-t bg-card/80">
+            <div className="container mx-auto flex items-center justify-center">
+              <a 
+                href="https://fishkeepersclub.com" 
+                target="_blank" 
+                rel="noopener noreferrer" 
+                className="text-sm text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
+              >
+                Learn More at FishkeepersClub.com
+                <ExternalLink className="h-4 w-4" />
+              </a>
+            </div>
+          </footer>
           <Toaster />
         </div>
       </body>
