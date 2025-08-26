@@ -10,10 +10,23 @@ import { Input } from '@/components/ui/input';
 import { getPrivacySettings, setLatestScan } from '@/lib/history';
 import { performSpeciesIdentification } from '@/app/scan/actions';
 import { useToast } from '@/hooks/use-toast';
-import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle } from 'lucide-react';
+import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle, Fish } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 const MAX_IMAGE_DIMENSION = 1024; // Max width/height for the resized image
+
+const funFacts = [
+  "A group of fish is called a school or a shoal.",
+  "The oldest known fish, the coelacanth, has been around for over 400 million years.",
+  "Fish can form friendships and recognize other individual fish.",
+  "Some fish, like the clownfish, can change their sex.",
+  "The pufferfish can inflate into a ball several times its normal size to protect itself from predators.",
+  "An electric eel can produce a shock of up to 600 volts.",
+  "Goldfish have a memory span of at least five months.",
+  "The Greenland Shark can live for over 500 years, making it the longest-living vertebrate.",
+  "Flying fish can glide for over 150 feet through the air."
+];
+
 
 export function ScanForm() {
   const [file, setFile] = useState<File | null>(null);
@@ -22,6 +35,7 @@ export function ScanForm() {
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<'upload' | 'camera'>('upload');
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const [currentFact, setCurrentFact] = useState(funFacts[0]);
   
   const router = useRouter();
   const { toast } = useToast();
@@ -62,6 +76,20 @@ export function ScanForm() {
       videoRef.current.srcObject = null;
     }
   }, [mode, hasCameraPermission]);
+
+  useEffect(() => {
+    let factInterval: NodeJS.Timeout;
+    if (isLoading) {
+      factInterval = setInterval(() => {
+        setCurrentFact(prevFact => {
+          const currentIndex = funFacts.indexOf(prevFact);
+          const nextIndex = (currentIndex + 1) % funFacts.length;
+          return funFacts[nextIndex];
+        });
+      }, 3000);
+    }
+    return () => clearInterval(factInterval);
+  }, [isLoading]);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -209,112 +237,121 @@ export function ScanForm() {
 
   return (
     <div className="flex flex-col gap-6">
-       <Tabs value={mode} onValueChange={(v) => {
-           setMode(v as 'upload' | 'camera');
-           resetSelection();
-           setError(null);
-       }} className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="upload" disabled={isLoading}>
-                <UploadCloud className="mr-2 h-4 w-4" /> Upload
-            </TabsTrigger>
-            <TabsTrigger value="camera" disabled={isLoading}>
-                <Camera className="mr-2 h-4 w-4" /> Use Camera
-            </TabsTrigger>
-        </TabsList>
-        <TabsContent value="upload">
-            <div className="space-y-2 mt-2">
-                <div
-                    className="relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors"
-                    onClick={() => fileInputRef.current?.click()}
-                >
-                    <Input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={handleFileChange}
-                    disabled={isLoading}
-                    />
-                    {preview && mode === 'upload' ? (
-                    <Image src={preview} alt="Fish preview" layout="fill" objectFit="contain" className="rounded-lg p-2" />
-                    ) : (
-                    <div className="text-center text-muted-foreground">
-                        <UploadCloud className="mx-auto h-12 w-12" />
-                        <p className="mt-2 font-semibold">Click to upload or drag and drop</p>
-                        <p className="text-xs">PNG, JPG, or WEBP</p>
-                    </div>
-                    )}
-                </div>
-                {preview && mode === 'upload' && (
-                    <Button onClick={resetSelection} disabled={isLoading} className="w-full" variant="secondary">
-                        <XCircle className="mr-2 h-5 w-5" />
-                        Clear Image
-                    </Button>
-                )}
+       {isLoading ? (
+        <div className="flex flex-col items-center justify-center h-96 text-center">
+            <LoaderCircle className="h-12 w-12 animate-spin text-primary mb-4" />
+            <p className="text-xl font-semibold mb-2">Identifying...</p>
+            <p className="text-muted-foreground max-w-xs">Our AI is analyzing your image. This may take a moment.</p>
+            <div className="mt-8 p-4 bg-accent/30 rounded-lg max-w-sm w-full">
+              <p className="text-sm font-semibold text-accent-foreground mb-1 flex items-center justify-center gap-2"><Fish className="h-4 w-4" /> Did you know?</p>
+              <p className="text-sm text-muted-foreground transition-opacity duration-500 ease-in-out">{currentFact}</p>
             </div>
-        </TabsContent>
-        <TabsContent value="camera">
-            <div className="relative w-full h-auto mt-2 space-y-2">
-                <canvas ref={canvasRef} className="hidden" />
-                {preview && mode === 'camera' ? (
-                     <div className="relative w-full aspect-video">
-                        <Image src={preview} alt="Captured fish" layout="fill" objectFit="contain" className="rounded-lg border"/>
-                    </div>
-                ) : (
-                    <div className="relative w-full aspect-video bg-muted rounded-lg flex items-center justify-center">
-                        <video ref={videoRef} className="w-full h-full object-cover rounded-md" autoPlay muted playsInline />
-                        {hasCameraPermission === false && (
-                            <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4">
-                               <AlertCircle className="h-8 w-8 text-destructive mb-2"/>
-                               <p className="font-semibold text-destructive">Camera permission denied.</p>
-                               <p className="text-xs text-muted-foreground">Please enable camera access in your browser settings to use this feature.</p>
-                           </div>
-                        )}
-                         {hasCameraPermission === null && (
-                            <div className="absolute inset-0 flex items-center justify-center">
-                                <LoaderCircle className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      ) : (
+      <>
+        <Tabs value={mode} onValueChange={(v) => {
+            setMode(v as 'upload' | 'camera');
+            resetSelection();
+            setError(null);
+        }} className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="upload" disabled={isLoading}>
+                  <UploadCloud className="mr-2 h-4 w-4" /> Upload
+              </TabsTrigger>
+              <TabsTrigger value="camera" disabled={isLoading}>
+                  <Camera className="mr-2 h-4 w-4" /> Use Camera
+              </TabsTrigger>
+          </TabsList>
+          <TabsContent value="upload">
+              <div className="space-y-2 mt-2">
+                  <div
+                      className="relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors"
+                      onClick={() => fileInputRef.current?.click()}
+                  >
+                      <Input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleFileChange}
+                      disabled={isLoading}
+                      />
+                      {preview && mode === 'upload' ? (
+                      <Image src={preview} alt="Fish preview" layout="fill" objectFit="contain" className="rounded-lg p-2" />
+                      ) : (
+                      <div className="text-center text-muted-foreground">
+                          <UploadCloud className="mx-auto h-12 w-12" />
+                          <p className="mt-2 font-semibold">Click to upload or drag and drop</p>
+                          <p className="text-xs">PNG, JPG, or WEBP</p>
+                      </div>
+                      )}
+                  </div>
+                  {preview && mode === 'upload' && (
+                      <Button onClick={resetSelection} disabled={isLoading} className="w-full" variant="secondary">
+                          <XCircle className="mr-2 h-5 w-5" />
+                          Clear Image
+                      </Button>
+                  )}
+              </div>
+          </TabsContent>
+          <TabsContent value="camera">
+              <div className="relative w-full h-auto mt-2 space-y-2">
+                  <canvas ref={canvasRef} className="hidden" />
+                  {preview && mode === 'camera' ? (
+                      <div className="relative w-full aspect-video">
+                          <Image src={preview} alt="Captured fish" layout="fill" objectFit="contain" className="rounded-lg border"/>
+                      </div>
+                  ) : (
+                      <div className="relative w-full aspect-video bg-muted rounded-lg flex items-center justify-center">
+                          <video ref={videoRef} className="w-full h-full object-cover rounded-md" autoPlay muted playsInline />
+                          {hasCameraPermission === false && (
+                              <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4">
+                                <AlertCircle className="h-8 w-8 text-destructive mb-2"/>
+                                <p className="font-semibold text-destructive">Camera permission denied.</p>
+                                <p className="text-xs text-muted-foreground">Please enable camera access in your browser settings to use this feature.</p>
                             </div>
-                        )}
-                    </div>
-                )}
-                <div className="grid grid-cols-2 gap-2">
-                    {mode === 'camera' && !preview && (
-                        <Button onClick={handleCapture} disabled={isLoading || !hasCameraPermission} className="w-full col-span-2">
-                            <Camera className="mr-2 h-5 w-5" />
-                            Capture Photo
-                        </Button>
-                    )}
-                    {mode === 'camera' && preview && (
-                        <Button onClick={resetSelection} disabled={isLoading} className="w-full" variant="secondary">
-                            <RefreshCcw className="mr-2 h-5 w-5" />
-                            Retake
-                        </Button>
-                    )}
-                </div>
-            </div>
-        </TabsContent>
-      </Tabs>
+                          )}
+                          {hasCameraPermission === null && (
+                              <div className="absolute inset-0 flex items-center justify-center">
+                                  <LoaderCircle className="h-8 w-8 animate-spin text-muted-foreground" />
+                              </div>
+                          )}
+                      </div>
+                  )}
+                  <div className="grid grid-cols-2 gap-2">
+                      {mode === 'camera' && !preview && (
+                          <Button onClick={handleCapture} disabled={isLoading || !hasCameraPermission} className="w-full col-span-2">
+                              <Camera className="mr-2 h-5 w-5" />
+                              Capture Photo
+                          </Button>
+                      )}
+                      {mode === 'camera' && preview && (
+                          <Button onClick={resetSelection} disabled={isLoading} className="w-full" variant="secondary">
+                              <RefreshCcw className="mr-2 h-5 w-5" />
+                              Retake
+                          </Button>
+                      )}
+                  </div>
+              </div>
+          </TabsContent>
+        </Tabs>
 
 
-      {error && (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Error</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-
-      <Button onClick={handleScan} disabled={(!file && !preview) || isLoading} className="w-full" size="lg">
-        {isLoading ? (
-          <>
-            <LoaderCircle className="mr-2 h-5 w-5 animate-spin" />
-            Identifying...
-          </>
-        ) : (
-          'Identify Fish'
+        {error && (
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Error</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
         )}
-      </Button>
+
+        <Button onClick={handleScan} disabled={(!file && !preview) || isLoading} className="w-full" size="lg">
+            'Identify Fish'
+        </Button>
+      </>
+    )}
     </div>
   );
 }
+
+    
