@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { performChat, performHealthAnalysis } from '@/app/scan/actions';
@@ -27,6 +27,8 @@ export function ResultsDisplay() {
   const [isAnalyzingHealth, setIsAnalyzingHealth] = useState(false);
   const [history, setHistory] = useState<ScanResult[]>([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
+  const [showManualInput, setShowManualInput] = useState(false);
+  const [manualSpeciesName, setManualSpeciesName] = useState('');
   const router = useRouter();
   const { toast } = useToast();
 
@@ -190,6 +192,34 @@ export function ResultsDisplay() {
     }
   };
 
+  const handleManualSpeciesSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!manualSpeciesName.trim() || !result) return;
+    
+    const manualGuess: SpeciesGuess = {
+      commonName: manualSpeciesName.trim(),
+      scientificName: 'Manually Specified',
+      confidenceLevel: 1, // Treat as 100% confident since user provided it
+    };
+
+    const updatedResult: ScanResult = {
+      ...result,
+      speciesGuesses: [manualGuess, ...result.speciesGuesses.filter(g => g.scientificName !== 'Manually Specified')],
+      diseaseDetected: null, 
+      diseaseInfo: null,
+    };
+
+    setResult(updatedResult);
+    setLatestScan(updatedResult);
+    if (isSaved) {
+      saveScanToHistory(updatedResult);
+    }
+
+    setManualSpeciesName('');
+    setShowManualInput(false);
+    toast({ title: "Species Updated", description: `Analysis will now use "${manualGuess.commonName}".` });
+  };
+
 
   if (loading) {
     return (
@@ -274,7 +304,7 @@ export function ResultsDisplay() {
             <Card>
               <CardHeader className="p-4">
                   <CardTitle className="text-lg flex items-center gap-2"><Thermometer className="h-5 w-5"/> Species Identification</CardTitle>
-                  <CardDescription className="text-xs">Select the most likely match below. This will update the Health Analysis.</CardDescription>
+                  <CardDescription className="text-xs">Select the most likely match below, or enter one manually.</CardDescription>
               </CardHeader>
               <CardContent className="p-4 pt-0 space-y-2">
                 {result.speciesGuesses.map((guess, index) => (
@@ -292,13 +322,33 @@ export function ResultsDisplay() {
                             <p className="text-xs text-muted-foreground italic">{guess.scientificName}</p>
                         </div>
                         <div className='flex items-center gap-2'>
-                             <Badge variant={index === 0 ? "default" : "secondary"} className={cn(index === 0 && "bg-accent text-accent-foreground")}>
-                                {(guess.confidenceLevel * 100).toFixed(0)}%
+                             <Badge variant={guess.scientificName === 'Manually Specified' ? 'default' : (index === 0 ? 'default' : 'secondary')} className={cn(index === 0 && "bg-accent text-accent-foreground")}>
+                                {guess.scientificName === 'Manually Specified' ? 'Manual' : `${(guess.confidenceLevel * 100).toFixed(0)}%`}
                             </Badge>
                             {index === 0 && <Check className="h-5 w-5 text-primary" />}
                         </div>
                     </button>
                 ))}
+                <div className="pt-2">
+                  {showManualInput ? (
+                    <form onSubmit={handleManualSpeciesSubmit} className="flex gap-2">
+                      <Input
+                        value={manualSpeciesName}
+                        onChange={(e) => setManualSpeciesName(e.target.value)}
+                        placeholder="Enter fish name..."
+                        className="h-9"
+                        autoFocus
+                      />
+                      <Button type="submit" size="sm">Save</Button>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setShowManualInput(false)}>Cancel</Button>
+                    </form>
+                  ) : (
+                    <Button variant="link" size="sm" className="text-muted-foreground p-0 h-auto" onClick={() => setShowManualInput(true)}>
+                      <Edit className="mr-1 h-3 w-3" />
+                      Incorrect? Enter species manually
+                    </Button>
+                  )}
+                </div>
               </CardContent>
             </Card>
 
@@ -449,5 +499,3 @@ export function ResultsDisplay() {
     </div>
   );
 }
-
-    
