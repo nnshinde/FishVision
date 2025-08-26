@@ -1,0 +1,47 @@
+"use client";
+
+import Link from "next/link";
+import { Fish, History, Settings } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+
+const navLinks = [
+  { href: "/history", icon: History, label: "History" },
+  { href: "/settings", icon: Settings, label: "Settings" },
+];
+
+export function AppHeader() {
+  const pathname = usePathname();
+
+  return (
+    <header className="sticky top-0 z-50 w-full border-b bg-card/80 backdrop-blur-sm">
+      <div className="container flex h-16 items-center px-4 md:px-6">
+        <Link href="/" className="mr-6 flex items-center space-x-2">
+          <Fish className="h-6 w-6 text-primary" />
+          <span className="font-bold sm:inline-block text-lg">
+            FishVision
+          </span>
+        </Link>
+        <nav className="flex flex-1 items-center justify-end space-x-2">
+          {navLinks.map(({ href, icon: Icon, label }) => (
+            <Link key={href} href={href} passHref>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={cn(
+                  "flex items-center gap-2",
+                  pathname === href ? "bg-accent text-accent-foreground" : ""
+                )}
+                aria-label={label}
+              >
+                <Icon className="h-4 w-4" />
+                <span className="hidden sm:inline">{label}</span>
+              </Button>
+            </Link>
+          ))}
+        </nav>
+      </div>
+    </header>
+  );
+}

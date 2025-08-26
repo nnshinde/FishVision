@@ -1,0 +1,40 @@
+'use server';
+
+import { identifyFishSpecies } from '@/ai/flows/identify-fish-species';
+import { detectFishDiseases } from '@/ai/flows/detect-fish-diseases';
+import type { ScanResult } from '@/lib/types';
+
+export async function performAnalysis(
+  photoDataUri: string
+): Promise<{ success: boolean; data?: ScanResult; error?: string }> {
+
+  if (!photoDataUri) {
+    return { success: false, error: 'Image data is missing.' };
+  }
+
+  try {
+    const speciesResult = await identifyFishSpecies({ photoDataUri });
+    
+    const diseaseResult = await detectFishDiseases({
+      photoDataUri,
+      fishSpecies: speciesResult.speciesName || 'Unknown fish',
+    });
+
+    const result: ScanResult = {
+      id: new Date().getTime().toString(), // Use timestamp for simple unique ID
+      photoDataUri,
+      speciesName: speciesResult.speciesName,
+      confidenceLevel: speciesResult.confidenceLevel,
+      diseaseDetected: diseaseResult.diseaseDetected,
+      diseaseDescription: diseaseResult.diseaseDescription,
+      timestamp: new Date().toISOString(),
+    };
+
+    return { success: true, data: result };
+  } catch (e) {
+    console.error('AI Analysis Error:', e);
+    const errorMessage =
+      e instanceof Error ? e.message : 'An unknown error occurred during analysis.';
+    return { success: false, error: errorMessage };
+  }
+}
