@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -12,11 +12,15 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
-import { performChat, performHealthAnalysis } from '@/app/scan/actions';
+import { performChat, performHealthAnalysis, performTextToSpeech } from '@/app/scan/actions';
 import { cn } from '@/lib/utils';
+
+// Speech Recognition setup
+const SpeechRecognition =
+  (typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)) || null;
 
 export function ResultsDisplay() {
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -27,8 +31,15 @@ export function ResultsDisplay() {
   const [isAnalyzingHealth, setIsAnalyzingHealth] = useState(false);
   const [history, setHistory] = useState<ScanResult[]>([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
+  const [isListening, setIsListening] = useState(false);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [playingAudio, setPlayingAudio] = useState<string | null>(null);
+
   const router = useRouter();
   const { toast } = useToast();
+  const recognitionRef = useRef<any>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
 
   useEffect(() => {
     const data = getLatestScan();
@@ -41,6 +52,28 @@ export function ResultsDisplay() {
       setIsSaved(historyIndex !== -1);
     }
     setLoading(false);
+
+     if (SpeechRecognition) {
+      recognitionRef.current = new SpeechRecognition();
+      recognitionRef.current.continuous = false;
+      recognitionRef.current.interimResults = false;
+      recognitionRef.current.lang = 'en-US';
+
+      recognitionRef.current.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        setChatInput(transcript);
+        stopListening();
+      };
+      recognitionRef.current.onerror = (event: any) => {
+        console.error('Speech recognition error:', event.error);
+        toast({ variant: 'destructive', title: 'Voice Error', description: `Could not recognize speech: ${event.error}` });
+        stopListening();
+      };
+      recognitionRef.current.onend = () => {
+        setIsListening(false);
+      };
+    }
+
   }, []);
 
   const handleSaveToHistory = () => {
@@ -168,6 +201,67 @@ export function ResultsDisplay() {
     submitQuestion(suggestion);
   };
 
+  const startListening = () => {
+    if (recognitionRef.current && !isListening) {
+      try {
+        recognitionRef.current.start();
+        setIsListening(true);
+      } catch(e) {
+        console.error("Could not start recognition:", e);
+        toast({ variant: 'destructive', title: 'Voice Error', description: 'Could not start voice recognition. Please check browser permissions.' });
+      }
+    }
+  };
+
+  const stopListening = () => {
+    if (recognitionRef.current && isListening) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+    }
+  };
+
+  const toggleListen = () => {
+    if (isListening) {
+      stopListening();
+    } else {
+      startListening();
+    }
+  }
+
+  const handlePlayAudio = async (text: string, messageId: string) => {
+    if (playingAudio === messageId) {
+        if(audioRef.current) {
+            audioRef.current.pause();
+            audioRef.current.currentTime = 0;
+        }
+        setPlayingAudio(null);
+        return;
+    }
+    setPlayingAudio(messageId); // Indicate loading
+    const res = await performTextToSpeech({ text });
+    if (res.success && res.audioDataUri) {
+      setAudioUrl(res.audioDataUri);
+    } else {
+      toast({
+        variant: 'destructive',
+        title: 'Audio Failed',
+        description: res.error || 'Could not generate audio.',
+      });
+      setPlayingAudio(null);
+    }
+  };
+
+  useEffect(() => {
+    if (audioUrl && audioRef.current) {
+      audioRef.current.src = audioUrl;
+      audioRef.current.play().catch(e => console.error("Audio play failed:", e));
+      audioRef.current.onended = () => {
+          setPlayingAudio(null);
+      }
+    }
+  }, [audioUrl]);
+
+
   if (loading) {
     return (
        <Card className="w-full overflow-hidden shadow-lg">
@@ -222,6 +316,7 @@ export function ResultsDisplay() {
 
   return (
     <div className="space-y-8">
+       <audio ref={audioRef} className="hidden" />
       <Card className="w-full overflow-hidden shadow-lg animate-in fade-in-50">
         <CardHeader className="flex flex-col sm:flex-row items-start justify-between gap-4">
           <div>
@@ -364,13 +459,26 @@ export function ResultsDisplay() {
           <div className="space-y-4">
             <div className="space-y-2 h-64 overflow-y-auto p-4 border rounded-md bg-muted/20">
               {(result.chatHistory || []).length > 0 ? (
-                result.chatHistory?.map((msg, index) => (
-                  <div key={index} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                    <div className={`max-w-[80%] p-3 rounded-lg ${msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
+                result.chatHistory?.map((msg, index) => {
+                  const messageId = `${result.id}-chat-${index}`;
+                  return (
+                  <div key={index} className={cn('flex items-end gap-2', msg.role === 'user' ? 'justify-end' : 'justify-start')}>
+                     {msg.role === 'assistant' && (
+                        <Button
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7"
+                            onClick={() => handlePlayAudio(msg.content, messageId)}
+                            disabled={!msg.content || msg.content.startsWith('Error:')}
+                        >
+                            {playingAudio === messageId ? <Waves className="h-4 w-4 animate-pulse" /> : <Volume2 className="h-4 w-4" />}
+                        </Button>
+                     )}
+                    <div className={cn('max-w-[80%] p-3 rounded-lg', msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted')}>
                       <p className="text-sm">{msg.content}</p>
                     </div>
                   </div>
-                ))
+                )})
               ) : (
                 <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
                   <Sparkles className="h-8 w-8 mb-2" />
@@ -393,11 +501,17 @@ export function ResultsDisplay() {
                 ))}
             </div>
             <form onSubmit={handleChatSubmit} className="flex gap-2">
+               {SpeechRecognition && (
+                <Button type="button" variant={isListening ? 'destructive' : 'outline'} size="icon" onClick={toggleListen} disabled={isChatting}>
+                    {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                    <span className="sr-only">Toggle voice input</span>
+                </Button>
+              )}
               <Input
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Ask another question..."
-                disabled={isChatting}
+                placeholder={isListening ? "Listening..." : "Ask another question..."}
+                disabled={isChatting || isListening}
               />
               <Button type="submit" disabled={isChatting || !chatInput.trim()}>
                 {isChatting ? (

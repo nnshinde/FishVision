@@ -4,9 +4,11 @@
 import { identifyFishSpecies } from '@/ai/flows/identify-fish-species';
 import { detectFishDiseases } from '@/ai/flows/detect-fish-diseases';
 import { chatAboutFish } from '@/ai/flows/chat-about-fish';
+import { textToSpeech } from '@/ai/flows/text-to-speech';
 import type { ScanResult, DiseaseInfo } from '@/lib/types';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
 import type { DetectFishDiseasesInput } from '@/ai/flows/detect-fish-diseases';
+import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
 
 export async function performSpeciesIdentification(
   photoDataUri: string
@@ -78,4 +80,18 @@ export async function performChat(
       e instanceof Error ? e.message : 'An unknown error occurred during chat.';
     return { success: false, error: errorMessage };
   }
+}
+
+export async function performTextToSpeech(
+  input: TextToSpeechInput
+): Promise<{ success: boolean; audioDataUri?: string; error?: string }> {
+    try {
+        const result = await textToSpeech(input);
+        return { success: true, audioDataUri: result.audioDataUri };
+    } catch (e) {
+        console.error('Text-to-Speech Error:', e);
+        const errorMessage =
+            e instanceof Error ? e.message : 'An unknown error occurred during TTS.';
+        return { success: false, error: errorMessage };
+    }
 }
