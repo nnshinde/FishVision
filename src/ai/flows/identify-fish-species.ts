@@ -21,9 +21,11 @@ const IdentifyFishSpeciesInputSchema = z.object({
 export type IdentifyFishSpeciesInput = z.infer<typeof IdentifyFishSpeciesInputSchema>;
 
 const IdentifyFishSpeciesOutputSchema = z.object({
-  commonName: z.string().describe('The common name of the fish.'),
-  scientificName: z.string().describe('The scientific (Latin) name of the fish.'),
-  confidenceLevel: z.number().describe('The confidence level of the identification (0-1).'),
+  guesses: z.array(z.object({
+    commonName: z.string().describe('The common name of the fish.'),
+    scientificName: z.string().describe('The scientific (Latin) name of the fish.'),
+    confidenceLevel: z.number().describe('The confidence level of the identification (0-1).'),
+  })).describe('A list of the top 3 possible fish species identified, ordered by confidence.'),
 });
 export type IdentifyFishSpeciesOutput = z.infer<typeof IdentifyFishSpeciesOutputSchema>;
 
@@ -39,11 +41,11 @@ const prompt = ai.definePrompt({
 
 You will use this information to identify the fish species from the provided photo.
 
-Analyze the following image and provide the fish's common name, its scientific (Latin) name, and a confidence level (0-1).
+Analyze the following image and provide the top 3 most likely fish species matches. For each match, provide its common name, its scientific (Latin) name, and a confidence level (0-1).
 
 Photo: {{media url=photoDataUri}}
 
-Ensure the output is structured according to the IdentifyFishSpeciesOutputSchema.
+Ensure the output is structured according to the IdentifyFishSpeciesOutputSchema. Order the guesses from most to least confident.
 `,
 });
 

@@ -6,16 +6,17 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { getLatestScan, saveScanToHistory, getHistory, setLatestScan } from '@/lib/history';
-import type { ScanResult, ChatMessage } from '@/lib/types';
+import type { ScanResult, ChatMessage, SpeciesGuess } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { performChat } from '@/app/scan/actions';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 
 export function ResultsDisplay() {
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -71,13 +72,12 @@ export function ResultsDisplay() {
       setResult(nextResult);
       setCurrentIndex(nextIndex);
       setIsSaved(true);
-      // Reset chat when navigating
       setChatInput('');
     }
   };
 
   const submitQuestion = async (question: string) => {
-    if (!question.trim() || !result) return;
+    if (!question.trim() || !result || !result.speciesGuesses[0]) return;
   
     setIsChatting(true);
   
@@ -90,8 +90,8 @@ export function ResultsDisplay() {
     setResult(updatedResultWithUserMessage);
   
     const chatRequest = {
-      speciesName: result.commonName,
-      diseaseDescription: result.diseaseDescription,
+      speciesName: result.speciesGuesses[0].commonName,
+      diseaseDescription: result.diseaseInfo?.name || '',
       question: question,
     };
   
@@ -117,7 +117,7 @@ export function ResultsDisplay() {
     }
   
     setResult(finalResult);
-    setLatestScan(finalResult); // Update localStorage
+    setLatestScan(finalResult);
     if (isSaved) {
       saveScanToHistory(finalResult);
     }
@@ -158,7 +158,7 @@ export function ResultsDisplay() {
     );
   }
 
-  if (!result) {
+  if (!result || !result.speciesGuesses || result.speciesGuesses.length === 0) {
     return (
       <Card className="w-full text-center py-12 shadow-lg">
          <CardHeader>
@@ -173,29 +173,31 @@ export function ResultsDisplay() {
     );
   }
 
-  const confidencePercentage = (result.confidenceLevel * 100).toFixed(0);
-  
+  const primaryGuess = result.speciesGuesses[0];
+  const alternativeGuesses = result.speciesGuesses.slice(1);
+
   const suggestions = [
-    `What does a ${result.commonName} eat?`,
-    `What is the typical habitat for a ${result.commonName}?`,
-    `How big can a ${result.commonName} get?`,
-    `Is ${result.commonName} good for aquariums?`
+    `What does a ${primaryGuess.commonName} eat?`,
+    `What is the typical habitat for a ${primaryGuess.commonName}?`,
+    `How big can a ${primaryGuess.commonName} get?`,
+    `Is ${primaryGuess.commonName} good for aquariums?`
   ];
   
-  if (result.diseaseDetected) {
-      suggestions.push(`How do I treat ${result.diseaseDescription}?`);
+  if (result.diseaseDetected && result.diseaseInfo) {
+      suggestions.push(`Tell me more about treating ${result.diseaseInfo.name}.`);
   }
 
   const canNavigate = history.length > 1 && currentIndex !== -1;
+  const severityColor = result.diseaseInfo?.severity === 'Serious Issue' ? 'text-destructive' : result.diseaseInfo?.severity === 'Mild Concern' ? 'text-amber-600' : 'text-muted-foreground';
 
   return (
     <div className="space-y-8">
       <Card className="w-full overflow-hidden shadow-lg animate-in fade-in-50">
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-row items-start justify-between">
           <div>
-            <CardTitle className="text-3xl font-bold">{result.commonName || "Unknown Species"}</CardTitle>
-            <p className="text-muted-foreground italic">{result.scientificName}</p>
-            <CardDescription>Analysis results from your scan on {new Date(result.timestamp).toLocaleString()}</CardDescription>
+            <CardTitle className="text-3xl font-bold">{primaryGuess.commonName}</CardTitle>
+            <p className="text-muted-foreground italic">{primaryGuess.scientificName}</p>
+            <CardDescription>Analysis from {new Date(result.timestamp).toLocaleString()}</CardDescription>
           </div>
           {canNavigate && (
               <div className="flex gap-2">
@@ -211,51 +213,109 @@ export function ResultsDisplay() {
         <CardContent className="grid md:grid-cols-5 gap-6">
           <div className="md:col-span-2">
             <div className="aspect-square relative w-full rounded-lg overflow-hidden border">
-              <Image src={result.photoDataUri} alt={`Scanned fish: ${result.commonName}`} layout="fill" objectFit="cover" data-ai-hint="fish underwater" />
+              <Image src={result.photoDataUri} alt={`Scanned fish: ${primaryGuess.commonName}`} layout="fill" objectFit="cover" data-ai-hint="fish underwater" />
             </div>
           </div>
           <div className="md:col-span-3 space-y-4">
-            <Alert>
-              <Thermometer className="h-4 w-4" />
-              <AlertTitle>Species Identification</AlertTitle>
-              <AlertDescription className="flex items-center justify-between">
-                <span>Confidence Level:</span>
-                <Badge variant={result.confidenceLevel > 0.7 ? "default" : "secondary"} className="bg-accent text-accent-foreground">{confidencePercentage}%</Badge>
-              </AlertDescription>
-            </Alert>
+            <Card>
+              <CardHeader className="p-4">
+                  <CardTitle className="text-lg flex items-center gap-2"><Thermometer className="h-5 w-5"/> Species Identification</CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 pt-0 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold">{primaryGuess.commonName}</span>
+                  <Badge variant={primaryGuess.confidenceLevel > 0.7 ? "default" : "secondary"} className="bg-accent text-accent-foreground">{(primaryGuess.confidenceLevel * 100).toFixed(0)}% Confidence</Badge>
+                </div>
+                {alternativeGuesses.length > 0 && (
+                  <Accordion type="single" collapsible className="w-full">
+                    <AccordionItem value="item-1">
+                      <AccordionTrigger className="text-sm">Alternative Matches</AccordionTrigger>
+                      <AccordionContent>
+                        <ul className="space-y-2 pt-2">
+                          {alternativeGuesses.map((guess, idx) => (
+                            <li key={idx} className="flex justify-between items-center text-sm">
+                              <span>{guess.commonName}</span>
+                              <Badge variant="outline">{(guess.confidenceLevel * 100).toFixed(0)}%</Badge>
+                            </li>
+                          ))}
+                        </ul>
+                      </AccordionContent>
+                    </AccordionItem>
+                  </Accordion>
+                )}
+              </CardContent>
+            </Card>
 
-            <Alert variant={result.diseaseDetected ? "destructive" : "default"} className={!result.diseaseDetected ? "bg-accent/30" : ""}>
-               {result.diseaseDetected ? <Bug className="h-4 w-4" /> : <CheckCircle className="h-4 w-4" />}
-              <AlertTitle>Disease Detection</AlertTitle>
-              <AlertDescription>
-                {result.diseaseDetected ? result.diseaseDescription : "No visible diseases or abnormalities detected."}
-              </AlertDescription>
-            </Alert>
+            <Card className={!result.diseaseDetected ? "bg-accent/30" : ""}>
+               <CardHeader className="p-4">
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    {result.diseaseDetected ? <Bug className="h-5 w-5 text-destructive"/> : <CheckCircle className="h-5 w-5"/>}
+                    Health Analysis
+                  </CardTitle>
+               </CardHeader>
+               <CardContent className="p-4 pt-0 space-y-4">
+                  {result.diseaseDetected && result.diseaseInfo ? (
+                    <div>
+                      <div className="flex justify-between items-center mb-4">
+                         <p className="font-bold text-lg">{result.diseaseInfo.name}</p>
+                         <Badge variant={result.diseaseInfo.severity === 'Serious Issue' ? "destructive" : "secondary"}>
+                            <span className={severityColor}>{result.diseaseInfo.severity}</span>
+                         </Badge>
+                      </div>
+                      <div className="space-y-3 text-sm">
+                          <div>
+                            <h4 className="font-semibold flex items-center gap-1.5"><Lightbulb className="h-4 w-4" /> Likely Causes</h4>
+                            <ul className="list-disc list-inside pl-2 text-muted-foreground">
+                              {result.diseaseInfo.causes.map((cause, i) => <li key={i}>{cause}</li>)}
+                            </ul>
+                          </div>
+                          <div>
+                            <h4 className="font-semibold flex items-center gap-1.5"><TestTube className="h-4 w-4" /> Recommendations</h4>
+                             <ul className="list-disc list-inside pl-2 text-muted-foreground">
+                              {result.diseaseInfo.recommendations.map((rec, i) => <li key={i}>{rec}</li>)}
+                            </ul>
+                          </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground">No visible diseases or abnormalities detected.</p>
+                  )}
+               </CardContent>
+            </Card>
           </div>
         </CardContent>
-        <CardFooter className="flex-col sm:flex-row gap-2 bg-muted/50 p-4">
-          <Button onClick={handleSaveToHistory} disabled={isSaved}>
-            <Save className="mr-2 h-4 w-4" />
-            {isSaved ? 'Saved to History' : 'Save to History'}
-          </Button>
-          <Link 
-            href={`https://www.google.com/search?q=${encodeURIComponent(result.commonName + (result.diseaseDetected ? ' ' + result.diseaseDescription : ''))}`} 
-            target="_blank" 
-            rel="noopener noreferrer" 
-            className="w-full sm:w-auto"
-          >
-            <Button variant="outline" className="w-full">
-              <Info className="mr-2 h-4 w-4" />
-              Learn More
-            </Button>
-          </Link>
+         <CardFooter className="flex-col gap-4 bg-muted/50 p-4">
+            <Alert variant="destructive" className="bg-destructive/10 border-destructive/30">
+                <ShieldAlert className="h-4 w-4" />
+                <AlertTitle className="font-semibold">Disclaimer</AlertTitle>
+                <AlertDescription>
+                    This AI analysis is for informational purposes only. Always consult a qualified aquatics expert or veterinarian for a definitive diagnosis and before starting any treatment.
+                </AlertDescription>
+            </Alert>
+            <div className="flex flex-col sm:flex-row gap-2 w-full">
+                <Button onClick={handleSaveToHistory} disabled={isSaved} className="w-full sm:w-auto">
+                  <Save className="mr-2 h-4 w-4" />
+                  {isSaved ? 'Saved to History' : 'Save to History'}
+                </Button>
+                <Link 
+                  href={`https://www.google.com/search?q=${encodeURIComponent(primaryGuess.commonName + (result.diseaseDetected && result.diseaseInfo ? ' ' + result.diseaseInfo.name : ''))}`} 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  className="w-full sm:w-auto"
+                >
+                  <Button variant="outline" className="w-full">
+                    <Info className="mr-2 h-4 w-4" />
+                    Learn More
+                  </Button>
+                </Link>
+            </div>
         </CardFooter>
       </Card>
       
       <Card className="w-full shadow-lg animate-in fade-in-50 delay-200">
         <CardHeader>
-          <CardTitle>Ask More Questions</CardTitle>
-          <CardDescription>Have more questions about the {result.commonName || 'fish'}? Ask away!</CardDescription>
+          <CardTitle className="flex items-center gap-2"><Sparkles /> Ask More Questions</CardTitle>
+          <CardDescription>Have more questions about the {primaryGuess.commonName || 'fish'}? Ask away!</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">

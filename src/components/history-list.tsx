@@ -46,36 +46,41 @@ export function HistoryList() {
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      {history.map((item) => (
-        <Card key={item.id} className="flex flex-col overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300">
-          <CardHeader className="p-0">
-             <div className="aspect-video relative w-full">
-                <Image 
-                    src={item.photoDataUri} 
-                    alt={item.commonName} 
-                    layout="fill" 
-                    objectFit="cover"
-                    data-ai-hint="fish underwater" />
-             </div>
-          </CardHeader>
-          <CardContent className="p-4 flex-grow">
-            <CardTitle className="text-lg font-semibold truncate">{item.commonName}</CardTitle>
-            <p className="text-sm text-muted-foreground">{new Date(item.timestamp).toLocaleDateString()}</p>
-            <div className="mt-2 flex items-center gap-2">
-                {item.diseaseDetected ? (
-                    <Badge variant="destructive"><Bug className="mr-1 h-3 w-3" />Disease</Badge>
-                ) : (
-                    <Badge variant="secondary" className="bg-accent/50"><CheckCircle className="mr-1 h-3 w-3" />Healthy</Badge>
-                )}
-            </div>
-          </CardContent>
-          <CardFooter className="p-4 pt-0">
-            <Button variant="outline" className="w-full" onClick={() => handleViewResult(item)}>
-              View Details
-            </Button>
-          </CardFooter>
-        </Card>
-      ))}
+      {history.map((item) => {
+        const primaryGuess = item.speciesGuesses && item.speciesGuesses[0] ? item.speciesGuesses[0] : null;
+        if (!primaryGuess) return null;
+
+        return (
+          <Card key={item.id} className="flex flex-col overflow-hidden shadow-md hover:shadow-xl transition-shadow duration-300">
+            <CardHeader className="p-0">
+               <div className="aspect-video relative w-full">
+                  <Image 
+                      src={item.photoDataUri} 
+                      alt={primaryGuess.commonName} 
+                      layout="fill" 
+                      objectFit="cover"
+                      data-ai-hint="fish underwater" />
+               </div>
+            </CardHeader>
+            <CardContent className="p-4 flex-grow">
+              <CardTitle className="text-lg font-semibold truncate">{primaryGuess.commonName}</CardTitle>
+              <p className="text-sm text-muted-foreground">{new Date(item.timestamp).toLocaleDateString()}</p>
+              <div className="mt-2 flex items-center gap-2">
+                  {item.diseaseDetected ? (
+                      <Badge variant="destructive"><Bug className="mr-1 h-3 w-3" />Disease</Badge>
+                  ) : (
+                      <Badge variant="secondary" className="bg-accent/50"><CheckCircle className="mr-1 h-3 w-3" />Healthy</Badge>
+                  )}
+              </div>
+            </CardContent>
+            <CardFooter className="p-4 pt-0">
+              <Button variant="outline" className="w-full" onClick={() => handleViewResult(item)}>
+                View Details
+              </Button>
+            </CardFooter>
+          </Card>
+        )
+      })}
     </div>
   );
 }

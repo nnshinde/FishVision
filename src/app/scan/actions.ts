@@ -17,19 +17,23 @@ export async function performAnalysis(
   try {
     const speciesResult = await identifyFishSpecies({ photoDataUri });
     
+    if (!speciesResult.guesses || speciesResult.guesses.length === 0) {
+      return { success: false, error: 'Could not identify the fish species.' };
+    }
+
+    const primaryGuess = speciesResult.guesses[0];
+
     const diseaseResult = await detectFishDiseases({
       photoDataUri,
-      fishSpecies: speciesResult.commonName || 'Unknown fish',
+      fishSpecies: primaryGuess.commonName,
     });
 
     const result: ScanResult = {
       id: new Date().getTime().toString(), // Use timestamp for simple unique ID
       photoDataUri,
-      commonName: speciesResult.commonName,
-      scientificName: speciesResult.scientificName,
-      confidenceLevel: speciesResult.confidenceLevel,
+      speciesGuesses: speciesResult.guesses,
       diseaseDetected: diseaseResult.diseaseDetected,
-      diseaseDescription: diseaseResult.diseaseDescription,
+      diseaseInfo: diseaseResult.diseaseInfo,
       timestamp: new Date().toISOString(),
       chatHistory: [],
     };
