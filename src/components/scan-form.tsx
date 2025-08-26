@@ -1,43 +1,116 @@
 'use client';
 
-import { useState, useRef, ChangeEvent } from 'react';
+import { useState, useRef, ChangeEvent, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { getPrivacySettings, setLatestScan } from '@/lib/history';
 import { performAnalysis } from '@/app/scan/actions';
 import { useToast } from '@/hooks/use-toast';
-import { UploadCloud, LoaderCircle, AlertCircle } from 'lucide-react';
+import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 export function ScanForm() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<'upload' | 'camera'>('upload');
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  
   const router = useRouter();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+
+  useEffect(() => {
+    if (mode === 'camera' && hasCameraPermission === null) {
+      const getCameraPermission = async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({video: true});
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+          }
+          setHasCameraPermission(true);
+        } catch (error) {
+          console.error('Error accessing camera:', error);
+          setHasCameraPermission(false);
+          setError("Camera access was denied. Please enable it in your browser settings.");
+        }
+      };
+      getCameraPermission();
+    } else if (mode === 'upload' && videoRef.current?.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach(track => track.stop());
+      videoRef.current.srcObject = null;
+    }
+  }, [mode, hasCameraPermission]);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
       setFile(selectedFile);
+      setPreview(URL.createObjectURL(selectedFile));
       setError(null);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreview(reader.result as string);
-      };
-      reader.readAsDataURL(selectedFile);
     }
   };
 
+  const handleCapture = () => {
+    if (!videoRef.current || !canvasRef.current) return;
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+
+    // Set canvas dimensions to match video
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    
+    // Draw the current video frame onto the canvas
+    const context = canvas.getContext('2d');
+    if (context) {
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        // Get the image data from the canvas
+        const dataUri = canvas.toDataURL('image/jpeg');
+        setPreview(dataUri);
+    }
+  };
+
+  const dataURLtoFile = (dataurl: string, filename: string) => {
+    const arr = dataurl.split(',');
+    if (arr.length < 2) return null;
+    const mimeMatch = arr[0].match(/:(.*?);/);
+    if (!mimeMatch) return null;
+    const mime = mimeMatch[1];
+    const bstr = atob(arr[1]);
+    let n = bstr.length;
+    const u8arr = new Uint8Array(n);
+    while(n--){
+        u8arr[n] = bstr.charCodeAt(n);
+    }
+    return new File([u8arr], filename, {type:mime});
+  }
+  
+  const retakePhoto = () => {
+      setPreview(null);
+      setFile(null);
+  }
+
   const handleScan = async () => {
-    if (!file) {
-      setError('Please select an image first.');
-      return;
+    let photoDataUri: string | null = null;
+
+    if (mode === 'upload') {
+      if (!file) {
+        setError('Please select an image first.');
+        return;
+      }
+    } else { // camera mode
+      if (!preview) {
+        setError('Please capture a photo first.');
+        return;
+      }
     }
 
     const privacySettings = getPrivacySettings();
@@ -50,64 +123,118 @@ export function ScanForm() {
     setError(null);
     setLatestScan(null);
 
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = async () => {
-      const photoDataUri = reader.result as string;
-      const result = await performAnalysis(photoDataUri);
+    if (mode === 'upload' && file) {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => {
+        photoDataUri = reader.result as string;
+        runAnalysis(photoDataUri);
+      };
+      reader.onerror = () => {
+        setIsLoading(false);
+        setError("Failed to read the file.");
+        toast({ variant: "destructive", title: "File Error", description: "Could not read the selected file." });
+      };
+    } else if (mode === 'camera' && preview) {
+      photoDataUri = preview;
+      runAnalysis(photoDataUri);
+    }
+  };
 
+  const runAnalysis = async (photoDataUri: string) => {
+      const result = await performAnalysis(photoDataUri);
       setIsLoading(false);
       if (result.success && result.data) {
         setLatestScan(result.data);
-        toast({
-          title: "Analysis Complete",
-          description: "View your scan results now.",
-        });
+        toast({ title: "Analysis Complete", description: "View your scan results now." });
         router.push('/results');
       } else {
         setError(result.error || 'An unexpected error occurred.');
-        toast({
-          variant: "destructive",
-          title: "Analysis Failed",
-          description: result.error || 'Please try again.',
-        });
+        toast({ variant: "destructive", title: "Analysis Failed", description: result.error || 'Please try again.' });
       }
-    };
-    reader.onerror = () => {
-      setIsLoading(false);
-      setError("Failed to read the file.");
-      toast({
-        variant: "destructive",
-        title: "File Error",
-        description: "Could not read the selected file.",
-      });
-    };
-  };
+  }
+
 
   return (
     <div className="flex flex-col gap-6">
-      <div
-        className="relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors"
-        onClick={() => fileInputRef.current?.click()}
-      >
-        <Input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={handleFileChange}
-          disabled={isLoading}
-        />
-        {preview ? (
-          <Image src={preview} alt="Fish preview" layout="fill" objectFit="contain" className="rounded-lg p-2" />
-        ) : (
-          <div className="text-center text-muted-foreground">
-            <UploadCloud className="mx-auto h-12 w-12" />
-            <p className="mt-2 font-semibold">Click to upload or drag and drop</p>
-            <p className="text-xs">PNG, JPG, or WEBP</p>
-          </div>
-        )}
-      </div>
+       <Tabs value={mode} onValueChange={(v) => {
+           setMode(v as 'upload' | 'camera');
+           setPreview(null);
+           setFile(null);
+           setError(null);
+       }} className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="upload" disabled={isLoading}>
+                <UploadCloud className="mr-2 h-4 w-4" /> Upload
+            </TabsTrigger>
+            <TabsTrigger value="camera" disabled={isLoading}>
+                <Camera className="mr-2 h-4 w-4" /> Use Camera
+            </TabsTrigger>
+        </TabsList>
+        <TabsContent value="upload">
+            <div
+                className="relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors mt-2"
+                onClick={() => fileInputRef.current?.click()}
+            >
+                <Input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleFileChange}
+                disabled={isLoading}
+                />
+                {preview && mode === 'upload' ? (
+                <Image src={preview} alt="Fish preview" layout="fill" objectFit="contain" className="rounded-lg p-2" />
+                ) : (
+                <div className="text-center text-muted-foreground">
+                    <UploadCloud className="mx-auto h-12 w-12" />
+                    <p className="mt-2 font-semibold">Click to upload or drag and drop</p>
+                    <p className="text-xs">PNG, JPG, or WEBP</p>
+                </div>
+                )}
+            </div>
+        </TabsContent>
+        <TabsContent value="camera">
+            <div className="relative w-full h-auto mt-2 space-y-2">
+                <canvas ref={canvasRef} className="hidden" />
+                {preview && mode === 'camera' ? (
+                     <div className="relative w-full aspect-video">
+                        <Image src={preview} alt="Captured fish" layout="fill" objectFit="contain" className="rounded-lg border"/>
+                    </div>
+                ) : (
+                    <div className="relative w-full aspect-video bg-muted rounded-lg flex items-center justify-center">
+                        <video ref={videoRef} className="w-full h-full object-cover rounded-md" autoPlay muted playsInline />
+                        {hasCameraPermission === false && (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4">
+                               <AlertCircle className="h-8 w-8 text-destructive mb-2"/>
+                               <p className="font-semibold text-destructive">Camera permission denied.</p>
+                               <p className="text-xs text-muted-foreground">Please enable camera access in your browser settings to use this feature.</p>
+                           </div>
+                        )}
+                         {hasCameraPermission === null && (
+                            <div className="absolute inset-0 flex items-center justify-center">
+                                <LoaderCircle className="h-8 w-8 animate-spin text-muted-foreground" />
+                            </div>
+                        )}
+                    </div>
+                )}
+                {mode === 'camera' && !preview && (
+                     <Button onClick={handleCapture} disabled={isLoading || !hasCameraPermission} className="w-full">
+                        <Camera className="mr-2 h-5 w-5" />
+                        Capture Photo
+                    </Button>
+                )}
+                 {mode === 'camera' && preview && (
+                     <Button onClick={retakePhoto} disabled={isLoading} className="w-full" variant="secondary">
+                        <RefreshCcw className="mr-2 h-5 w-5" />
+                        Retake
+                    </Button>
+                )}
+            </div>
+        </TabsContent>
+      </Tabs>
+
 
       {error && (
         <Alert variant="destructive">
@@ -117,7 +244,7 @@ export function ScanForm() {
         </Alert>
       )}
 
-      <Button onClick={handleScan} disabled={!file || isLoading} className="w-full" size="lg">
+      <Button onClick={handleScan} disabled={(!file && !preview) || isLoading} className="w-full" size="lg">
         {isLoading ? (
           <>
             <LoaderCircle className="mr-2 h-5 w-5 animate-spin" />
