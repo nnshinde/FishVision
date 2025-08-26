@@ -210,13 +210,13 @@ export function ResultsDisplay() {
               </div>
           )}
         </CardHeader>
-        <CardContent className="grid md:grid-cols-5 gap-6">
-          <div className="md:col-span-2">
-            <div className="aspect-square relative w-full rounded-lg overflow-hidden border">
+        <CardContent className="grid md:grid-cols-2 gap-6">
+          <div className="md:col-span-1">
+            <div className="aspect-video relative w-full rounded-lg overflow-hidden border">
               <Image src={result.photoDataUri} alt={`Scanned fish: ${primaryGuess.commonName}`} layout="fill" objectFit="cover" data-ai-hint="fish underwater" />
             </div>
           </div>
-          <div className="md:col-span-3 space-y-4">
+          <div className="md:col-span-1 space-y-4">
             <Card>
               <CardHeader className="p-4">
                   <CardTitle className="text-lg flex items-center gap-2"><Thermometer className="h-5 w-5"/> Species Identification</CardTitle>
@@ -377,5 +377,3 @@ export function ResultsDisplay() {
     </div>
   );
 }
-
-    
