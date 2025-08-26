@@ -5,6 +5,7 @@ import { Fish, History, Settings, ExternalLink } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
 
 const navLinks = [
   { href: "/history", icon: History, label: "History" },
@@ -13,6 +14,11 @@ const navLinks = [
 
 export function AppHeader() {
   const pathname = usePathname();
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-card/80 backdrop-blur-sm">
@@ -42,7 +48,7 @@ export function AppHeader() {
                 size="sm"
                 className={cn(
                   "flex items-center gap-2",
-                  pathname === href ? "bg-accent text-accent-foreground" : ""
+                  isMounted && pathname === href ? "bg-accent text-accent-foreground" : ""
                 )}
                 aria-label={label}
               >
