@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { getPrivacySettings, setLatestScan } from '@/lib/history';
 import { performAnalysis } from '@/app/scan/actions';
 import { useToast } from '@/hooks/use-toast';
-import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw } from 'lucide-react';
+import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 export function ScanForm() {
@@ -93,9 +93,12 @@ export function ScanForm() {
     return new File([u8arr], filename, {type:mime});
   }
   
-  const retakePhoto = () => {
+  const resetSelection = () => {
       setPreview(null);
       setFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
   }
 
   const handleScan = async () => {
@@ -159,8 +162,7 @@ export function ScanForm() {
     <div className="flex flex-col gap-6">
        <Tabs value={mode} onValueChange={(v) => {
            setMode(v as 'upload' | 'camera');
-           setPreview(null);
-           setFile(null);
+           resetSelection();
            setError(null);
        }} className="w-full">
         <TabsList className="grid w-full grid-cols-2">
@@ -172,26 +174,34 @@ export function ScanForm() {
             </TabsTrigger>
         </TabsList>
         <TabsContent value="upload">
-            <div
-                className="relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors mt-2"
-                onClick={() => fileInputRef.current?.click()}
-            >
-                <Input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleFileChange}
-                disabled={isLoading}
-                />
-                {preview && mode === 'upload' ? (
-                <Image src={preview} alt="Fish preview" layout="fill" objectFit="contain" className="rounded-lg p-2" />
-                ) : (
-                <div className="text-center text-muted-foreground">
-                    <UploadCloud className="mx-auto h-12 w-12" />
-                    <p className="mt-2 font-semibold">Click to upload or drag and drop</p>
-                    <p className="text-xs">PNG, JPG, or WEBP</p>
+            <div className="space-y-2 mt-2">
+                <div
+                    className="relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors"
+                    onClick={() => fileInputRef.current?.click()}
+                >
+                    <Input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleFileChange}
+                    disabled={isLoading}
+                    />
+                    {preview && mode === 'upload' ? (
+                    <Image src={preview} alt="Fish preview" layout="fill" objectFit="contain" className="rounded-lg p-2" />
+                    ) : (
+                    <div className="text-center text-muted-foreground">
+                        <UploadCloud className="mx-auto h-12 w-12" />
+                        <p className="mt-2 font-semibold">Click to upload or drag and drop</p>
+                        <p className="text-xs">PNG, JPG, or WEBP</p>
+                    </div>
+                    )}
                 </div>
+                {preview && mode === 'upload' && (
+                    <Button onClick={resetSelection} disabled={isLoading} className="w-full" variant="secondary">
+                        <XCircle className="mr-2 h-5 w-5" />
+                        Clear Image
+                    </Button>
                 )}
             </div>
         </TabsContent>
@@ -219,18 +229,20 @@ export function ScanForm() {
                         )}
                     </div>
                 )}
-                {mode === 'camera' && !preview && (
-                     <Button onClick={handleCapture} disabled={isLoading || !hasCameraPermission} className="w-full">
-                        <Camera className="mr-2 h-5 w-5" />
-                        Capture Photo
-                    </Button>
-                )}
-                 {mode === 'camera' && preview && (
-                     <Button onClick={retakePhoto} disabled={isLoading} className="w-full" variant="secondary">
-                        <RefreshCcw className="mr-2 h-5 w-5" />
-                        Retake
-                    </Button>
-                )}
+                <div className="grid grid-cols-2 gap-2">
+                    {mode === 'camera' && !preview && (
+                        <Button onClick={handleCapture} disabled={isLoading || !hasCameraPermission} className="w-full col-span-2">
+                            <Camera className="mr-2 h-5 w-5" />
+                            Capture Photo
+                        </Button>
+                    )}
+                    {mode === 'camera' && preview && (
+                        <Button onClick={resetSelection} disabled={isLoading} className="w-full" variant="secondary">
+                            <RefreshCcw className="mr-2 h-5 w-5" />
+                            Retake
+                        </Button>
+                    )}
+                </div>
             </div>
         </TabsContent>
       </Tabs>
