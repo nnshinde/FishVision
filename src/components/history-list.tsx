@@ -52,14 +52,14 @@ export function HistoryList() {
              <div className="aspect-video relative w-full">
                 <Image 
                     src={item.photoDataUri} 
-                    alt={item.speciesName} 
+                    alt={item.commonName} 
                     layout="fill" 
                     objectFit="cover"
                     data-ai-hint="fish underwater" />
              </div>
           </CardHeader>
           <CardContent className="p-4 flex-grow">
-            <CardTitle className="text-lg font-semibold truncate">{item.speciesName}</CardTitle>
+            <CardTitle className="text-lg font-semibold truncate">{item.commonName}</CardTitle>
             <p className="text-sm text-muted-foreground">{new Date(item.timestamp).toLocaleDateString()}</p>
             <div className="mt-2 flex items-center gap-2">
                 {item.diseaseDetected ? (

@@ -19,13 +19,14 @@ export async function performAnalysis(
     
     const diseaseResult = await detectFishDiseases({
       photoDataUri,
-      fishSpecies: speciesResult.speciesName || 'Unknown fish',
+      fishSpecies: speciesResult.commonName || 'Unknown fish',
     });
 
     const result: ScanResult = {
       id: new Date().getTime().toString(), // Use timestamp for simple unique ID
       photoDataUri,
-      speciesName: speciesResult.speciesName,
+      commonName: speciesResult.commonName,
+      scientificName: speciesResult.scientificName,
       confidenceLevel: speciesResult.confidenceLevel,
       diseaseDetected: diseaseResult.diseaseDetected,
       diseaseDescription: diseaseResult.diseaseDescription,

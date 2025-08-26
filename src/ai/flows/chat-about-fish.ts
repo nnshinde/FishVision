@@ -14,7 +14,7 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const ChatAboutFishInputSchema = z.object({
-  speciesName: z.string().describe('The species of the fish.'),
+  speciesName: z.string().describe('The common name of the fish.'),
   diseaseDescription: z.string().describe('The description of any detected disease.'),
   question: z.string().describe('The user\'s question about the fish.'),
 });

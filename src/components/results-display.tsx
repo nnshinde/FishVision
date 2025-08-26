@@ -90,7 +90,7 @@ export function ResultsDisplay() {
     setResult(updatedResultWithUserMessage);
   
     const chatRequest = {
-      speciesName: result.speciesName,
+      speciesName: result.commonName,
       diseaseDescription: result.diseaseDescription,
       question: question,
     };
@@ -176,10 +176,10 @@ export function ResultsDisplay() {
   const confidencePercentage = (result.confidenceLevel * 100).toFixed(0);
   
   const suggestions = [
-    `What does a ${result.speciesName} eat?`,
-    `What is the typical habitat for a ${result.speciesName}?`,
-    `How big can a ${result.speciesName} get?`,
-    `Is ${result.speciesName} good for aquariums?`
+    `What does a ${result.commonName} eat?`,
+    `What is the typical habitat for a ${result.commonName}?`,
+    `How big can a ${result.commonName} get?`,
+    `Is ${result.commonName} good for aquariums?`
   ];
   
   if (result.diseaseDetected) {
@@ -193,7 +193,8 @@ export function ResultsDisplay() {
       <Card className="w-full overflow-hidden shadow-lg animate-in fade-in-50">
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-3xl font-bold">{result.speciesName || "Unknown Species"}</CardTitle>
+            <CardTitle className="text-3xl font-bold">{result.commonName || "Unknown Species"}</CardTitle>
+            <p className="text-muted-foreground italic">{result.scientificName}</p>
             <CardDescription>Analysis results from your scan on {new Date(result.timestamp).toLocaleString()}</CardDescription>
           </div>
           {canNavigate && (
@@ -210,7 +211,7 @@ export function ResultsDisplay() {
         <CardContent className="grid md:grid-cols-5 gap-6">
           <div className="md:col-span-2">
             <div className="aspect-square relative w-full rounded-lg overflow-hidden border">
-              <Image src={result.photoDataUri} alt={`Scanned fish: ${result.speciesName}`} layout="fill" objectFit="cover" data-ai-hint="fish underwater" />
+              <Image src={result.photoDataUri} alt={`Scanned fish: ${result.commonName}`} layout="fill" objectFit="cover" data-ai-hint="fish underwater" />
             </div>
           </div>
           <div className="md:col-span-3 space-y-4">
@@ -238,7 +239,7 @@ export function ResultsDisplay() {
             {isSaved ? 'Saved to History' : 'Save to History'}
           </Button>
           <Link 
-            href={`https://www.google.com/search?q=${encodeURIComponent(result.speciesName + (result.diseaseDetected ? ' ' + result.diseaseDescription : ''))}`} 
+            href={`https://www.google.com/search?q=${encodeURIComponent(result.commonName + (result.diseaseDetected ? ' ' + result.diseaseDescription : ''))}`} 
             target="_blank" 
             rel="noopener noreferrer" 
             className="w-full sm:w-auto"
@@ -254,7 +255,7 @@ export function ResultsDisplay() {
       <Card className="w-full shadow-lg animate-in fade-in-50 delay-200">
         <CardHeader>
           <CardTitle>Ask More Questions</CardTitle>
-          <CardDescription>Have more questions about the {result.speciesName || 'fish'}? Ask away!</CardDescription>
+          <CardDescription>Have more questions about the {result.commonName || 'fish'}? Ask away!</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
