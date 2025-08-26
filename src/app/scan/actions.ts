@@ -1,12 +1,14 @@
+
 'use server';
 
 import { identifyFishSpecies } from '@/ai/flows/identify-fish-species';
 import { detectFishDiseases } from '@/ai/flows/detect-fish-diseases';
 import { chatAboutFish } from '@/ai/flows/chat-about-fish';
-import type { ScanResult } from '@/lib/types';
+import type { ScanResult, DiseaseInfo } from '@/lib/types';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
+import type { DetectFishDiseasesInput } from '@/ai/flows/detect-fish-diseases';
 
-export async function performAnalysis(
+export async function performSpeciesIdentification(
   photoDataUri: string
 ): Promise<{ success: boolean; data?: ScanResult; error?: string }> {
 
@@ -21,31 +23,47 @@ export async function performAnalysis(
       return { success: false, error: 'Could not identify the fish species.' };
     }
 
-    const primaryGuess = speciesResult.guesses[0];
-
-    const diseaseResult = await detectFishDiseases({
-      photoDataUri,
-      fishSpecies: primaryGuess.commonName,
-    });
-
     const result: ScanResult = {
       id: new Date().getTime().toString(), // Use timestamp for simple unique ID
       photoDataUri,
       speciesGuesses: speciesResult.guesses,
-      diseaseDetected: diseaseResult.diseaseDetected,
-      diseaseInfo: diseaseResult.diseaseInfo,
+      diseaseDetected: null, // Set to null initially
+      diseaseInfo: null,
       timestamp: new Date().toISOString(),
       chatHistory: [],
     };
 
     return { success: true, data: result };
   } catch (e) {
-    console.error('AI Analysis Error:', e);
+    console.error('Species Identification Error:', e);
     const errorMessage =
       e instanceof Error ? e.message : 'An unknown error occurred during analysis.';
     return { success: false, error: errorMessage };
   }
 }
+
+export async function performHealthAnalysis(
+  input: DetectFishDiseasesInput
+): Promise<{ success: boolean; diseaseDetected?: boolean; diseaseInfo?: DiseaseInfo | null; error?: string }> {
+    if (!input.photoDataUri || !input.fishSpecies) {
+        return { success: false, error: 'Missing required data for health analysis.' };
+    }
+
+    try {
+        const diseaseResult = await detectFishDiseases(input);
+        return { 
+            success: true, 
+            diseaseDetected: diseaseResult.diseaseDetected, 
+            diseaseInfo: diseaseResult.diseaseInfo 
+        };
+    } catch (e) {
+        console.error('Health Analysis Error:', e);
+        const errorMessage =
+        e instanceof Error ? e.message : 'An unknown error occurred during health analysis.';
+        return { success: false, error: errorMessage };
+    }
+}
+
 
 export async function performChat(
   input: ChatAboutFishInput

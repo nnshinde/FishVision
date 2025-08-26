@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, ChangeEvent, useEffect } from 'react';
@@ -7,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { getPrivacySettings, setLatestScan } from '@/lib/history';
-import { performAnalysis } from '@/app/scan/actions';
+import { performSpeciesIdentification } from '@/app/scan/actions';
 import { useToast } from '@/hooks/use-toast';
 import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -193,11 +194,11 @@ export function ScanForm() {
   };
 
   const runAnalysis = async (photoDataUri: string) => {
-      const result = await performAnalysis(photoDataUri);
+      const result = await performSpeciesIdentification(photoDataUri);
       setIsLoading(false);
       if (result.success && result.data) {
         setLatestScan(result.data);
-        toast({ title: "Analysis Complete", description: "View your scan results now." });
+        toast({ title: "Identification Complete", description: "View your scan results now." });
         router.push('/results');
       } else {
         setError(result.error || 'An unexpected error occurred.');
@@ -308,10 +309,10 @@ export function ScanForm() {
         {isLoading ? (
           <>
             <LoaderCircle className="mr-2 h-5 w-5 animate-spin" />
-            Analyzing...
+            Identifying...
           </>
         ) : (
-          'Analyze Fish'
+          'Identify Fish'
         )}
       </Button>
     </div>

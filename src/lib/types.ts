@@ -1,3 +1,4 @@
+
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -20,7 +21,7 @@ export interface ScanResult {
   id: string;
   photoDataUri: string;
   speciesGuesses: SpeciesGuess[];
-  diseaseDetected: boolean;
+  diseaseDetected: boolean | null; // Can be true, false, or null if not yet checked
   diseaseInfo: DiseaseInfo | null;
   timestamp: string;
   chatHistory: ChatMessage[];

@@ -12,10 +12,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
-import { performChat } from '@/app/scan/actions';
+import { performChat, performHealthAnalysis } from '@/app/scan/actions';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 
 export function ResultsDisplay() {
@@ -24,6 +24,7 @@ export function ResultsDisplay() {
   const [isSaved, setIsSaved] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [isChatting, setIsChatting] = useState(false);
+  const [isAnalyzingHealth, setIsAnalyzingHealth] = useState(false);
   const [history, setHistory] = useState<ScanResult[]>([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
   const router = useRouter();
@@ -54,6 +55,38 @@ export function ResultsDisplay() {
         description: "The result has been added to your history.",
       });
     }
+  };
+
+  const handleHealthAnalysis = async () => {
+    if (!result) return;
+    setIsAnalyzingHealth(true);
+    const primaryGuess = result.speciesGuesses[0];
+
+    const healthResult = await performHealthAnalysis({
+      photoDataUri: result.photoDataUri,
+      fishSpecies: primaryGuess.commonName,
+    });
+    
+    if (healthResult.success) {
+      const updatedResult = {
+        ...result,
+        diseaseDetected: healthResult.diseaseDetected!,
+        diseaseInfo: healthResult.diseaseInfo!,
+      };
+      setResult(updatedResult);
+      setLatestScan(updatedResult);
+       if (isSaved) {
+        saveScanToHistory(updatedResult);
+      }
+    } else {
+        toast({
+            variant: 'destructive',
+            title: 'Health Analysis Failed',
+            description: healthResult.error || 'Could not complete the health check.',
+        });
+    }
+
+    setIsAnalyzingHealth(false);
   };
 
   const navigateHistory = (direction: 'next' | 'prev') => {
@@ -246,15 +279,30 @@ export function ResultsDisplay() {
               </CardContent>
             </Card>
 
-            <Card className={!result.diseaseDetected ? "bg-accent/30" : ""}>
+            <Card className={result.diseaseDetected === false ? "bg-accent/30" : ""}>
                <CardHeader className="p-4">
                   <CardTitle className="text-lg flex items-center gap-2">
-                    {result.diseaseDetected ? <Bug className="h-5 w-5 text-destructive"/> : <CheckCircle className="h-5 w-5"/>}
+                    {result.diseaseDetected === null && <Stethoscope className="h-5 w-5" />}
+                    {result.diseaseDetected === true && <Bug className="h-5 w-5 text-destructive"/>}
+                    {result.diseaseDetected === false && <CheckCircle className="h-5 w-5"/>}
                     Health Analysis
                   </CardTitle>
                </CardHeader>
                <CardContent className="p-4 pt-0 space-y-4">
-                  {result.diseaseDetected && result.diseaseInfo ? (
+                  {result.diseaseDetected === null && (
+                    <div className="flex flex-col items-start gap-4">
+                        <p className="text-muted-foreground">The species has been identified. Would you like to check this fish for common diseases?</p>
+                        <Button onClick={handleHealthAnalysis} disabled={isAnalyzingHealth}>
+                            {isAnalyzingHealth ? (
+                                <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Analyzing...</>
+                            ) : (
+                                <><Stethoscope className="mr-2 h-4 w-4" />Analyze Fish Health</>
+                            )}
+                        </Button>
+                    </div>
+                  )}
+
+                  {result.diseaseDetected === true && result.diseaseInfo && (
                     <div>
                       <div className="flex justify-between items-center mb-4">
                          <p className="font-bold text-lg">{result.diseaseInfo.name}</p>
@@ -277,7 +325,8 @@ export function ResultsDisplay() {
                           </div>
                       </div>
                     </div>
-                  ) : (
+                  )}
+                  {result.diseaseDetected === false && (
                     <p className="text-muted-foreground">No visible diseases or abnormalities detected.</p>
                   )}
                </CardContent>
