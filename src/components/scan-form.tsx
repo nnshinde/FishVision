@@ -33,15 +33,25 @@ export function ScanForm() {
     if (mode === 'camera' && hasCameraPermission === null) {
       const getCameraPermission = async () => {
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({video: true});
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
           if (videoRef.current) {
             videoRef.current.srcObject = stream;
           }
           setHasCameraPermission(true);
         } catch (error) {
           console.error('Error accessing camera:', error);
-          setHasCameraPermission(false);
-          setError("Camera access was denied. Please enable it in your browser settings.");
+          // Fallback to any camera if environment fails
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            if (videoRef.current) {
+              videoRef.current.srcObject = stream;
+            }
+            setHasCameraPermission(true);
+          } catch (fallbackError) {
+             console.error('Error accessing any camera:', fallbackError);
+             setHasCameraPermission(false);
+             setError("Could not access camera. Please ensure permissions are enabled in your browser settings.");
+          }
         }
       };
       getCameraPermission();
