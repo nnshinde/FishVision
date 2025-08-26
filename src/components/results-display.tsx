@@ -12,11 +12,11 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { performChat, performHealthAnalysis } from '@/app/scan/actions';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import { cn } from '@/lib/utils';
 
 export function ResultsDisplay() {
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -168,6 +168,29 @@ export function ResultsDisplay() {
     submitQuestion(suggestion);
   };
   
+  const handleSelectSpecies = (selectedIndex: number) => {
+    if (!result || selectedIndex === 0) return;
+
+    const newGuesses = [...result.speciesGuesses];
+    const selectedGuess = newGuesses.splice(selectedIndex, 1)[0];
+    newGuesses.unshift(selectedGuess);
+
+    const updatedResult: ScanResult = {
+      ...result,
+      speciesGuesses: newGuesses,
+      // Reset health analysis when species changes
+      diseaseDetected: null, 
+      diseaseInfo: null,
+    };
+    
+    setResult(updatedResult);
+    setLatestScan(updatedResult);
+    if(isSaved) {
+        saveScanToHistory(updatedResult);
+    }
+  };
+
+
   if (loading) {
     return (
        <Card className="w-full overflow-hidden shadow-lg">
@@ -207,8 +230,6 @@ export function ResultsDisplay() {
   }
 
   const primaryGuess = result.speciesGuesses[0];
-  const alternativeGuesses = result.speciesGuesses.slice(1);
-
   const suggestions = [
     `What does a ${primaryGuess.commonName} eat?`,
     `What is the typical habitat for a ${primaryGuess.commonName}?`,
@@ -253,29 +274,31 @@ export function ResultsDisplay() {
             <Card>
               <CardHeader className="p-4">
                   <CardTitle className="text-lg flex items-center gap-2"><Thermometer className="h-5 w-5"/> Species Identification</CardTitle>
+                  <CardDescription className="text-xs">Select the most likely match below. This will update the Health Analysis.</CardDescription>
               </CardHeader>
               <CardContent className="p-4 pt-0 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold">{primaryGuess.commonName}</span>
-                  <Badge variant={primaryGuess.confidenceLevel > 0.7 ? "default" : "secondary"} className="bg-accent text-accent-foreground">{(primaryGuess.confidenceLevel * 100).toFixed(0)}% Confidence</Badge>
-                </div>
-                {alternativeGuesses.length > 0 && (
-                  <Accordion type="single" collapsible className="w-full">
-                    <AccordionItem value="item-1">
-                      <AccordionTrigger className="text-sm">Alternative Matches</AccordionTrigger>
-                      <AccordionContent>
-                        <ul className="space-y-2 pt-2">
-                          {alternativeGuesses.map((guess, idx) => (
-                            <li key={idx} className="flex justify-between items-center text-sm">
-                              <span>{guess.commonName}</span>
-                              <Badge variant="outline">{(guess.confidenceLevel * 100).toFixed(0)}%</Badge>
-                            </li>
-                          ))}
-                        </ul>
-                      </AccordionContent>
-                    </AccordionItem>
-                  </Accordion>
-                )}
+                {result.speciesGuesses.map((guess, index) => (
+                    <button 
+                        key={index} 
+                        className={cn(
+                            "w-full text-left p-3 rounded-md border transition-all flex items-center justify-between",
+                            index === 0 ? "bg-accent/30 border-accent shadow" : "hover:bg-muted/50"
+                        )}
+                        onClick={() => handleSelectSpecies(index)}
+                        disabled={index === 0}
+                    >
+                        <div>
+                            <p className={cn("font-semibold", index === 0 && "text-accent-foreground")}>{guess.commonName}</p>
+                            <p className="text-xs text-muted-foreground italic">{guess.scientificName}</p>
+                        </div>
+                        <div className='flex items-center gap-2'>
+                             <Badge variant={index === 0 ? "default" : "secondary"} className={cn(index === 0 && "bg-accent text-accent-foreground")}>
+                                {(guess.confidenceLevel * 100).toFixed(0)}%
+                            </Badge>
+                            {index === 0 && <Check className="h-5 w-5 text-primary" />}
+                        </div>
+                    </button>
+                ))}
               </CardContent>
             </Card>
 
@@ -426,3 +449,5 @@ export function ResultsDisplay() {
     </div>
   );
 }
+
+    
