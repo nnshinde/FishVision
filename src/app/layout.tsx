@@ -4,8 +4,8 @@ import { AppHeader } from '@/components/layout/header';
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-  title: 'FishVision',
-  description: 'AI-powered fish species identification and disease detection',
+  title: 'FishkeepersClub AI',
+  description: 'AI-powered fish species identification and disease detection from FishkeepersClub.com',
 };
 
 export default function RootLayout({

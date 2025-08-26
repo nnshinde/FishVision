@@ -8,7 +8,7 @@ export default function Home() {
     <div className="flex flex-1 items-center justify-center p-4 sm:p-6 md:p-8">
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="items-center text-center">
-          <CardTitle className="text-3xl font-bold tracking-tight">Welcome to FishVision</CardTitle>
+          <CardTitle className="text-3xl font-bold tracking-tight">Welcome to FishkeepersClub AI</CardTitle>
           <CardDescription className="max-w-xs">
             Your AI assistant for identifying fish and detecting diseases.
           </CardDescription>
