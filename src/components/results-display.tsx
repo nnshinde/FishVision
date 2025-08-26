@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { performChat } from '@/app/scan/actions';
@@ -23,27 +23,56 @@ export function ResultsDisplay() {
   const [isSaved, setIsSaved] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [isChatting, setIsChatting] = useState(false);
+  const [history, setHistory] = useState<ScanResult[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(-1);
   const router = useRouter();
   const { toast } = useToast();
 
   useEffect(() => {
     const data = getLatestScan();
+    const historyData = getHistory();
+    setHistory(historyData);
     if (data) {
       setResult(data);
-      const history = getHistory();
-      setIsSaved(history.some(item => item.id === data.id));
+      const historyIndex = historyData.findIndex(item => item.id === data.id);
+      setCurrentIndex(historyIndex);
+      setIsSaved(historyIndex !== -1);
     }
     setLoading(false);
   }, []);
-  
+
   const handleSaveToHistory = () => {
     if (result) {
       saveScanToHistory(result);
       setIsSaved(true);
+      const updatedHistory = getHistory();
+      setHistory(updatedHistory);
+      setCurrentIndex(updatedHistory.findIndex(item => item.id === result.id));
       toast({
         title: "Scan Saved",
         description: "The result has been added to your history.",
       });
+    }
+  };
+
+  const navigateHistory = (direction: 'next' | 'prev') => {
+    if (history.length === 0 || currentIndex === -1) return;
+
+    let nextIndex;
+    if (direction === 'next') {
+      nextIndex = (currentIndex + 1) % history.length;
+    } else {
+      nextIndex = (currentIndex - 1 + history.length) % history.length;
+    }
+
+    const nextResult = history[nextIndex];
+    if (nextResult) {
+      setLatestScan(nextResult);
+      setResult(nextResult);
+      setCurrentIndex(nextIndex);
+      setIsSaved(true);
+      // Reset chat when navigating
+      setChatInput('');
     }
   };
 
@@ -157,12 +186,26 @@ export function ResultsDisplay() {
       suggestions.push(`How do I treat ${result.diseaseDescription}?`);
   }
 
+  const canNavigate = history.length > 1 && currentIndex !== -1;
+
   return (
     <div className="space-y-8">
       <Card className="w-full overflow-hidden shadow-lg animate-in fade-in-50">
-        <CardHeader>
-          <CardTitle className="text-3xl font-bold">{result.speciesName || "Unknown Species"}</CardTitle>
-          <CardDescription>Analysis results from your scan on {new Date(result.timestamp).toLocaleString()}</CardDescription>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-3xl font-bold">{result.speciesName || "Unknown Species"}</CardTitle>
+            <CardDescription>Analysis results from your scan on {new Date(result.timestamp).toLocaleString()}</CardDescription>
+          </div>
+          {canNavigate && (
+              <div className="flex gap-2">
+                  <Button variant="outline" size="icon" onClick={() => navigateHistory('prev')} aria-label="Previous Scan">
+                      <ArrowLeft className="h-4 w-4" />
+                  </Button>
+                  <Button variant="outline" size="icon" onClick={() => navigateHistory('next')} aria-label="Next Scan">
+                      <ArrowRight className="h-4 w-4" />
+                  </Button>
+              </div>
+          )}
         </CardHeader>
         <CardContent className="grid md:grid-cols-5 gap-6">
           <div className="md:col-span-2">
@@ -269,4 +312,3 @@ export function ResultsDisplay() {
     </div>
   );
 }
-
