@@ -1,3 +1,8 @@
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 export interface ScanResult {
   id: string;
   photoDataUri: string;
@@ -6,4 +11,5 @@ export interface ScanResult {
   diseaseDetected: boolean;
   diseaseDescription: string;
   timestamp: string;
+  chatHistory: ChatMessage[];
 }
