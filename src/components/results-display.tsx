@@ -276,22 +276,28 @@ export function ResultsDisplay() {
   return (
     <div className="space-y-8">
       <Card className="w-full overflow-hidden shadow-lg animate-in fade-in-50">
-        <CardHeader className="flex flex-row items-start justify-between">
+        <CardHeader className="flex flex-col sm:flex-row items-start justify-between gap-4">
           <div>
             <CardTitle className="text-3xl font-bold">{primaryGuess.commonName}</CardTitle>
             <p className="text-muted-foreground italic">{primaryGuess.scientificName}</p>
             <CardDescription>Analysis from {new Date(result.timestamp).toLocaleString()}</CardDescription>
           </div>
-          {canNavigate && (
-              <div className="flex gap-2">
-                  <Button variant="outline" size="icon" onClick={() => navigateHistory('prev')} aria-label="Previous Scan">
-                      <ArrowLeft className="h-4 w-4" />
-                  </Button>
-                  <Button variant="outline" size="icon" onClick={() => navigateHistory('next')} aria-label="Next Scan">
-                      <ArrowRight className="h-4 w-4" />
-                  </Button>
-              </div>
-          )}
+          <div className="flex w-full sm:w-auto justify-end gap-2">
+              {canNavigate && (
+                  <>
+                      <Button variant="outline" size="icon" onClick={() => navigateHistory('prev')} aria-label="Previous Scan">
+                          <ArrowLeft className="h-4 w-4" />
+                      </Button>
+                      <Button variant="outline" size="icon" onClick={() => navigateHistory('next')} aria-label="Next Scan">
+                          <ArrowRight className="h-4 w-4" />
+                      </Button>
+                  </>
+              )}
+              <Button onClick={() => router.push('/scan')} className="w-full sm:w-auto">
+                  <ScanLine className="mr-2 h-4 w-4" />
+                  Scan New
+              </Button>
+          </div>
         </CardHeader>
         <CardContent className="grid md:grid-cols-2 gap-6">
           <div className="md:col-span-1">
@@ -405,7 +411,7 @@ export function ResultsDisplay() {
             </Card>
           </div>
         </CardContent>
-         <CardFooter className="flex-col gap-4 bg-muted/50 p-4">
+         <CardFooter className="flex-col items-start gap-4 bg-muted/50 p-4">
             <Alert variant="destructive" className="bg-destructive/10 border-destructive/30">
                 <ShieldAlert className="h-4 w-4" />
                 <AlertTitle className="font-semibold">Disclaimer</AlertTitle>
@@ -414,10 +420,6 @@ export function ResultsDisplay() {
                 </AlertDescription>
             </Alert>
             <div className="flex flex-col sm:flex-row gap-2 w-full">
-                <Button onClick={() => router.push('/scan')} className="w-full sm:w-auto">
-                    <ScanLine className="mr-2 h-4 w-4" />
-                    Scan New Fish
-                </Button>
                 <Button onClick={handleSaveToHistory} disabled={isSaved} variant="outline" className="w-full sm:w-auto">
                   <Save className="mr-2 h-4 w-4" />
                   {isSaved ? 'Saved' : 'Save'}
