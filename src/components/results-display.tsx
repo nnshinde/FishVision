@@ -71,7 +71,7 @@ export function ResultsDisplay() {
       recognitionRef.current = new SpeechRecognition();
       recognitionRef.current.continuous = false;
       recognitionRef.current.interimResults = false;
-      recognitionRef.current.lang = 'en-US';
+      recognitionRef.current.lang = 'en-IN';
 
       recognitionRef.current.onresult = (event: any) => {
         const transcript = event.results[0][0].transcript;
@@ -654,5 +654,3 @@ export function ResultsDisplay() {
     </div>
   );
 }
-
-    
