@@ -12,47 +12,56 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, FishIcon, Users, X } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
-import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile } from '@/app/scan/actions';
+import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile, performGenerateFishImage } from '@/app/scan/actions';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose, DialogDescription } from '@/components/ui/dialog';
 
 // Speech Recognition setup
 const SpeechRecognition =
   (typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)) || null;
 
-function FishProfileCard({ profile }: { profile: FishProfile }) {
+function FishProfileCard({ profile, imageUrl, isImageLoading }: { profile: FishProfile; imageUrl: string | null; isImageLoading: boolean; }) {
     if (!profile) return null;
     return (
-      <div className="p-2 text-sm space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-          <div className="flex items-start gap-2"><GraduationCap className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Care Level:</strong> {profile.careLevel}</div></div>
-          <div className="flex items-start gap-2"><FishIcon className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperament:</strong> {profile.temperament}</div></div>
-          <div className="flex items-start gap-2"><Ruler className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Min. Tank Size:</strong> {profile.minTankSize}</div></div>
-          <div className="flex items-start gap-2"><Thermometer className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperature:</strong> {profile.temperatureRange}</div></div>
-          <div className="flex items-start gap-2"><Droplet className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>pH Range:</strong> {profile.phRange}</div></div>
+        <div className="space-y-4 pt-2">
+            {isImageLoading ? (
+                 <Skeleton className="w-full h-48 rounded-lg" />
+            ) : imageUrl ? (
+                <div className="relative w-full aspect-video rounded-lg overflow-hidden border">
+                    <Image src={imageUrl} alt={`AI generated image of ${profile.careLevel}`} layout="fill" objectFit="cover" data-ai-hint="fish underwater" />
+                </div>
+            ) : null}
+            <div className="p-1 text-sm space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+                    <div className="flex items-start gap-2"><GraduationCap className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Care Level:</strong> {profile.careLevel}</div></div>
+                    <div className="flex items-start gap-2"><FishIconLucide className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperament:</strong> {profile.temperament}</div></div>
+                    <div className="flex items-start gap-2"><Ruler className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Min. Tank Size:</strong> {profile.minTankSize}</div></div>
+                    <div className="flex items-start gap-2"><Thermometer className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperature:</strong> {profile.temperatureRange}</div></div>
+                    <div className="flex items-start gap-2"><Droplet className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>pH Range:</strong> {profile.phRange}</div></div>
+                </div>
+                <div>
+                    <h4 className="font-semibold flex items-center gap-2 mb-1">Diet</h4>
+                    <p className="text-muted-foreground">{profile.diet}</p>
+                </div>
+                <div>
+                    <h4 className="font-semibold flex items-center gap-2 mb-1">Summary</h4>
+                    <p className="text-muted-foreground">{profile.summary}</p>
+                </div>
+                {profile.tankMates && profile.tankMates.length > 0 && (
+                    <div>
+                        <h4 className="font-semibold flex items-center gap-2 mb-1"><Users className="h-4 w-4" /> Tank Mates</h4>
+                        <ul className="list-disc list-inside pl-2 text-muted-foreground">
+                            {profile.tankMates.map((mate, i) => <li key={i}>{mate}</li>)}
+                        </ul>
+                    </div>
+                )}
+            </div>
         </div>
-        <div>
-          <h4 className="font-semibold flex items-center gap-2 mb-1">Diet</h4>
-          <p className="text-muted-foreground">{profile.diet}</p>
-        </div>
-        <div>
-          <h4 className="font-semibold flex items-center gap-2 mb-1">Summary</h4>
-          <p className="text-muted-foreground">{profile.summary}</p>
-        </div>
-        {profile.tankMates && profile.tankMates.length > 0 && (
-          <div>
-            <h4 className="font-semibold flex items-center gap-2 mb-1"><Users className="h-4 w-4" /> Tank Mates</h4>
-            <ul className="list-disc list-inside pl-2 text-muted-foreground">
-              {profile.tankMates.map((mate, i) => <li key={i}>{mate}</li>)}
-            </ul>
-          </div>
-        )}
-      </div>
     );
 }
 
@@ -72,9 +81,13 @@ export function ResultsDisplay() {
   const [editedCommonName, setEditedCommonName] = useState('');
   const [editedScientificName, setEditedScientificName] = useState('');
   const [isFetchingProfile, setIsFetchingProfile] = useState(false);
+  
   const [modalFishProfile, setModalFishProfile] = useState<FishProfile | null>(null);
-  const [isModalLoading, setIsModalLoading] = useState(false);
+  const [modalFishImage, setModalFishImage] = useState<string | null>(null);
+  const [isModalProfileLoading, setIsModalProfileLoading] = useState(false);
+  const [isModalImageLoading, setIsModalImageLoading] = useState(false);
   const [selectedTankMate, setSelectedTankMate] = useState<string | null>(null);
+
 
   const [carouselApi, setCarouselApi] = React.useState<CarouselApi>()
   const [currentSlide, setCurrentSlide] = React.useState(0)
@@ -378,10 +391,15 @@ export function ResultsDisplay() {
 
     const handleTankMateClick = async (speciesName: string) => {
         setSelectedTankMate(speciesName);
-        setIsModalLoading(true);
+        setIsModalProfileLoading(true);
+        setIsModalImageLoading(true);
         setModalFishProfile(null);
-    
-        const profileResult = await performGetFishProfile({ speciesName });
+        setModalFishImage(null);
+
+        const profilePromise = performGetFishProfile({ speciesName });
+        const imagePromise = performGenerateFishImage({ speciesName });
+
+        const [profileResult, imageResult] = await Promise.all([profilePromise, imagePromise]);
         
         if (profileResult.success && profileResult.profile) {
             setModalFishProfile(profileResult.profile);
@@ -391,10 +409,23 @@ export function ResultsDisplay() {
                 title: `Failed to get profile for ${speciesName}`,
                 description: profileResult.error || 'Could not fetch the detailed fish profile.',
             });
-            // Close modal on error
-            setSelectedTankMate(null);
         }
-        setIsModalLoading(false);
+        setIsModalProfileLoading(false);
+
+        if (imageResult.success && imageResult.imageUrl) {
+            setModalFishImage(imageResult.imageUrl);
+        } else {
+             toast({
+                variant: 'destructive',
+                title: `Failed to get image for ${speciesName}`,
+                description: imageResult.error || 'Could not generate the fish image.',
+            });
+        }
+        setIsModalImageLoading(false);
+
+        if(!profileResult.success) {
+            setSelectedTankMate(null); // Close modal on critical error
+        }
     }
 
   useEffect(() => {
@@ -670,17 +701,17 @@ export function ResultsDisplay() {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {result.fishProfile && (
-                <Accordion type="single" collapsible className="w-full" defaultValue='item-1'>
-                  <AccordionItem value="item-1">
-                    <AccordionTrigger>
-                        <span className='flex items-center gap-2 font-semibold'><BookOpen className="h-5 w-5"/> View {activeFish.commonName} Profile</span>
-                    </AccordionTrigger>
-                    <AccordionContent>
-                      <div className="p-2 text-sm space-y-4">
+            <Accordion type="single" collapsible className="w-full">
+              <AccordionItem value="item-1">
+                <AccordionTrigger>
+                    <span className='flex items-center gap-2 font-semibold'><BookOpen className="h-5 w-5"/> View {activeFish.commonName} Profile</span>
+                </AccordionTrigger>
+                <AccordionContent>
+                    {result.fishProfile ? (
+                        <div className="p-2 text-sm space-y-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                             <div className="flex items-start gap-2"><GraduationCap className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Care Level:</strong> {result.fishProfile.careLevel}</div></div>
-                            <div className="flex items-start gap-2"><FishIcon className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperament:</strong> {result.fishProfile.temperament}</div></div>
+                            <div className="flex items-start gap-2"><FishIconLucide className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperament:</strong> {result.fishProfile.temperament}</div></div>
                             <div className="flex items-start gap-2"><Ruler className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Min. Tank Size:</strong> {result.fishProfile.minTankSize}</div></div>
                             <div className="flex items-start gap-2"><Thermometer className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperature:</strong> {result.fishProfile.temperatureRange}</div></div>
                             <div className="flex items-start gap-2"><Droplet className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>pH Range:</strong> {result.fishProfile.phRange}</div></div>
@@ -706,10 +737,20 @@ export function ResultsDisplay() {
                             </div>
                         )}
                       </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
-            )}
+                    ) : (
+                        <div className="flex items-center justify-center p-4">
+                             <Button onClick={handleGetProfile} disabled={isFetchingProfile} variant="outline" className="w-full">
+                                {isFetchingProfile ? (
+                                    <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Fetching Profile...</>
+                                ) : (
+                                    <><BookOpen className="mr-2 h-4 w-4" />Generate Full Profile for the {activeFish.commonName}</>
+                                )}
+                            </Button>
+                        </div>
+                    )}
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
 
             <div className="space-y-2 h-64 overflow-y-auto p-4 border rounded-md bg-muted/20">
               {(result.chatHistory || []).length > 0 ? (
@@ -740,18 +781,6 @@ export function ResultsDisplay() {
                 </div>
               )}
             </div>
-
-             {result.fishProfile === null && (
-                 <div className="flex items-center gap-2">
-                    <Button onClick={handleGetProfile} disabled={isFetchingProfile} variant="outline" className="w-full">
-                        {isFetchingProfile ? (
-                            <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Fetching Profile...</>
-                        ) : (
-                            <><BookOpen className="mr-2 h-4 w-4" />Tell me more about the {activeFish.commonName}</>
-                        )}
-                    </Button>
-                </div>
-             )}
 
             <div className="flex flex-wrap gap-2">
                 {suggestions.map((q, i) => (
@@ -793,20 +822,28 @@ export function ResultsDisplay() {
         </CardContent>
       </Card>
       <Dialog open={!!selectedTankMate} onOpenChange={(isOpen) => !isOpen && setSelectedTankMate(null)}>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Profile: {selectedTankMate}</DialogTitle>
+                    <DialogTitle>{selectedTankMate}</DialogTitle>
+                    <DialogDescription>
+                        AI-generated profile for this species.
+                    </DialogDescription>
                 </DialogHeader>
-                {isModalLoading ? (
+                {(isModalProfileLoading || !modalFishProfile) ? (
                     <div className="space-y-4 py-4">
+                        <Skeleton className="h-48 w-full" />
                         <Skeleton className="h-4 w-3/4" />
                         <Skeleton className="h-4 w-1/2" />
                         <Skeleton className="h-4 w-2/3" />
                     </div>
                 ) : modalFishProfile ? (
-                    <FishProfileCard profile={modalFishProfile} />
+                    <FishProfileCard 
+                        profile={modalFishProfile} 
+                        imageUrl={modalFishImage}
+                        isImageLoading={isModalImageLoading}
+                    />
                 ) : (
-                   <p className="text-muted-foreground">Could not load profile.</p>
+                   <p className="text-muted-foreground py-4">Could not load profile. Please try again.</p>
                 )}
             </DialogContent>
       </Dialog>

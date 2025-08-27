@@ -6,6 +6,7 @@ import { detectFishDiseases } from '@/ai/flows/detect-fish-diseases';
 import { chatAboutFish } from '@/ai/flows/chat-about-fish';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { getFishProfile } from '@/ai/flows/get-fish-profile';
+import { generateFishImage } from '@/ai/flows/generate-fish-image';
 import type { ScanResult, DiseaseInfo, FishProfile } from '@/lib/types';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
 import type { DetectFishDiseasesInput } from '@/ai/flows/detect-fish-diseases';
@@ -90,15 +91,18 @@ export async function performChat(
 export async function performTextToSpeech(
   input: TextToSpeechInput
 ): Promise<{ success: boolean; audioDataUri?: string; error?: string }> {
-    try {
-        const result = await textToSpeech(input);
-        return { success: true, audioDataUri: result.audioDataUri };
-    } catch (e) {
-        console.error('Text-to-Speech Error:', e);
-        const errorMessage =
-            e instanceof Error ? e.message : 'An unknown error occurred during TTS.';
-        return { success: false, error: errorMessage };
-    }
+  try {
+      const result = await textToSpeech(input);
+      if (!result.audioDataUri) {
+          return { success: false, error: 'No audio data was returned from the service.' };
+      }
+      return { success: true, audioDataUri: result.audioDataUri };
+  } catch (e) {
+      console.error('Text-to-Speech Error:', e);
+      const errorMessage =
+          e instanceof Error ? e.message : 'An unknown error occurred during TTS.';
+      return { success: false, error: errorMessage };
+  }
 }
 
 export async function performGetFishProfile(
@@ -113,4 +117,18 @@ export async function performGetFishProfile(
       e instanceof Error ? e.message : 'An unknown error occurred while fetching the profile.';
     return { success: false, error: errorMessage };
   }
+}
+
+export async function performGenerateFishImage(
+  input: GetFishProfileInput
+): Promise<{ success: boolean; imageUrl?: string; error?: string }> {
+    try {
+        const result = await generateFishImage(input);
+        return { success: true, imageUrl: result.imageUrl };
+    } catch (e) {
+        console.error('Generate Fish Image Error:', e);
+        const errorMessage =
+            e instanceof Error ? e.message : 'An unknown error occurred while generating the image.';
+        return { success: false, error: errorMessage };
+    }
 }
