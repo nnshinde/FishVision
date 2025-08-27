@@ -21,8 +21,9 @@ const IdentifyFishSpeciesInputSchema = z.object({
 export type IdentifyFishSpeciesInput = z.infer<typeof IdentifyFishSpeciesInputSchema>;
 
 const SpeciesGuessSchema = z.object({
-  commonName: z.string().describe('The common name of the fish.'),
+  commonName: z.string().describe('The most common name of the fish.'),
   scientificName: z.string().describe('The scientific (Latin) name of the fish.'),
+  alternativeNames: z.array(z.string()).describe('A list of alternative or local common names for the fish (e.g., "Sucker Fish" for Pleco, "Fighter Fish" for Betta). Include Indian local names if available.'),
   confidenceLevel: z.number().describe('The confidence level of the identification (0-1).'),
   interestingFacts: z.array(z.string()).describe('A short list of 2-3 interesting, brief facts about the identified fish species.'),
 });
@@ -45,8 +46,13 @@ const prompt = ai.definePrompt({
 
 You will use this information to identify all distinct fish species from the provided photo. You will also do a quick preliminary check for any obvious signs of disease (like white spots, damaged fins, or unusual growths) on any of the fish.
 
-1.  Analyze the following image and provide an array of all the fish species matches you can find. For each match, provide its common name, its scientific (Latin) name, and a confidence level (0-1).
-2.  For each identified fish, provide 2-3 brief, interesting facts. These should be fun and easily digestible for a hobbyist.
+1.  Analyze the following image and provide an array of all the fish species matches you can find.
+2.  For each match:
+    - Provide its most common name.
+    - Provide its scientific (Latin) name.
+    - Provide a list of alternative common names or local names, especially local Indian names (e.g., "Fighter Fish" for Betta, "Sucker Fish" for Plecostomus).
+    - Provide a confidence level (0-1).
+    - Provide 2-3 brief, interesting facts. These should be fun and easily digestible for a hobbyist.
 3.  Based on your visual check of all fish, set 'healthCheckRecommended' to true if you see any potential signs of disease or abnormalities on ANY of the fish. Otherwise, set it to false.
 
 If no fish are found, return an empty array for speciesGuesses.

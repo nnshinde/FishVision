@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { performChat, performHealthAnalysis, performTextToSpeech } from '@/app/scan/actions';
@@ -402,7 +402,14 @@ export function ResultsDisplay() {
                      placeholder="Scientific Name"
                  />
              )}
-            <CardDescription>Analysis from {new Date(result.timestamp).toLocaleString()}</CardDescription>
+             {activeFish.alternativeNames && activeFish.alternativeNames.length > 0 && !isEditingSpecies && (
+                <div className="flex flex-wrap gap-2 mt-2">
+                    {activeFish.alternativeNames.map(name => (
+                        <Badge key={name} variant="secondary" className="text-xs">{name}</Badge>
+                    ))}
+                </div>
+            )}
+            <CardDescription className="mt-2">Analysis from {new Date(result.timestamp).toLocaleString()}</CardDescription>
           </div>
           <div className="flex w-full sm:w-auto justify-end gap-2">
               {canNavigate && (
@@ -464,6 +471,16 @@ export function ResultsDisplay() {
                                     <Check className="h-5 w-5 text-primary" />
                                 </div>
                             </div>
+                            {guess.alternativeNames && guess.alternativeNames.length > 0 && (
+                                <div className="pt-2">
+                                     <h4 className="font-semibold flex items-center gap-1.5 text-sm mb-1"><Tags className="h-4 w-4"/> Also Known As</h4>
+                                    <div className="flex flex-wrap gap-1">
+                                        {guess.alternativeNames.map(name => (
+                                            <Badge key={name} variant="outline" className="text-xs">{name}</Badge>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                           </CardContent>
                         </Card>
 

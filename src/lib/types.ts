@@ -7,6 +7,7 @@ export interface ChatMessage {
 export interface SpeciesGuess {
   commonName: string;
   scientificName: string;
+  alternativeNames: string[];
   confidenceLevel: number;
   interestingFacts: string[];
 }
