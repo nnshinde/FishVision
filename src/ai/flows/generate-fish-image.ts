@@ -40,10 +40,11 @@ const generateFishImageFlow = ai.defineFlow(
       prompt,
     });
     
-    const imageUrl = media.url;
-    if (!imageUrl) {
+    if (!media?.url) {
         throw new Error('Failed to generate image.');
     }
+    
+    const imageUrl = media.url;
 
     return { imageUrl };
   }
