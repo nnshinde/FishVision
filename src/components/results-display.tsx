@@ -12,20 +12,49 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, FishIcon, Users } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, FishIcon, Users, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile } from '@/app/scan/actions';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
-import { Label } from './ui/label';
-import { Switch } from './ui/switch';
-
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from '@/components/ui/dialog';
 
 // Speech Recognition setup
 const SpeechRecognition =
   (typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)) || null;
+
+function FishProfileCard({ profile }: { profile: FishProfile }) {
+    if (!profile) return null;
+    return (
+      <div className="p-2 text-sm space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+          <div className="flex items-start gap-2"><GraduationCap className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Care Level:</strong> {profile.careLevel}</div></div>
+          <div className="flex items-start gap-2"><FishIcon className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperament:</strong> {profile.temperament}</div></div>
+          <div className="flex items-start gap-2"><Ruler className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Min. Tank Size:</strong> {profile.minTankSize}</div></div>
+          <div className="flex items-start gap-2"><Thermometer className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperature:</strong> {profile.temperatureRange}</div></div>
+          <div className="flex items-start gap-2"><Droplet className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>pH Range:</strong> {profile.phRange}</div></div>
+        </div>
+        <div>
+          <h4 className="font-semibold flex items-center gap-2 mb-1">Diet</h4>
+          <p className="text-muted-foreground">{profile.diet}</p>
+        </div>
+        <div>
+          <h4 className="font-semibold flex items-center gap-2 mb-1">Summary</h4>
+          <p className="text-muted-foreground">{profile.summary}</p>
+        </div>
+        {profile.tankMates && profile.tankMates.length > 0 && (
+          <div>
+            <h4 className="font-semibold flex items-center gap-2 mb-1"><Users className="h-4 w-4" /> Tank Mates</h4>
+            <ul className="list-disc list-inside pl-2 text-muted-foreground">
+              {profile.tankMates.map((mate, i) => <li key={i}>{mate}</li>)}
+            </ul>
+          </div>
+        )}
+      </div>
+    );
+}
 
 export function ResultsDisplay() {
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -43,6 +72,9 @@ export function ResultsDisplay() {
   const [editedCommonName, setEditedCommonName] = useState('');
   const [editedScientificName, setEditedScientificName] = useState('');
   const [isFetchingProfile, setIsFetchingProfile] = useState(false);
+  const [modalFishProfile, setModalFishProfile] = useState<FishProfile | null>(null);
+  const [isModalLoading, setIsModalLoading] = useState(false);
+  const [selectedTankMate, setSelectedTankMate] = useState<string | null>(null);
 
   const [carouselApi, setCarouselApi] = React.useState<CarouselApi>()
   const [currentSlide, setCurrentSlide] = React.useState(0)
@@ -344,6 +376,27 @@ export function ResultsDisplay() {
         setIsFetchingProfile(false);
     };
 
+    const handleTankMateClick = async (speciesName: string) => {
+        setSelectedTankMate(speciesName);
+        setIsModalLoading(true);
+        setModalFishProfile(null);
+    
+        const profileResult = await performGetFishProfile({ speciesName });
+        
+        if (profileResult.success && profileResult.profile) {
+            setModalFishProfile(profileResult.profile);
+        } else {
+            toast({
+                variant: 'destructive',
+                title: `Failed to get profile for ${speciesName}`,
+                description: profileResult.error || 'Could not fetch the detailed fish profile.',
+            });
+            // Close modal on error
+            setSelectedTankMate(null);
+        }
+        setIsModalLoading(false);
+    }
+
   useEffect(() => {
     if (audioUrl && audioRef.current) {
       audioRef.current.src = audioUrl;
@@ -592,7 +645,7 @@ export function ResultsDisplay() {
           </div>
         </CardContent>
          <CardFooter className="flex-col items-start gap-4 bg-muted/50 p-4">
-            <Alert variant="default" className="bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200">
+             <Alert variant="default" className="bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200">
                 <ShieldAlert className="h-4 w-4 !text-amber-600 dark:!text-amber-400" />
                 <AlertTitle className="font-semibold text-amber-800 dark:text-amber-300">Disclaimer</AlertTitle>
                 <AlertDescription>
@@ -602,7 +655,7 @@ export function ResultsDisplay() {
             <div className="flex flex-col sm:flex-row gap-2 w-full">
                 <Button onClick={handleSaveToHistory} disabled={isSaved} variant="outline" className="w-full sm:w-auto">
                   <Save className="mr-2 h-4 w-4" />
-                  {isSaved ? 'Saved' : 'Saved'}
+                  {isSaved ? 'Saved' : 'Save Result'}
                 </Button>
             </div>
         </CardFooter>
@@ -642,10 +695,14 @@ export function ResultsDisplay() {
                         </div>
                         {result.fishProfile.tankMates && result.fishProfile.tankMates.length > 0 && (
                             <div>
-                                <h4 className="font-semibold flex items-center gap-2 mb-1"><Users className="h-4 w-4" /> Tank Mates</h4>
-                                <ul className="list-disc list-inside pl-2 text-muted-foreground">
-                                    {result.fishProfile.tankMates.map((mate, i) => <li key={i}>{mate}</li>)}
-                                </ul>
+                                <h4 className="font-semibold flex items-center gap-2 mb-1"><Users className="h-4 w-4" /> Suitable Tank Mates</h4>
+                                <div className="flex flex-wrap gap-2">
+                                    {result.fishProfile.tankMates.map((mate, i) => 
+                                        <Button key={i} size="sm" variant="outline" onClick={() => handleTankMateClick(mate)} className="text-xs h-auto py-1 px-2">
+                                            {mate}
+                                        </Button>
+                                    )}
+                                </div>
                             </div>
                         )}
                       </div>
@@ -735,6 +792,24 @@ export function ResultsDisplay() {
           </div>
         </CardContent>
       </Card>
+      <Dialog open={!!selectedTankMate} onOpenChange={(isOpen) => !isOpen && setSelectedTankMate(null)}>
+            <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>Profile: {selectedTankMate}</DialogTitle>
+                </DialogHeader>
+                {isModalLoading ? (
+                    <div className="space-y-4 py-4">
+                        <Skeleton className="h-4 w-3/4" />
+                        <Skeleton className="h-4 w-1/2" />
+                        <Skeleton className="h-4 w-2/3" />
+                    </div>
+                ) : modalFishProfile ? (
+                    <FishProfileCard profile={modalFishProfile} />
+                ) : (
+                   <p className="text-muted-foreground">Could not load profile.</p>
+                )}
+            </DialogContent>
+      </Dialog>
     </div>
   );
 }
