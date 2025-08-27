@@ -4,26 +4,26 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%;
+    --background: 210 20% 98%;
     --foreground: 224 71% 4%;
     --card: 210 40% 100%;
     --card-foreground: 224 71% 4%;
     --popover: 210 40% 100%;
     --popover-foreground: 224 71% 4%;
-    --primary: 180 60% 40%;
+    --primary: 194 71% 41%; /* Teal/Aqua Blue */
     --primary-foreground: 210 40% 98%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 224 71% 4%;
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 14 80% 55%;
+    --accent: 16 95% 60%; /* Coral */
     --accent-foreground: 210 40% 98%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 180 60% 45%;
-    --radius: 0.5rem;
+    --ring: 194 71% 41%;
+    --radius: 0.75rem;
   }
   .dark {
     --background: 224 71% 4%;
@@ -32,19 +32,19 @@
     --card-foreground: 210 40% 98%;
     --popover: 224 71% 4%;
     --popover-foreground: 210 40% 98%;
-    --primary: 180 60% 40%;
+    --primary: 194 71% 41%;
     --primary-foreground: 210 40% 98%;
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
     --muted: 217.2 32.6% 17.5%;
     --muted-foreground: 215 20.2% 65.1%;
-    --accent: 14 80% 55%;
+    --accent: 16 95% 60%;
     --accent-foreground: 210 40% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
-    --ring: 180 60% 45%;
+    --ring: 194 71% 41%;
   }
 }
 
@@ -54,5 +54,8 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  .aquatic-gradient {
+    background: linear-gradient(180deg, #013A40 0%, #027788 100%);
   }
 }
