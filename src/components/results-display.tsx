@@ -52,7 +52,6 @@ export function ResultsDisplay() {
   const { toast } = useToast();
   const recognitionRef = useRef<any>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const hasSpeechResult = useRef(false);
 
   useEffect(() => {
     const data = getLatestScan();
@@ -79,7 +78,6 @@ export function ResultsDisplay() {
       recognitionRef.current.lang = 'en-IN';
 
       recognitionRef.current.onresult = (event: any) => {
-        hasSpeechResult.current = true;
         const transcript = event.results[event.results.length - 1][0].transcript.trim().toLowerCase();
         
         if (isHandsFree) {
@@ -94,37 +92,36 @@ export function ResultsDisplay() {
         if (event.error !== 'no-speech') {
             toast({ variant: 'destructive', title: 'Voice Error', description: `Could not recognize speech: ${event.error}` });
         }
-        if(!isHandsFree) stopListening();
+        if(!isHandsFree) {
+          stopListening();
+        }
       };
       recognitionRef.current.onend = () => {
         if (isHandsFree) {
-            // Only restart if we are still in hands-free mode.
-            // This check prevents restarting after it's been manually turned off.
-            if (hasSpeechResult.current) {
-                // If there was a result, restart immediately.
-                startListening();
-            } else {
-                // If there was no speech, wait a bit before restarting to avoid spamming.
-                setTimeout(() => {
-                    startListening();
-                }, 500);
-            }
+          // Unconditionally restart listening if we are in hands-free mode.
+          // This handles timeouts and other cases where listening might stop.
+          startListening();
         } else {
-            setIsListening(false);
+          setIsListening(false);
         }
       };
     }
 
-  }, []);
+  }, [isHandsFree]); // Rerun setup if isHandsFree changes
 
   useEffect(() => {
     if (recognitionRef.current) {
-        if (isHandsFree) {
+        if (isHandsFree && !isListening) {
             startListening();
-        } else {
+        } else if (!isHandsFree && isListening) {
             stopListening();
         }
     }
+    
+    // Cleanup function to stop listening when the component unmounts or mode changes
+    return () => {
+        stopListening();
+    };
   }, [isHandsFree]);
 
 
@@ -322,14 +319,16 @@ export function ResultsDisplay() {
   const startListening = () => {
     if (recognitionRef.current && !isListening) {
       try {
-        hasSpeechResult.current = false;
         recognitionRef.current.start();
         setIsListening(true);
       } catch(e) {
         console.error("Could not start recognition:", e);
-        // Avoid spamming toasts if it fails in a loop.
-        if (isListening) setIsListening(false);
-        if (isHandsFree) setIsHandsFree(false);
+        setIsListening(false);
+        // It's possible the service is already running.
+        // We stop and let the onend handler restart it.
+        if (isHandsFree) {
+            stopListening();
+        }
       }
     }
   };
