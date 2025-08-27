@@ -21,19 +21,20 @@ export async function performSpeciesIdentification(
   try {
     const speciesResult = await identifyFishSpecies({ photoDataUri });
     
-    if (!speciesResult.speciesGuess) {
-      return { success: false, error: 'Could not identify the fish species.' };
+    if (!speciesResult.speciesGuesses || speciesResult.speciesGuesses.length === 0) {
+      return { success: false, error: 'Could not identify any fish in the photo.' };
     }
 
     const result: ScanResult = {
       id: new Date().getTime().toString(), // Use timestamp for simple unique ID
       photoDataUri,
-      speciesGuess: speciesResult.speciesGuess,
+      speciesGuesses: speciesResult.speciesGuesses,
       healthCheckRecommended: speciesResult.healthCheckRecommended,
       diseaseDetected: null, // Set to null initially
       diseaseInfo: null,
       timestamp: new Date().toISOString(),
       chatHistory: [],
+      activeSpeciesIndex: 0,
     };
 
     return { success: true, data: result };

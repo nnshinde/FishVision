@@ -20,14 +20,16 @@ const IdentifyFishSpeciesInputSchema = z.object({
 });
 export type IdentifyFishSpeciesInput = z.infer<typeof IdentifyFishSpeciesInputSchema>;
 
+const SpeciesGuessSchema = z.object({
+  commonName: z.string().describe('The common name of the fish.'),
+  scientificName: z.string().describe('The scientific (Latin) name of the fish.'),
+  confidenceLevel: z.number().describe('The confidence level of the identification (0-1).'),
+  interestingFacts: z.array(z.string()).describe('A short list of 2-3 interesting, brief facts about the identified fish species.'),
+});
+
 const IdentifyFishSpeciesOutputSchema = z.object({
-  speciesGuess: z.object({
-    commonName: z.string().describe('The common name of the fish.'),
-    scientificName: z.string().describe('The scientific (Latin) name of the fish.'),
-    confidenceLevel: z.number().describe('The confidence level of the identification (0-1).'),
-    interestingFacts: z.array(z.string()).describe('A short list of 2-3 interesting, brief facts about the identified fish species.'),
-  }).describe('The single most likely fish species identified.'),
-  healthCheckRecommended: z.boolean().describe('Whether a follow-up health check is recommended based on visual indicators.')
+  speciesGuesses: z.array(SpeciesGuessSchema).describe('An array of all fish species identified in the image.'),
+  healthCheckRecommended: z.boolean().describe('Whether a follow-up health check is recommended for any of the identified fish based on visual indicators.')
 });
 export type IdentifyFishSpeciesOutput = z.infer<typeof IdentifyFishSpeciesOutputSchema>;
 
@@ -41,11 +43,13 @@ const prompt = ai.definePrompt({
   output: {schema: IdentifyFishSpeciesOutputSchema},
   prompt: `You are an expert marine biologist specializing in identifying fish species.
 
-You will use this information to identify the fish species from the provided photo. You will also do a quick preliminary check for any obvious signs of disease (like white spots, damaged fins, or unusual growths).
+You will use this information to identify all distinct fish species from the provided photo. You will also do a quick preliminary check for any obvious signs of disease (like white spots, damaged fins, or unusual growths) on any of the fish.
 
-1.  Analyze the following image and provide the single most likely fish species match. For the match, provide its common name, its scientific (Latin) name, and a confidence level (0-1).
-2.  Provide 2-3 brief, interesting facts about the identified fish. These should be fun and easily digestible for a hobbyist.
-3.  Based on your visual check, set 'healthCheckRecommended' to true if you see any potential signs of disease or abnormalities. Otherwise, set it to false.
+1.  Analyze the following image and provide an array of all the fish species matches you can find. For each match, provide its common name, its scientific (Latin) name, and a confidence level (0-1).
+2.  For each identified fish, provide 2-3 brief, interesting facts. These should be fun and easily digestible for a hobbyist.
+3.  Based on your visual check of all fish, set 'healthCheckRecommended' to true if you see any potential signs of disease or abnormalities on ANY of the fish. Otherwise, set it to false.
+
+If no fish are found, return an empty array for speciesGuesses.
 
 Photo: {{media url=photoDataUri}}
 

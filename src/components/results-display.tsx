@@ -12,11 +12,13 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { performChat, performHealthAnalysis, performTextToSpeech } from '@/app/scan/actions';
 import { cn } from '@/lib/utils';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
+
 
 // Speech Recognition setup
 const SpeechRecognition =
@@ -37,6 +39,8 @@ export function ResultsDisplay() {
   const [isEditingSpecies, setIsEditingSpecies] = useState(false);
   const [editedCommonName, setEditedCommonName] = useState('');
   const [editedScientificName, setEditedScientificName] = useState('');
+  const [activeFishIndex, setActiveFishIndex] = useState(0);
+  const [carouselApi, setCarouselApi] = React.useState<CarouselApi>()
 
   const router = useRouter();
   const { toast } = useToast();
@@ -50,11 +54,15 @@ export function ResultsDisplay() {
     setHistory(historyData);
     if (data) {
       setResult(data);
+      setActiveFishIndex(data.activeSpeciesIndex || 0);
       const historyIndex = historyData.findIndex(item => item.id === data.id);
       setCurrentIndex(historyIndex);
       setIsSaved(historyIndex !== -1);
-      setEditedCommonName(data.speciesGuess?.commonName || '');
-      setEditedScientificName(data.speciesGuess?.scientificName || '');
+      if (data.speciesGuesses && data.speciesGuesses.length > 0) {
+        const activeFish = data.speciesGuesses[data.activeSpeciesIndex || 0];
+        setEditedCommonName(activeFish?.commonName || '');
+        setEditedScientificName(activeFish?.scientificName || '');
+      }
     }
     setLoading(false);
 
@@ -81,6 +89,22 @@ export function ResultsDisplay() {
 
   }, []);
 
+  useEffect(() => {
+    if (!carouselApi) return;
+ 
+    carouselApi.on("select", () => {
+      handleFishChange(carouselApi.selectedScrollSnap());
+    })
+  }, [carouselApi])
+
+  const handleFishChange = (index: number) => {
+      if (!result) return;
+      setActiveFishIndex(index);
+      const updatedResult = { ...result, activeSpeciesIndex: index };
+      setResult(updatedResult);
+      setLatestScan(updatedResult);
+  }
+
   const handleSaveToHistory = () => {
     if (result) {
       saveScanToHistory(result);
@@ -96,13 +120,13 @@ export function ResultsDisplay() {
   };
 
   const handleHealthAnalysis = async () => {
-    if (!result) return;
+    if (!result || !result.speciesGuesses) return;
     setIsAnalyzingHealth(true);
-    const primaryGuess = result.speciesGuess;
+    const activeFish = result.speciesGuesses[activeFishIndex];
 
     const healthResult = await performHealthAnalysis({
       photoDataUri: result.photoDataUri,
-      fishSpecies: primaryGuess.commonName,
+      fishSpecies: activeFish.commonName,
     });
     
     if (healthResult.success) {
@@ -140,16 +164,14 @@ export function ResultsDisplay() {
     const nextResult = history[nextIndex];
     if (nextResult) {
       setLatestScan(nextResult);
-      setResult(nextResult);
-      setCurrentIndex(nextIndex);
-      setIsSaved(true);
-      setChatInput('');
+      router.push('/results?q=' + nextResult.id); // Force reload
     }
   };
 
   const submitQuestion = async (question: string) => {
-    if (!question.trim() || !result || !result.speciesGuess) return;
+    if (!question.trim() || !result || !result.speciesGuesses) return;
   
+    const activeFish = result.speciesGuesses[activeFishIndex];
     setIsChatting(true);
   
     const userMessage: ChatMessage = { role: 'user', content: question };
@@ -161,7 +183,7 @@ export function ResultsDisplay() {
     setResult(updatedResultWithUserMessage);
   
     const chatRequest = {
-      speciesName: result.speciesGuess.commonName,
+      speciesName: activeFish.commonName,
       diseaseDescription: result.diseaseInfo?.name || '',
       question: question,
     };
@@ -258,14 +280,18 @@ export function ResultsDisplay() {
 
   const handleSaveSpecies = () => {
     if (!result) return;
+
+    const newSpeciesGuesses = [...result.speciesGuesses];
+    newSpeciesGuesses[activeFishIndex] = {
+        ...newSpeciesGuesses[activeFishIndex],
+        commonName: editedCommonName,
+        scientificName: editedScientificName,
+        confidenceLevel: 1.0, // User confirmed
+    };
+
     const updatedResult: ScanResult = {
         ...result,
-        speciesGuess: {
-            ...result.speciesGuess,
-            commonName: editedCommonName,
-            scientificName: editedScientificName,
-            confidenceLevel: 1.0, // User confirmed
-        },
+        speciesGuesses: newSpeciesGuesses,
         // Reset health analysis as the species has changed
         diseaseDetected: null, 
         diseaseInfo: null,
@@ -316,7 +342,7 @@ export function ResultsDisplay() {
     );
   }
 
-  if (!result || !result.speciesGuess) {
+  if (!result || !result.speciesGuesses || result.speciesGuesses.length === 0) {
     return (
       <Card className="w-full text-center py-12 shadow-lg">
          <CardHeader>
@@ -331,11 +357,13 @@ export function ResultsDisplay() {
     );
   }
 
-  const primaryGuess = result.speciesGuess;
+  const activeFish = result.speciesGuesses[activeFishIndex];
+  if (!activeFish) return null; // Should not happen
+
   const suggestions = [
-    `Diet?`,
+    `Diet for ${activeFish.commonName}?`,
     `Tank size?`,
-    `Habitat?`,
+    `Habitat requirements?`,
   ];
   
   if (result.diseaseDetected && result.diseaseInfo) {
@@ -353,7 +381,7 @@ export function ResultsDisplay() {
           <div>
              <div className="flex items-center gap-2">
               {!isEditingSpecies ? (
-                  <CardTitle className="text-3xl font-bold">{primaryGuess.commonName}</CardTitle>
+                  <CardTitle className="text-3xl font-bold">{activeFish.commonName}</CardTitle>
               ) : (
                   <Input 
                       value={editedCommonName}
@@ -364,7 +392,7 @@ export function ResultsDisplay() {
               )}
              </div>
              {!isEditingSpecies ? (
-                 <p className="text-muted-foreground italic">{primaryGuess.scientificName}</p>
+                 <p className="text-muted-foreground italic">{activeFish.scientificName}</p>
              ) : (
                  <Input 
                      value={editedScientificName}
@@ -395,53 +423,75 @@ export function ResultsDisplay() {
         <CardContent className="grid md:grid-cols-2 gap-6">
           <div className="md:col-span-1">
             <div className="aspect-video relative w-full rounded-lg overflow-hidden border">
-              <Image src={result.photoDataUri} alt={`Scanned fish: ${primaryGuess.commonName}`} layout="fill" objectFit="cover" data-ai-hint="fish underwater" />
+              <Image src={result.photoDataUri} alt={`Scanned fish: ${activeFish.commonName}`} layout="fill" objectFit="cover" data-ai-hint="fish underwater" />
             </div>
+             {result.speciesGuesses.length > 1 && (
+                <div className="mt-4 text-center">
+                    <p className="text-sm text-muted-foreground">Found {result.speciesGuesses.length} species. Swipe to view.</p>
+                </div>
+            )}
           </div>
           <div className="md:col-span-1 space-y-4">
-            <Card>
-              <CardHeader className="p-4 flex flex-row items-center justify-between">
-                  <CardTitle className="text-lg flex items-center gap-2"><Thermometer className="h-5 w-5"/> Species Identification</CardTitle>
-                  {!isEditingSpecies ? (
-                      <Button variant="outline" size="sm" onClick={() => setIsEditingSpecies(true)}>
-                          <Edit className="mr-2 h-4 w-4" /> Edit
-                      </Button>
-                  ) : (
-                      <Button size="sm" onClick={handleSaveSpecies}>
-                          <SaveIcon className="mr-2 h-4 w-4" /> Save
-                      </Button>
-                  )}
-              </CardHeader>
-              <CardContent className="p-4 pt-0 space-y-2">
-                <div className="w-full text-left p-3 rounded-md border bg-accent/30 border-accent shadow flex items-center justify-between">
-                    <div>
-                        <p className="font-semibold text-accent-foreground">{primaryGuess.commonName}</p>
-                        <p className="text-xs text-muted-foreground italic">{primaryGuess.scientificName}</p>
-                    </div>
-                    <div className='flex items-center gap-2'>
-                         <Badge variant={'default'} className="bg-accent text-accent-foreground">
-                            {`${(primaryGuess.confidenceLevel * 100).toFixed(0)}%`}
-                        </Badge>
-                        <Check className="h-5 w-5 text-primary" />
-                    </div>
-                </div>
-              </CardContent>
-            </Card>
+           <Carousel setApi={setCarouselApi} className="w-full">
+            <CarouselContent>
+                {result.speciesGuesses.map((guess, index) => (
+                    <CarouselItem key={index}>
+                        <div className="space-y-4">
+                         <Card>
+                          <CardHeader className="p-4 flex flex-row items-center justify-between">
+                              <CardTitle className="text-lg flex items-center gap-2"><Thermometer className="h-5 w-5"/> Species Identification</CardTitle>
+                              {!isEditingSpecies ? (
+                                  <Button variant="outline" size="sm" onClick={() => setIsEditingSpecies(true)}>
+                                      <Edit className="mr-2 h-4 w-4" /> Edit
+                                  </Button>
+                              ) : (
+                                  <Button size="sm" onClick={handleSaveSpecies}>
+                                      <SaveIcon className="mr-2 h-4 w-4" /> Save
+                                  </Button>
+                              )}
+                          </CardHeader>
+                          <CardContent className="p-4 pt-0 space-y-2">
+                            <div className="w-full text-left p-3 rounded-md border bg-accent/30 border-accent shadow flex items-center justify-between">
+                                <div>
+                                    <p className="font-semibold text-accent-foreground">{guess.commonName}</p>
+                                    <p className="text-xs text-muted-foreground italic">{guess.scientificName}</p>
+                                </div>
+                                <div className='flex items-center gap-2'>
+                                     <Badge variant={'default'} className="bg-accent text-accent-foreground">
+                                        {`${(guess.confidenceLevel * 100).toFixed(0)}%`}
+                                    </Badge>
+                                    <Check className="h-5 w-5 text-primary" />
+                                </div>
+                            </div>
+                          </CardContent>
+                        </Card>
 
-            {primaryGuess.interestingFacts && primaryGuess.interestingFacts.length > 0 && (
-              <Card>
-                  <CardHeader className="p-4">
-                      <CardTitle className="text-lg flex items-center gap-2"><Lightbulb className="h-5 w-5"/> Fun Facts</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-0 text-sm">
-                      <ul className="list-disc list-inside space-y-1 text-muted-foreground">
-                          {primaryGuess.interestingFacts.map((fact, i) => (
-                              <li key={i}>{fact}</li>
-                          ))}
-                      </ul>
-                  </CardContent>
-              </Card>
+                        {guess.interestingFacts && guess.interestingFacts.length > 0 && (
+                          <Card>
+                              <CardHeader className="p-4">
+                                  <CardTitle className="text-lg flex items-center gap-2"><Lightbulb className="h-5 w-5"/> Fun Facts</CardTitle>
+                              </CardHeader>
+                              <CardContent className="p-4 pt-0 text-sm">
+                                  <ul className="list-disc list-inside space-y-1 text-muted-foreground">
+                                      {guess.interestingFacts.map((fact, i) => (
+                                          <li key={i}>{fact}</li>
+                                      ))}
+                                  </ul>
+                              </CardContent>
+                          </Card>
+                        )}
+                        </div>
+                    </CarouselItem>
+                ))}
+            </CarouselContent>
+            {result.speciesGuesses.length > 1 && (
+                <>
+                    <CarouselPrevious className="absolute left-[-10px] top-1/2 -translate-y-1/2" />
+                    <CarouselNext className="absolute right-[-10px] top-1/2 -translate-y-1/2" />
+                </>
             )}
+           </Carousel>
+
 
             <Card className={result.diseaseDetected === false ? "bg-accent/30" : ""}>
                <CardHeader className="p-4">
@@ -449,7 +499,7 @@ export function ResultsDisplay() {
                     {result.diseaseDetected === null && <Stethoscope className="h-5 w-5" />}
                     {result.diseaseDetected === true && <Bug className="h-5 w-5 text-destructive"/>}
                     {result.diseaseDetected === false && <CheckCircle className="h-5 w-5 text-green-600"/>}
-                    Health Analysis
+                    Health Analysis for {activeFish.commonName}
                   </CardTitle>
                </CardHeader>
                <CardContent className="p-4 pt-0 space-y-4">
@@ -471,7 +521,7 @@ export function ResultsDisplay() {
                             {isAnalyzingHealth ? (
                                 <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Analyzing...</>
                             ) : (
-                                <><Stethoscope className="mr-2 h-4 w-4" />Analyze Fish Health</>
+                                <><Stethoscope className="mr-2 h-4 w-4" />Analyze Health</>
                             )}
                         </Button>
                     </div>
@@ -528,7 +578,7 @@ export function ResultsDisplay() {
       <Card className="w-full shadow-lg animate-in fade-in-50 delay-200">
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Sparkles /> Ask More Questions</CardTitle>
-          <CardDescription>Have more questions about the {primaryGuess.commonName || 'fish'}? Ask away!</CardDescription>
+          <CardDescription>Have more questions about the {activeFish.commonName || 'fish'}? Ask away!</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
@@ -603,5 +653,3 @@ export function ResultsDisplay() {
     </div>
   );
 }
-
-    

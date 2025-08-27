@@ -8,7 +8,7 @@ import type { ScanResult } from '@/lib/types';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { History, Bug, CheckCircle, Search } from 'lucide-react';
+import { History, Bug, CheckCircle, Search, Fish } from 'lucide-react';
 import { Input } from './ui/input';
 
 export function HistoryList() {
@@ -28,13 +28,12 @@ export function HistoryList() {
   useEffect(() => {
     const lowercasedFilter = searchTerm.toLowerCase();
     const filteredData = allHistory.filter(item => {
-        const primaryGuess = item.speciesGuess;
-        if (!primaryGuess) return false;
+      if (!item.speciesGuesses || item.speciesGuesses.length === 0) return false;
 
-        const speciesMatch = primaryGuess.commonName.toLowerCase().includes(lowercasedFilter);
-        const diseaseMatch = item.diseaseInfo?.name.toLowerCase().includes(lowercasedFilter) || false;
+      const speciesMatch = item.speciesGuesses.some(guess => guess.commonName.toLowerCase().includes(lowercasedFilter));
+      const diseaseMatch = item.diseaseInfo?.name.toLowerCase().includes(lowercasedFilter) || false;
 
-        return speciesMatch || diseaseMatch;
+      return speciesMatch || diseaseMatch;
     });
     setFilteredHistory(filteredData);
   }, [searchTerm, allHistory]);
@@ -78,7 +77,7 @@ export function HistoryList() {
         ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredHistory.map((item) => {
-                const primaryGuess = item.speciesGuess;
+                const primaryGuess = item.speciesGuesses[0];
                 if (!primaryGuess) return null;
 
                 return (
@@ -95,6 +94,9 @@ export function HistoryList() {
                     </CardHeader>
                     <CardContent className="p-4 flex-grow">
                     <CardTitle className="text-lg font-semibold truncate">{primaryGuess.commonName}</CardTitle>
+                    {item.speciesGuesses.length > 1 && (
+                        <p className="text-sm text-muted-foreground">and {item.speciesGuesses.length - 1} other species</p>
+                    )}
                     <p className="text-sm text-muted-foreground">{new Date(item.timestamp).toLocaleDateString()}</p>
                     <div className="mt-2 flex items-center gap-2">
                         {item.diseaseDetected ? (

@@ -21,10 +21,14 @@ export interface DiseaseInfo {
 export interface ScanResult {
   id: string;
   photoDataUri: string;
-  speciesGuess: SpeciesGuess;
+  speciesGuesses: SpeciesGuess[]; // Changed from single object to array
   healthCheckRecommended: boolean;
-  diseaseDetected: boolean | null; // Can be true, false, or null if not yet checked
+  // Disease info is now tied to a specific fish, so we need to rethink this.
+  // For now, let's keep it simple and have a top-level disease status.
+  // A more advanced implementation would have disease info per identified fish.
+  diseaseDetected: boolean | null; 
   diseaseInfo: DiseaseInfo | null;
   timestamp: string;
   chatHistory: ChatMessage[];
+  activeSpeciesIndex: number; // To track which fish is being viewed in the UI
 }
