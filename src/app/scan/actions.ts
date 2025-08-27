@@ -11,7 +11,8 @@ import type { ScanResult, DiseaseInfo, FishProfile } from '@/lib/types';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
 import type { DetectFishDiseasesInput } from '@/ai/flows/detect-fish-diseases';
 import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
-import type { GetFishProfileInput, GenerateFishImageInput } from '@/ai/flows/generate-fish-image';
+import type { GetFishProfileInput } from '@/ai/flows/get-fish-profile';
+import type { GenerateFishImageInput } from '@/ai/flows/generate-fish-image';
 
 
 export async function performSpeciesIdentification(

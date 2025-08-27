@@ -12,12 +12,12 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
-export const GenerateFishImageInputSchema = z.object({
+const GenerateFishImageInputSchema = z.object({
   speciesName: z.string().describe('The common name of the fish.'),
 });
 export type GenerateFishImageInput = z.infer<typeof GenerateFishImageInputSchema>;
 
-export const GenerateFishImageOutputSchema = z.object({
+const GenerateFishImageOutputSchema = z.object({
   imageUrl: z.string().describe('The URL of the generated image.'),
 });
 export type GenerateFishImageOutput = z.infer<typeof GenerateFishImageOutputSchema>;
