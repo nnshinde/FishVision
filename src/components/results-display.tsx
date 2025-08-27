@@ -18,6 +18,7 @@ import { Input } from './ui/input';
 import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile } from '@/app/scan/actions';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 
 
 // Speech Recognition setup
@@ -611,27 +612,37 @@ export function ResultsDisplay() {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
+            {result.fishProfile && (
+                <Accordion type="single" collapsible className="w-full">
+                  <AccordionItem value="item-1">
+                    <AccordionTrigger>
+                        <span className='flex items-center gap-2 font-semibold'><BookOpen className="h-5 w-5"/> View {activeFish.commonName} Profile</span>
+                    </AccordionTrigger>
+                    <AccordionContent>
+                      <div className="p-2 text-sm space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+                            <div className="flex items-center gap-2"><GraduationCap className="h-4 w-4 text-muted-foreground" /> <strong>Care Level:</strong> {result.fishProfile.careLevel}</div>
+                            <div className="flex items-center gap-2"><FishIcon className="h-4 w-4 text-muted-foreground" /> <strong>Temperament:</strong> {result.fishProfile.temperament}</div>
+                            <div className="flex items-center gap-2"><Ruler className="h-4 w-4 text-muted-foreground" /> <strong>Min. Tank Size:</strong> {result.fishProfile.minTankSize}</div>
+                            <div className="flex items-center gap-2"><Thermometer className="h-4 w-4 text-muted-foreground" /> <strong>Temperature:</strong> {result.fishProfile.temperatureRange}</div>
+                            <div className="flex items-center gap-2"><Droplet className="h-4 w-4 text-muted-foreground" /> <strong>pH Range:</strong> {result.fishProfile.phRange}</div>
+                        </div>
+                        <div>
+                            <h4 className="font-semibold flex items-center gap-2">Diet</h4>
+                            <p className="text-muted-foreground">{result.fishProfile.diet}</p>
+                        </div>
+                         <div>
+                            <h4 className="font-semibold flex items-center gap-2">Summary</h4>
+                            <p className="text-muted-foreground">{result.fishProfile.summary}</p>
+                        </div>
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+            )}
+
             <div className="space-y-2 h-64 overflow-y-auto p-4 border rounded-md bg-muted/20">
-              {result.fishProfile ? (
-                 <div className="p-2 text-sm">
-                    <h3 className="text-lg font-bold mb-3 flex items-center gap-2"><BookOpen className="h-5 w-5"/> {activeFish.commonName} Profile</h3>
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-2">
-                        <div className="flex items-center gap-2"><GraduationCap className="h-4 w-4 text-muted-foreground" /> <strong>Care Level:</strong> {result.fishProfile.careLevel}</div>
-                        <div className="flex items-center gap-2"><FishIcon className="h-4 w-4 text-muted-foreground" /> <strong>Temperament:</strong> {result.fishProfile.temperament}</div>
-                        <div className="flex items-center gap-2"><Ruler className="h-4 w-4 text-muted-foreground" /> <strong>Min. Tank Size:</strong> {result.fishProfile.minTankSize}</div>
-                        <div className="flex items-center gap-2"><Thermometer className="h-4 w-4 text-muted-foreground" /> <strong>Temperature:</strong> {result.fishProfile.temperatureRange}</div>
-                        <div className="flex items-center gap-2"><Droplet className="h-4 w-4 text-muted-foreground" /> <strong>pH Range:</strong> {result.fishProfile.phRange}</div>
-                    </div>
-                    <div className="mt-3">
-                        <h4 className="font-semibold flex items-center gap-2">Diet</h4>
-                        <p className="text-muted-foreground">{result.fishProfile.diet}</p>
-                    </div>
-                     <div className="mt-3">
-                        <h4 className="font-semibold flex items-center gap-2">Summary</h4>
-                        <p className="text-muted-foreground">{result.fishProfile.summary}</p>
-                    </div>
-                </div>
-              ) : (result.chatHistory || []).length > 0 ? (
+              {(result.chatHistory || []).length > 0 ? (
                 result.chatHistory?.map((msg, index) => {
                   const messageId = `${result.id}-chat-${index}`;
                   return (
@@ -655,7 +666,7 @@ export function ResultsDisplay() {
               ) : (
                 <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
                   <Sparkles className="h-8 w-8 mb-2" />
-                  <p>Ask a question or try a suggestion!</p>
+                  <p>Ask a question, try a suggestion, or generate a profile!</p>
                 </div>
               )}
             </div>
