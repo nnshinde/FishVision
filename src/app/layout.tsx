@@ -29,7 +29,11 @@ export default function RootLayout({
             {children}
           </main>
           <footer className="py-4 px-4 md:px-6 border-t bg-card/80">
-            <div className="container mx-auto flex items-center justify-center">
+            <div className="container mx-auto flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
+              <p className="text-sm text-muted-foreground">
+                Created by Nilesh S.
+              </p>
+              <div className="hidden sm:block h-4 w-px bg-border"></div>
               <a 
                 href="https://fishkeepersclub.com" 
                 target="_blank" 
