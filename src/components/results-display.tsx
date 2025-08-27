@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
-import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile, performGenerateFishImage } from '@/app/scan/actions';
+import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile } from '@/app/scan/actions';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
@@ -25,17 +25,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose, DialogDe
 const SpeechRecognition =
   (typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)) || null;
 
-function FishProfileCard({ profile, imageUrl, isImageLoading }: { profile: FishProfile; imageUrl: string | null; isImageLoading: boolean; }) {
+function FishProfileCard({ profile }: { profile: FishProfile; }) {
     if (!profile) return null;
     return (
         <div className="space-y-4 pt-2">
-            {isImageLoading ? (
-                 <Skeleton className="w-full h-48 rounded-lg" />
-            ) : imageUrl ? (
-                <div className="relative w-full aspect-video rounded-lg overflow-hidden border">
-                    <Image src={imageUrl} alt={`AI generated image of ${profile.careLevel}`} layout="fill" objectFit="cover" data-ai-hint="fish underwater" />
-                </div>
-            ) : null}
             <div className="p-1 text-sm space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                     <div className="flex items-start gap-2"><GraduationCap className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Care Level:</strong> {profile.careLevel}</div></div>
@@ -75,7 +68,7 @@ export function ResultsDisplay() {
   const [history, setHistory] = useState<ScanResult[]>([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [isListening, setIsListening] = useState(false);
-  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [audioCache, setAudioCache] = useState<Record<string, string>>({});
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
   const [isEditingSpecies, setIsEditingSpecies] = useState(false);
   const [editedCommonName, setEditedCommonName] = useState('');
@@ -83,9 +76,7 @@ export function ResultsDisplay() {
   const [isFetchingProfile, setIsFetchingProfile] = useState(false);
   
   const [modalFishProfile, setModalFishProfile] = useState<FishProfile | null>(null);
-  const [modalFishImage, setModalFishImage] = useState<string | null>(null);
   const [isModalProfileLoading, setIsModalProfileLoading] = useState(false);
-  const [isModalImageLoading, setIsModalImageLoading] = useState(false);
   const [selectedTankMate, setSelectedTankMate] = useState<string | null>(null);
 
 
@@ -310,6 +301,16 @@ export function ResultsDisplay() {
     }
   }
 
+  const playAudio = (audioDataUri: string) => {
+    if (audioRef.current) {
+        audioRef.current.src = audioDataUri;
+        audioRef.current.play().catch(e => console.error("Audio play failed:", e));
+        audioRef.current.onended = () => {
+            setPlayingAudio(null);
+        };
+    }
+  }
+
   const handlePlayAudio = async (text: string, messageId: string) => {
     if (playingAudio === messageId) {
         if(audioRef.current) {
@@ -319,17 +320,27 @@ export function ResultsDisplay() {
         setPlayingAudio(null);
         return;
     }
-    setPlayingAudio(messageId); // Indicate loading
+
+    setPlayingAudio(messageId); // Indicate loading for this specific message
+
+    // Check cache first
+    if (audioCache[messageId]) {
+        playAudio(audioCache[messageId]);
+        return;
+    }
+
+    // If not in cache, fetch from API
     const res = await performTextToSpeech({ text });
     if (res.success && res.audioDataUri) {
-      setAudioUrl(res.audioDataUri);
+        setAudioCache(prev => ({ ...prev, [messageId]: res.audioDataUri! }));
+        playAudio(res.audioDataUri);
     } else {
       toast({
         variant: 'destructive',
         title: 'Audio Failed',
         description: res.error || 'Could not generate audio.',
       });
-      setPlayingAudio(null);
+      setPlayingAudio(null); // Stop loading indicator on failure
     }
   };
 
@@ -392,14 +403,9 @@ export function ResultsDisplay() {
     const handleTankMateClick = async (speciesName: string) => {
         setSelectedTankMate(speciesName);
         setIsModalProfileLoading(true);
-        setIsModalImageLoading(true);
         setModalFishProfile(null);
-        setModalFishImage(null);
-
-        const profilePromise = performGetFishProfile({ speciesName });
-        const imagePromise = performGenerateFishImage({ speciesName });
-
-        const [profileResult, imageResult] = await Promise.all([profilePromise, imagePromise]);
+       
+        const profileResult = await performGetFishProfile({ speciesName });
         
         if (profileResult.success && profileResult.profile) {
             setModalFishProfile(profileResult.profile);
@@ -409,35 +415,10 @@ export function ResultsDisplay() {
                 title: `Failed to get profile for ${speciesName}`,
                 description: profileResult.error || 'Could not fetch the detailed fish profile.',
             });
+             setSelectedTankMate(null); // Close modal on critical error
         }
         setIsModalProfileLoading(false);
-
-        if (imageResult.success && imageResult.imageUrl) {
-            setModalFishImage(imageResult.imageUrl);
-        } else {
-             toast({
-                variant: 'destructive',
-                title: `Failed to get image for ${speciesName}`,
-                description: imageResult.error || 'Could not generate the fish image.',
-            });
-        }
-        setIsModalImageLoading(false);
-
-        if(!profileResult.success) {
-            setSelectedTankMate(null); // Close modal on critical error
-        }
     }
-
-  useEffect(() => {
-    if (audioUrl && audioRef.current) {
-      audioRef.current.src = audioUrl;
-      audioRef.current.play().catch(e => console.error("Audio play failed:", e));
-      audioRef.current.onended = () => {
-          setPlayingAudio(null);
-      }
-    }
-  }, [audioUrl]);
-
 
   if (loading) {
     return (
@@ -831,7 +812,6 @@ export function ResultsDisplay() {
                 </DialogHeader>
                 {(isModalProfileLoading || !modalFishProfile) ? (
                     <div className="space-y-4 py-4">
-                        <Skeleton className="h-48 w-full" />
                         <Skeleton className="h-4 w-3/4" />
                         <Skeleton className="h-4 w-1/2" />
                         <Skeleton className="h-4 w-2/3" />
@@ -839,8 +819,6 @@ export function ResultsDisplay() {
                 ) : modalFishProfile ? (
                     <FishProfileCard 
                         profile={modalFishProfile} 
-                        imageUrl={modalFishImage}
-                        isImageLoading={isModalImageLoading}
                     />
                 ) : (
                    <p className="text-muted-foreground py-4">Could not load profile. Please try again.</p>
