@@ -29,10 +29,6 @@ export default function Home() {
 
           <header className="flex flex-col items-center justify-center gap-4 mb-8">
             <FishkeepersClubLogo className="h-8 text-white" />
-            <Button variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white absolute top-6 right-6 hidden sm:flex">
-              <MessageSquare className="mr-2 h-4 w-4" />
-              Chat
-            </Button>
           </header>
 
           <main className="flex flex-col items-center gap-8">

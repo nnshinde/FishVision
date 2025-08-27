@@ -4,6 +4,7 @@ import { AppHeader } from '@/components/layout/header';
 import { Toaster } from "@/components/ui/toaster"
 import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
   title: 'FishkeepersClub AI',
@@ -23,12 +24,12 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased">
-        <div className="flex min-h-screen w-full flex-col">
+        <div className="flex min-h-screen w-full flex-col page-background">
           <AppHeader />
-          <main className="flex flex-1 flex-col bg-background">
+          <main className="flex flex-1 flex-col">
             {children}
           </main>
-          <footer className="py-4 px-4 md:px-6 border-t bg-card/80">
+          <footer className="py-4 px-4 md:px-6 border-t bg-card/80 backdrop-blur-sm">
             <div className="container mx-auto flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
               <p className="text-sm text-muted-foreground">
                 Created by Nilesh S.
