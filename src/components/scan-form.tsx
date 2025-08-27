@@ -36,7 +36,7 @@ export function ScanForm() {
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<'upload' | 'camera'>('upload');
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
-  const [currentFact, setCurrentFact] = useState(funFacts[0]);
+  const [currentFact, setCurrentFact] = useState(funFacts[Math.floor(Math.random() * funFacts.length)]);
   const [progress, setProgress] = useState(0);
   
   const router = useRouter();
@@ -98,9 +98,11 @@ export function ScanForm() {
 
       factInterval = setInterval(() => {
         setCurrentFact(prevFact => {
-          const currentIndex = funFacts.indexOf(prevFact);
-          const nextIndex = (currentIndex + 1) % funFacts.length;
-          return funFacts[nextIndex];
+            let nextFact;
+            do {
+                nextFact = funFacts[Math.floor(Math.random() * funFacts.length)];
+            } while (nextFact === prevFact);
+            return nextFact;
         });
       }, 3000);
     }
@@ -282,7 +284,7 @@ export function ScanForm() {
       setIsLoading(false);
   }
 
-  const isScanDisabled = (mode === 'upload' && !file) || (mode === 'camera' && !preview) || isLoading;
+  const isScanDisabled = (mode === 'upload' && !file && !preview) || (mode === 'camera' && !preview) || isLoading;
 
   return (
     <div className="flex flex-col gap-6">
@@ -418,4 +420,3 @@ export function ScanForm() {
     </div>
   );
 }
-
