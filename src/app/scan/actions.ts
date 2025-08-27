@@ -5,10 +5,13 @@ import { identifyFishSpecies } from '@/ai/flows/identify-fish-species';
 import { detectFishDiseases } from '@/ai/flows/detect-fish-diseases';
 import { chatAboutFish } from '@/ai/flows/chat-about-fish';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
-import type { ScanResult, DiseaseInfo } from '@/lib/types';
+import { getFishProfile } from '@/ai/flows/get-fish-profile';
+import type { ScanResult, DiseaseInfo, FishProfile } from '@/lib/types';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
 import type { DetectFishDiseasesInput } from '@/ai/flows/detect-fish-diseases';
 import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
+import type { GetFishProfileInput } from '@/ai/flows/get-fish-profile';
+
 
 export async function performSpeciesIdentification(
   photoDataUri: string
@@ -35,6 +38,7 @@ export async function performSpeciesIdentification(
       timestamp: new Date().toISOString(),
       chatHistory: [],
       activeSpeciesIndex: 0,
+      fishProfile: null,
     };
 
     return { success: true, data: result };
@@ -95,4 +99,18 @@ export async function performTextToSpeech(
             e instanceof Error ? e.message : 'An unknown error occurred during TTS.';
         return { success: false, error: errorMessage };
     }
+}
+
+export async function performGetFishProfile(
+  input: GetFishProfileInput
+): Promise<{ success: boolean; profile?: FishProfile; error?: string }> {
+  try {
+    const result = await getFishProfile(input);
+    return { success: true, profile: result };
+  } catch (e) {
+    console.error('Get Fish Profile Error:', e);
+    const errorMessage =
+      e instanceof Error ? e.message : 'An unknown error occurred while fetching the profile.';
+    return { success: false, error: errorMessage };
+  }
 }

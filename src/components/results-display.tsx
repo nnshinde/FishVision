@@ -6,16 +6,16 @@ import { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { getLatestScan, saveScanToHistory, getHistory, setLatestScan } from '@/lib/history';
-import type { ScanResult, ChatMessage, SpeciesGuess } from '@/lib/types';
+import type { ScanResult, ChatMessage, SpeciesGuess, FishProfile } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, FishIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
-import { performChat, performHealthAnalysis, performTextToSpeech } from '@/app/scan/actions';
+import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile } from '@/app/scan/actions';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
 
@@ -39,6 +39,8 @@ export function ResultsDisplay() {
   const [isEditingSpecies, setIsEditingSpecies] = useState(false);
   const [editedCommonName, setEditedCommonName] = useState('');
   const [editedScientificName, setEditedScientificName] = useState('');
+  const [isFetchingProfile, setIsFetchingProfile] = useState(false);
+
   const [carouselApi, setCarouselApi] = React.useState<CarouselApi>()
   const [currentSlide, setCurrentSlide] = React.useState(0)
 
@@ -299,6 +301,7 @@ export function ResultsDisplay() {
         // Reset health analysis as the species has changed
         diseaseDetected: null, 
         diseaseInfo: null,
+        fishProfile: null,
     };
     setResult(updatedResult);
     setLatestScan(updatedResult);
@@ -311,6 +314,31 @@ export function ResultsDisplay() {
         description: `Now analyzing based on ${editedCommonName}.`,
     });
   };
+
+    const handleGetProfile = async () => {
+        if (!result || !result.speciesGuesses) return;
+        setIsFetchingProfile(true);
+        const activeFish = result.speciesGuesses[result.activeSpeciesIndex];
+
+        const profileResult = await performGetFishProfile({ speciesName: activeFish.commonName });
+        
+        if (profileResult.success && profileResult.profile) {
+            const updatedResult = { ...result, fishProfile: profileResult.profile };
+            setResult(updatedResult);
+            setLatestScan(updatedResult);
+            if (isSaved) {
+                saveScanToHistory(updatedResult);
+            }
+        } else {
+            toast({
+                variant: 'destructive',
+                title: 'Failed to get profile',
+                description: profileResult.error || 'Could not fetch the detailed fish profile.',
+            });
+        }
+
+        setIsFetchingProfile(false);
+    };
 
   useEffect(() => {
     if (audioUrl && audioRef.current) {
@@ -474,9 +502,9 @@ export function ResultsDisplay() {
                              {result.diseaseDetected === null && (
                                 <div className="pt-2 space-y-2">
                                      {result.healthCheckRecommended && (
-                                        <Alert variant="destructive" className="bg-amber-500/10 border-amber-500/30 text-amber-700 text-xs">
-                                            <ShieldAlert className="h-4 w-4 text-amber-600" />
-                                            <AlertTitle className="font-semibold">Health Check Recommended</AlertTitle>
+                                        <Alert variant="default" className="bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200">
+                                            <ShieldAlert className="h-4 w-4 !text-amber-600 dark:!text-amber-400" />
+                                            <AlertTitle className="font-semibold text-amber-800 dark:text-amber-300">Health Check Recommended</AlertTitle>
                                             <AlertDescription>
                                                 Our AI noticed potential signs of a health issue.
                                             </AlertDescription>
@@ -584,7 +612,26 @@ export function ResultsDisplay() {
         <CardContent>
           <div className="space-y-4">
             <div className="space-y-2 h-64 overflow-y-auto p-4 border rounded-md bg-muted/20">
-              {(result.chatHistory || []).length > 0 ? (
+              {result.fishProfile ? (
+                 <div className="p-2 text-sm">
+                    <h3 className="text-lg font-bold mb-3 flex items-center gap-2"><BookOpen className="h-5 w-5"/> {activeFish.commonName} Profile</h3>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                        <div className="flex items-center gap-2"><GraduationCap className="h-4 w-4 text-muted-foreground" /> <strong>Care Level:</strong> {result.fishProfile.careLevel}</div>
+                        <div className="flex items-center gap-2"><FishIcon className="h-4 w-4 text-muted-foreground" /> <strong>Temperament:</strong> {result.fishProfile.temperament}</div>
+                        <div className="flex items-center gap-2"><Ruler className="h-4 w-4 text-muted-foreground" /> <strong>Min. Tank Size:</strong> {result.fishProfile.minTankSize}</div>
+                        <div className="flex items-center gap-2"><Thermometer className="h-4 w-4 text-muted-foreground" /> <strong>Temperature:</strong> {result.fishProfile.temperatureRange}</div>
+                        <div className="flex items-center gap-2"><Droplet className="h-4 w-4 text-muted-foreground" /> <strong>pH Range:</strong> {result.fishProfile.phRange}</div>
+                    </div>
+                    <div className="mt-3">
+                        <h4 className="font-semibold flex items-center gap-2">Diet</h4>
+                        <p className="text-muted-foreground">{result.fishProfile.diet}</p>
+                    </div>
+                     <div className="mt-3">
+                        <h4 className="font-semibold flex items-center gap-2">Summary</h4>
+                        <p className="text-muted-foreground">{result.fishProfile.summary}</p>
+                    </div>
+                </div>
+              ) : (result.chatHistory || []).length > 0 ? (
                 result.chatHistory?.map((msg, index) => {
                   const messageId = `${result.id}-chat-${index}`;
                   return (
@@ -612,6 +659,19 @@ export function ResultsDisplay() {
                 </div>
               )}
             </div>
+
+             {result.fishProfile === null && (
+                 <div className="flex items-center gap-2">
+                    <Button onClick={handleGetProfile} disabled={isFetchingProfile} variant="outline" className="w-full">
+                        {isFetchingProfile ? (
+                            <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Fetching Profile...</>
+                        ) : (
+                            <><BookOpen className="mr-2 h-4 w-4" />Tell me more about the {activeFish.commonName}</>
+                        )}
+                    </Button>
+                </div>
+             )}
+
             <div className="flex flex-wrap gap-2">
                 {suggestions.map((q, i) => (
                     <Button

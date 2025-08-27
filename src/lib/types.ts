@@ -19,17 +19,25 @@ export interface DiseaseInfo {
   recommendations: string[];
 }
 
+export interface FishProfile {
+    careLevel: 'Beginner' | 'Intermediate' | 'Expert' | 'Unknown';
+    temperament: 'Peaceful' | 'Semi-aggressive' | 'Aggressive' | 'Unknown';
+    diet: string;
+    minTankSize: string;
+    temperatureRange: string;
+    phRange: string;
+    summary: string;
+}
+
 export interface ScanResult {
   id: string;
   photoDataUri: string;
-  speciesGuesses: SpeciesGuess[]; // Changed from single object to array
+  speciesGuesses: SpeciesGuess[];
   healthCheckRecommended: boolean;
-  // Disease info is now tied to a specific fish, so we need to rethink this.
-  // For now, let's keep it simple and have a top-level disease status.
-  // A more advanced implementation would have disease info per identified fish.
   diseaseDetected: boolean | null; 
   diseaseInfo: DiseaseInfo | null;
   timestamp: string;
   chatHistory: ChatMessage[];
-  activeSpeciesIndex: number; // To track which fish is being viewed in the UI
+  activeSpeciesIndex: number;
+  fishProfile: FishProfile | null;
 }
