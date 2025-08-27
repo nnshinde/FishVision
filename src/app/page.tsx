@@ -62,7 +62,7 @@ export default function Home() {
                   size="lg" 
                   className="w-full h-14 text-lg bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white"
                 >
-                  Learn How It Works
+                  View History
                 </Button>
               </Link>
             </div>
