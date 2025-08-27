@@ -282,6 +282,7 @@ export function ScanForm() {
       setIsLoading(false);
   }
 
+  const isScanDisabled = (mode === 'upload' && !file) || (mode === 'camera' && !preview) || isLoading;
 
   return (
     <div className="flex flex-col gap-6">
@@ -337,15 +338,15 @@ export function ScanForm() {
                     </div>
                     )}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                     {preview && mode === 'upload' && (
-                        <Button onClick={resetSelection} disabled={isLoading} className="w-full" variant="secondary">
+                        <Button onClick={resetSelection} disabled={isLoading} className="w-full sm:w-auto" variant="secondary">
                             <XCircle className="mr-2 h-5 w-5" />
                             Clear Image
                         </Button>
                     )}
-                     <Button onClick={handleScan} disabled={!file || !preview || isLoading} className="w-full" size="lg">
-                        Scan Now
+                     <Button onClick={handleScan} disabled={isScanDisabled} className="w-full flex-1 h-12 text-base bg-accent hover:bg-accent/90 text-accent-foreground font-semibold shadow-md hover:shadow-lg transition-all">
+                        Analyze My Fish
                     </Button>
                 </div>
               </div>
@@ -380,21 +381,21 @@ export function ScanForm() {
                           )}
                       </div>
                   )}
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2">
                       {mode === 'camera' && !preview && (
-                          <Button onClick={handleCapture} disabled={isLoading || !hasCameraPermission} className="w-full col-span-2" size="lg">
+                          <Button onClick={handleCapture} disabled={isLoading || !hasCameraPermission} className="w-full col-span-2 h-12 text-base bg-accent hover:bg-accent/90 text-accent-foreground font-semibold shadow-md hover:shadow-lg transition-all">
                               <Camera className="mr-2 h-5 w-5" />
                               Capture Photo
                           </Button>
                       )}
                       {mode === 'camera' && preview && (
                           <>
-                           <Button onClick={resetSelection} disabled={isLoading} className="w-full" variant="secondary">
+                           <Button onClick={resetSelection} disabled={isLoading} className="w-full sm:w-auto" variant="secondary">
                               <RefreshCcw className="mr-2 h-5 w-5" />
                               Retake
                            </Button>
-                            <Button onClick={handleScan} className="w-full">
-                                Scan Now
+                            <Button onClick={handleScan} disabled={isScanDisabled} className="w-full flex-1 h-12 text-base bg-accent hover:bg-accent/90 text-accent-foreground font-semibold shadow-md hover:shadow-lg transition-all">
+                                Analyze My Fish
                             </Button>
                           </>
                       )}
@@ -417,3 +418,4 @@ export function ScanForm() {
     </div>
   );
 }
+
