@@ -635,12 +635,14 @@ export function ResultsDisplay() {
                             <h4 className="font-semibold flex items-center gap-2 mb-1">Summary</h4>
                             <p className="text-muted-foreground">{result.fishProfile.summary}</p>
                         </div>
-                        <div>
-                            <h4 className="font-semibold flex items-center gap-2 mb-1"><Users className="h-4 w-4" /> Tank Mates</h4>
-                            <ul className="list-disc list-inside pl-2 text-muted-foreground">
-                                {result.fishProfile.tankMates.map((mate, i) => <li key={i}>{mate}</li>)}
-                            </ul>
-                        </div>
+                        {result.fishProfile.tankMates && result.fishProfile.tankMates.length > 0 && (
+                            <div>
+                                <h4 className="font-semibold flex items-center gap-2 mb-1"><Users className="h-4 w-4" /> Tank Mates</h4>
+                                <ul className="list-disc list-inside pl-2 text-muted-foreground">
+                                    {result.fishProfile.tankMates.map((mate, i) => <li key={i}>{mate}</li>)}
+                                </ul>
+                            </div>
+                        )}
                       </div>
                     </AccordionContent>
                   </AccordionItem>
