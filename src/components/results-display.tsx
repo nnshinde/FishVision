@@ -52,7 +52,7 @@ export function ResultsDisplay() {
   const { toast } = useToast();
   const recognitionRef = useRef<any>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-
+  const hasSpeechResult = useRef(false);
 
   useEffect(() => {
     const data = getLatestScan();
@@ -79,6 +79,7 @@ export function ResultsDisplay() {
       recognitionRef.current.lang = 'en-IN';
 
       recognitionRef.current.onresult = (event: any) => {
+        hasSpeechResult.current = true;
         const transcript = event.results[event.results.length - 1][0].transcript.trim().toLowerCase();
         
         if (isHandsFree) {
@@ -96,16 +97,36 @@ export function ResultsDisplay() {
         if(!isHandsFree) stopListening();
       };
       recognitionRef.current.onend = () => {
-        // If hands-free is on, automatically restart listening
         if (isHandsFree) {
-            startListening();
+            // Only restart if we are still in hands-free mode.
+            // This check prevents restarting after it's been manually turned off.
+            if (hasSpeechResult.current) {
+                // If there was a result, restart immediately.
+                startListening();
+            } else {
+                // If there was no speech, wait a bit before restarting to avoid spamming.
+                setTimeout(() => {
+                    startListening();
+                }, 500);
+            }
         } else {
             setIsListening(false);
         }
       };
     }
 
-  }, [isHandsFree]); // Re-initialize if handsFree mode changes
+  }, []);
+
+  useEffect(() => {
+    if (recognitionRef.current) {
+        if (isHandsFree) {
+            startListening();
+        } else {
+            stopListening();
+        }
+    }
+  }, [isHandsFree]);
+
 
   const handleCommand = (command: string) => {
       if (!command.startsWith('aqua')) return;
@@ -301,11 +322,13 @@ export function ResultsDisplay() {
   const startListening = () => {
     if (recognitionRef.current && !isListening) {
       try {
+        hasSpeechResult.current = false;
         recognitionRef.current.start();
         setIsListening(true);
       } catch(e) {
         console.error("Could not start recognition:", e);
-        toast({ variant: 'destructive', title: 'Voice Error', description: 'Could not start voice recognition. Please check browser permissions.' });
+        // Avoid spamming toasts if it fails in a loop.
+        if (isListening) setIsListening(false);
         if (isHandsFree) setIsHandsFree(false);
       }
     }
@@ -414,17 +437,6 @@ export function ResultsDisplay() {
       }
     }
   }, [audioUrl]);
-
-  useEffect(() => {
-    if (recognitionRef.current) {
-        recognitionRef.current.continuous = isHandsFree;
-        if (isHandsFree) {
-            startListening();
-        } else {
-            stopListening();
-        }
-    }
-  }, [isHandsFree]);
 
 
   if (loading) {
