@@ -19,6 +19,8 @@ import { performChat, performHealthAnalysis, performTextToSpeech, performGetFish
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
+import { Label } from './ui/label';
+import { Switch } from './ui/switch';
 
 
 // Speech Recognition setup
@@ -41,6 +43,7 @@ export function ResultsDisplay() {
   const [editedCommonName, setEditedCommonName] = useState('');
   const [editedScientificName, setEditedScientificName] = useState('');
   const [isFetchingProfile, setIsFetchingProfile] = useState(false);
+  const [isHandsFree, setIsHandsFree] = useState(false);
 
   const [carouselApi, setCarouselApi] = React.useState<CarouselApi>()
   const [currentSlide, setCurrentSlide] = React.useState(0)
@@ -76,21 +79,78 @@ export function ResultsDisplay() {
       recognitionRef.current.lang = 'en-IN';
 
       recognitionRef.current.onresult = (event: any) => {
-        const transcript = event.results[0][0].transcript;
-        setChatInput(transcript);
-        stopListening();
+        const transcript = event.results[event.results.length - 1][0].transcript.trim().toLowerCase();
+        
+        if (isHandsFree) {
+            handleCommand(transcript);
+        } else {
+            setChatInput(transcript);
+            stopListening();
+        }
       };
       recognitionRef.current.onerror = (event: any) => {
         console.error('Speech recognition error:', event.error);
-        toast({ variant: 'destructive', title: 'Voice Error', description: `Could not recognize speech: ${event.error}` });
-        stopListening();
+        if (event.error !== 'no-speech') {
+            toast({ variant: 'destructive', title: 'Voice Error', description: `Could not recognize speech: ${event.error}` });
+        }
+        if(!isHandsFree) stopListening();
       };
       recognitionRef.current.onend = () => {
-        setIsListening(false);
+        // If hands-free is on, automatically restart listening
+        if (isHandsFree) {
+            startListening();
+        } else {
+            setIsListening(false);
+        }
       };
     }
 
-  }, []);
+  }, [isHandsFree]); // Re-initialize if handsFree mode changes
+
+  const handleCommand = (command: string) => {
+      if (!command.startsWith('aqua')) return;
+
+      const action = command.substring(5).trim(); // remove "aqua "
+      
+      const questionKeywords = ['what', 'how', 'why', 'when', 'where', 'who', 'can', 'do', 'is', 'are', 'tell me'];
+      
+      if (questionKeywords.some(kw => action.startsWith(kw))) {
+          playAndSubmit(action, `Sure, asking: ${action}`);
+      } else if (action === 'analyze health') {
+          playAndExecute(handleHealthAnalysis, 'Analyzing health now.');
+      } else if (action === 'generate profile') {
+          playAndExecute(handleGetProfile, 'Generating profile.');
+      } else {
+          // Could provide feedback for unrecognized command
+          console.log("Unrecognized command:", action);
+      }
+  }
+
+  // Helper to provide audio feedback before executing an action
+  const playAndExecute = async (actionFn: () => Promise<void>, feedbackText: string) => {
+      await speak(feedbackText);
+      actionFn();
+  }
+
+  // Helper for submitting a question with audio feedback
+  const playAndSubmit = async (question: string, feedbackText: string) => {
+      await speak(feedbackText);
+      submitQuestion(question);
+  }
+
+  const speak = async (text: string): Promise<void> => {
+      return new Promise(async (resolve) => {
+        if (!text) return resolve();
+        const res = await performTextToSpeech({ text });
+        if (res.success && res.audioDataUri && audioRef.current) {
+            audioRef.current.src = res.audioDataUri;
+            audioRef.current.play().catch(e => console.error("Audio play failed", e));
+            audioRef.current.onended = () => resolve();
+        } else {
+            resolve();
+        }
+      });
+  }
 
   useEffect(() => {
     if (!carouselApi) return;
@@ -127,7 +187,7 @@ export function ResultsDisplay() {
   };
 
   const handleHealthAnalysis = async () => {
-    if (!result || !result.speciesGuesses) return;
+    if (!result || !result.speciesGuesses || isAnalyzingHealth) return;
     setIsAnalyzingHealth(true);
     const activeFish = result.speciesGuesses[result.activeSpeciesIndex];
 
@@ -205,6 +265,9 @@ export function ResultsDisplay() {
         ...updatedResultWithUserMessage,
         chatHistory: [...updatedResultWithUserMessage.chatHistory, assistantMessage],
       };
+       if(isHandsFree) {
+          await speak(res.answer);
+       }
     } else {
       const errorMessage: ChatMessage = {
         role: 'assistant',
@@ -243,6 +306,7 @@ export function ResultsDisplay() {
       } catch(e) {
         console.error("Could not start recognition:", e);
         toast({ variant: 'destructive', title: 'Voice Error', description: 'Could not start voice recognition. Please check browser permissions.' });
+        if (isHandsFree) setIsHandsFree(false);
       }
     }
   };
@@ -317,7 +381,7 @@ export function ResultsDisplay() {
   };
 
     const handleGetProfile = async () => {
-        if (!result || !result.speciesGuesses) return;
+        if (!result || !result.speciesGuesses || isFetchingProfile) return;
         setIsFetchingProfile(true);
         const activeFish = result.speciesGuesses[result.activeSpeciesIndex];
 
@@ -350,6 +414,17 @@ export function ResultsDisplay() {
       }
     }
   }, [audioUrl]);
+
+  useEffect(() => {
+    if (recognitionRef.current) {
+        recognitionRef.current.continuous = isHandsFree;
+        if (isHandsFree) {
+            startListening();
+        } else {
+            stopListening();
+        }
+    }
+  }, [isHandsFree]);
 
 
   if (loading) {
@@ -599,16 +674,22 @@ export function ResultsDisplay() {
             <div className="flex flex-col sm:flex-row gap-2 w-full">
                 <Button onClick={handleSaveToHistory} disabled={isSaved} variant="outline" className="w-full sm:w-auto">
                   <Save className="mr-2 h-4 w-4" />
-                  {isSaved ? 'Saved' : 'Save'}
+                  {isSaved ? 'Saved' : 'Saved'}
                 </Button>
             </div>
         </CardFooter>
       </Card>
       
       <Card className="w-full shadow-lg animate-in fade-in-50 delay-200">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Sparkles /> Ask More Questions</CardTitle>
-          <CardDescription>Have more questions about the {activeFish.commonName || 'fish'}? Ask away!</CardDescription>
+        <CardHeader className="flex flex-row justify-between items-start">
+            <div>
+                <CardTitle className="flex items-center gap-2"><Sparkles /> Ask More Questions</CardTitle>
+                <CardDescription>Have more questions about the {activeFish.commonName || 'fish'}? Ask away!</CardDescription>
+            </div>
+            <div className="flex items-center space-x-2">
+                <Switch id="hands-free-mode" checked={isHandsFree} onCheckedChange={setIsHandsFree} disabled={!SpeechRecognition} />
+                <Label htmlFor="hands-free-mode">Hands-free</Label>
+            </div>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
@@ -705,28 +786,35 @@ export function ResultsDisplay() {
                     </Button>
                 ))}
             </div>
-            <form onSubmit={handleChatSubmit} className="flex gap-2">
-               {SpeechRecognition && (
-                <Button type="button" variant={isListening ? 'destructive' : 'outline'} size="icon" onClick={toggleListen} disabled={isChatting}>
-                    {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                    <span className="sr-only">Toggle voice input</span>
-                </Button>
-              )}
-              <Input
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                placeholder={isListening ? "Listening..." : "Ask another question..."}
-                disabled={isChatting || isListening}
-              />
-              <Button type="submit" disabled={isChatting || !chatInput.trim()}>
-                {isChatting ? (
-                  <LoaderCircle className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4" />
+             {isHandsFree ? (
+                <div className="flex items-center justify-center gap-2 text-primary font-medium p-2 border border-primary/20 rounded-md bg-primary/10">
+                    <Mic className="h-5 w-5 animate-pulse" />
+                    <span>Listening... Say "Aqua, [your command]"</span>
+                </div>
+             ) : (
+                <form onSubmit={handleChatSubmit} className="flex gap-2">
+                {SpeechRecognition && (
+                    <Button type="button" variant={isListening ? 'destructive' : 'outline'} size="icon" onClick={toggleListen} disabled={isChatting}>
+                        {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                        <span className="sr-only">Toggle voice input</span>
+                    </Button>
                 )}
-                <span className="sr-only">Send</span>
-              </Button>
-            </form>
+                <Input
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    placeholder={isListening ? "Listening..." : "Ask another question..."}
+                    disabled={isChatting || isListening}
+                />
+                <Button type="submit" disabled={isChatting || !chatInput.trim()}>
+                    {isChatting ? (
+                    <LoaderCircle className="h-4 w-4 animate-spin" />
+                    ) : (
+                    <Send className="h-4 w-4" />
+                    )}
+                    <span className="sr-only">Send</span>
+                </Button>
+                </form>
+             )}
           </div>
         </CardContent>
       </Card>
