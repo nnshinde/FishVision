@@ -23,6 +23,7 @@ const GetFishProfileOutputSchema = z.object({
   minTankSize: z.string().describe('The recommended minimum aquarium size (e.g., "20 gallons").'),
   temperatureRange: z.string().describe('The ideal water temperature range (e.g., "72-78°F").'),
   phRange: z.string().describe('The ideal pH range for the water (e.g., "6.5-7.5").'),
+  tankMates: z.array(z.string()).describe('A list of 3-5 suitable tank mate species.'),
   summary: z.string().describe('A short, engaging paragraph summarizing the fish, its origin, and key characteristics.'),
 });
 export type GetFishProfileOutput = z.infer<typeof GetFishProfileOutputSchema>;
@@ -39,7 +40,9 @@ const prompt = ai.definePrompt({
   
 Generate a detailed care and information profile for the following fish species: {{{speciesName}}}.
 
-Provide the information in a structured format. Be concise and use standard units (gallons, Fahrenheit).
+Provide a list of 3-5 suitable tank mates.
+
+Provide all other information in a structured format. Be concise and use standard units (gallons, Fahrenheit).
 `,
 });
 

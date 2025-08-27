@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, FishIcon } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, FishIcon, Users } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile } from '@/app/scan/actions';
@@ -613,27 +613,33 @@ export function ResultsDisplay() {
         <CardContent>
           <div className="space-y-4">
             {result.fishProfile && (
-                <Accordion type="single" collapsible className="w-full">
+                <Accordion type="single" collapsible className="w-full" defaultValue='item-1'>
                   <AccordionItem value="item-1">
                     <AccordionTrigger>
                         <span className='flex items-center gap-2 font-semibold'><BookOpen className="h-5 w-5"/> View {activeFish.commonName} Profile</span>
                     </AccordionTrigger>
                     <AccordionContent>
-                      <div className="p-2 text-sm space-y-3">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
-                            <div className="flex items-center gap-2"><GraduationCap className="h-4 w-4 text-muted-foreground" /> <strong>Care Level:</strong> {result.fishProfile.careLevel}</div>
-                            <div className="flex items-center gap-2"><FishIcon className="h-4 w-4 text-muted-foreground" /> <strong>Temperament:</strong> {result.fishProfile.temperament}</div>
-                            <div className="flex items-center gap-2"><Ruler className="h-4 w-4 text-muted-foreground" /> <strong>Min. Tank Size:</strong> {result.fishProfile.minTankSize}</div>
-                            <div className="flex items-center gap-2"><Thermometer className="h-4 w-4 text-muted-foreground" /> <strong>Temperature:</strong> {result.fishProfile.temperatureRange}</div>
-                            <div className="flex items-center gap-2"><Droplet className="h-4 w-4 text-muted-foreground" /> <strong>pH Range:</strong> {result.fishProfile.phRange}</div>
+                      <div className="p-2 text-sm space-y-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+                            <div className="flex items-start gap-2"><GraduationCap className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Care Level:</strong> {result.fishProfile.careLevel}</div></div>
+                            <div className="flex items-start gap-2"><FishIcon className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperament:</strong> {result.fishProfile.temperament}</div></div>
+                            <div className="flex items-start gap-2"><Ruler className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Min. Tank Size:</strong> {result.fishProfile.minTankSize}</div></div>
+                            <div className="flex items-start gap-2"><Thermometer className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperature:</strong> {result.fishProfile.temperatureRange}</div></div>
+                            <div className="flex items-start gap-2"><Droplet className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>pH Range:</strong> {result.fishProfile.phRange}</div></div>
                         </div>
                         <div>
-                            <h4 className="font-semibold flex items-center gap-2">Diet</h4>
+                            <h4 className="font-semibold flex items-center gap-2 mb-1">Diet</h4>
                             <p className="text-muted-foreground">{result.fishProfile.diet}</p>
                         </div>
                          <div>
-                            <h4 className="font-semibold flex items-center gap-2">Summary</h4>
+                            <h4 className="font-semibold flex items-center gap-2 mb-1">Summary</h4>
                             <p className="text-muted-foreground">{result.fishProfile.summary}</p>
+                        </div>
+                        <div>
+                            <h4 className="font-semibold flex items-center gap-2 mb-1"><Users className="h-4 w-4" /> Tank Mates</h4>
+                            <ul className="list-disc list-inside pl-2 text-muted-foreground">
+                                {result.fishProfile.tankMates.map((mate, i) => <li key={i}>{mate}</li>)}
+                            </ul>
                         </div>
                       </div>
                     </AccordionContent>

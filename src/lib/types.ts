@@ -26,6 +26,7 @@ export interface FishProfile {
     minTankSize: string;
     temperatureRange: string;
     phRange: string;
+    tankMates: string[];
     summary: string;
 }
 
