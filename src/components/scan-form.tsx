@@ -123,19 +123,45 @@ export function ScanForm() {
     if (!videoRef.current || !canvasRef.current) return;
     const video = videoRef.current;
     const canvas = canvasRef.current;
-
-    // Set canvas dimensions to match video
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    
-    // Draw the current video frame onto the canvas
     const context = canvas.getContext('2d');
-    if (context) {
-        context.drawImage(video, 0, 0, canvas.width, canvas.height);
-        // Get the image data from the canvas
-        const dataUri = canvas.toDataURL('image/jpeg');
-        setPreview(dataUri);
+    if (!context) return;
+  
+    // The video element has been scaled to 'cover' its container.
+    // We need to find the scaled dimensions and position to capture
+    // the same frame the user sees.
+    const videoWidth = video.videoWidth;
+    const videoHeight = video.videoHeight;
+    const containerWidth = video.clientWidth;
+    const containerHeight = video.clientHeight;
+  
+    const videoAspectRatio = videoWidth / videoHeight;
+    const containerAspectRatio = containerWidth / containerHeight;
+  
+    let sx, sy, sWidth, sHeight;
+  
+    if (videoAspectRatio > containerAspectRatio) {
+      // Video is wider than the container, so it's cropped vertically
+      sHeight = videoHeight;
+      sWidth = videoHeight * containerAspectRatio;
+      sx = (videoWidth - sWidth) / 2;
+      sy = 0;
+    } else {
+      // Video is taller than the container, so it's cropped horizontally
+      sWidth = videoWidth;
+      sHeight = videoWidth / containerAspectRatio;
+      sx = 0;
+      sy = (videoHeight - sHeight) / 2;
     }
+  
+    // Set canvas to the desired output resolution, not the full video resolution
+    canvas.width = containerWidth;
+    canvas.height = containerHeight;
+  
+    // Draw the cropped/scaled image from the video onto the canvas
+    context.drawImage(video, sx, sy, sWidth, sHeight, 0, 0, containerWidth, containerHeight);
+  
+    const dataUri = canvas.toDataURL('image/jpeg');
+    setPreview(dataUri);
   };
   
   const resetSelection = () => {
@@ -329,7 +355,7 @@ export function ScanForm() {
                   <canvas ref={canvasRef} className="hidden" />
                   {preview && mode === 'camera' ? (
                       <div className="relative w-full aspect-video">
-                          <Image src={preview} alt="Captured fish" layout="fill" objectFit="contain" className="rounded-lg border"/>
+                          <Image src={preview} alt="Captured fish" layout="fill" objectFit="cover" className="rounded-lg border"/>
                       </div>
                   ) : (
                       <div className="relative w-full aspect-video bg-muted rounded-lg flex items-center justify-center overflow-hidden">
@@ -391,5 +417,3 @@ export function ScanForm() {
     </div>
   );
 }
-
-    
