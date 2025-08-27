@@ -496,7 +496,7 @@ export function ResultsDisplay() {
   return (
     <div className="space-y-8">
        <audio ref={audioRef} className="hidden" />
-      <Card className="w-full overflow-hidden shadow-lg animate-in fade-in-50">
+      <Card className="w-full overflow-hidden shadow-lg animate-in fade-in-50 backdrop-blur-lg">
         <CardHeader className="flex flex-col sm:flex-row items-start justify-between gap-4">
           <div>
             <CardTitle className="text-3xl font-bold">Analysis Results</CardTitle>
@@ -692,7 +692,7 @@ export function ResultsDisplay() {
         </CardFooter>
       </Card>
       
-      <Card className="w-full shadow-lg animate-in fade-in-50 delay-200">
+      <Card className="w-full shadow-lg animate-in fade-in-50 delay-200 backdrop-blur-lg">
         <CardHeader>
             <div>
                 <CardTitle className="flex items-center gap-2"><Sparkles /> Ask More Questions</CardTitle>
