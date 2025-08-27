@@ -14,7 +14,5 @@ runConfig:
 # For a list of supported APIs, see:
 # https://firebase.google.com/docs/app-hosting/supported-cloud-apis
 requiredAPIs:
-  - service: aiperson.googleapis.com
-    reason: Powers the AI functionality of the app.
   - service: aiplatform.googleapis.com
     reason: Powers the AI functionality of the app.
