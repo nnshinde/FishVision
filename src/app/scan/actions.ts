@@ -9,21 +9,6 @@ import type { ScanResult, DiseaseInfo } from '@/lib/types';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
 import type { DetectFishDiseasesInput } from '@/ai/flows/detect-fish-diseases';
 import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
-import {ai} from '@/ai/genkit';
-
-async function runWithAuth<I, O>(flow: (input: I) => Promise<O>, input: I): Promise<O> {
-    return ai.run(
-        {
-            auth: {apiKey: process.env.GEMINI_API_KEY!},
-            context: {
-                flow,
-            },
-        },
-        async (ctx) => {
-            return await ctx.flow(input);
-        }
-    );
-}
 
 export async function performSpeciesIdentification(
   photoDataUri: string
@@ -34,7 +19,7 @@ export async function performSpeciesIdentification(
   }
 
   try {
-    const speciesResult = await runWithAuth(identifyFishSpecies, { photoDataUri });
+    const speciesResult = await identifyFishSpecies({ photoDataUri });
     
     if (!speciesResult.speciesGuesses || speciesResult.speciesGuesses.length === 0) {
       return { success: false, error: 'Could not identify any fish in the photo.' };
@@ -69,7 +54,7 @@ export async function performHealthAnalysis(
     }
 
     try {
-        const diseaseResult = await runWithAuth(detectFishDiseases, input);
+        const diseaseResult = await detectFishDiseases(input);
         return { 
             success: true, 
             diseaseDetected: diseaseResult.diseaseDetected, 
@@ -88,7 +73,7 @@ export async function performChat(
   input: ChatAboutFishInput
 ): Promise<{ success: boolean; answer?: string; error?: string }> {
   try {
-    const result = await runWithAuth(chatAboutFish, input);
+    const result = await chatAboutFish(input);
     return { success: true, answer: result.answer };
   } catch (e) {
     console.error('Chat Error:', e);
@@ -102,7 +87,7 @@ export async function performTextToSpeech(
   input: TextToSpeechInput
 ): Promise<{ success: boolean; audioDataUri?: string; error?: string }> {
     try {
-        const result = await runWithAuth(textToSpeech, input);
+        const result = await textToSpeech(input);
         return { success: true, audioDataUri: result.audioDataUri };
     } catch (e) {
         console.error('Text-to-Speech Error:', e);
