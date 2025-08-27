@@ -56,7 +56,7 @@ export function ScanForm() {
           }
           setHasCameraPermission(true);
         } catch (error) {
-          console.error('Error accessing camera:', error);
+          console.error('Error accessing environment camera:', error);
           // Fallback to any camera if environment fails
           try {
             const stream = await navigator.mediaDevices.getUserMedia({ video: true });
@@ -289,37 +289,39 @@ export function ScanForm() {
           </TabsList>
           <TabsContent value="upload">
               <div className="space-y-4 mt-2">
-                  <div
-                      className="relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors"
-                      onClick={() => fileInputRef.current?.click()}
-                  >
-                      <Input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={handleFileChange}
-                      disabled={isLoading}
-                      />
-                      {preview && mode === 'upload' ? (
-                      <Image src={preview} alt="Fish preview" layout="fill" objectFit="contain" className="rounded-lg p-2" />
-                      ) : (
-                      <div className="text-center text-muted-foreground p-4">
-                          <UploadCloud className="mx-auto h-12 w-12" />
-                          <p className="mt-2 font-semibold">Click to upload or drag and drop</p>
-                          <p className="text-xs">PNG, JPG, or WEBP</p>
-                      </div>
-                      )}
-                  </div>
-                  {preview && mode === 'upload' && (
-                      <Button onClick={resetSelection} disabled={isLoading} className="w-full" variant="secondary">
-                          <XCircle className="mr-2 h-5 w-5" />
-                          Clear Image
-                      </Button>
-                  )}
-                   <Button onClick={handleScan} disabled={!file || !preview || isLoading} className="w-full" size="lg">
-                      ✅ Scan Now
-                  </Button>
+                <div
+                    className="relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors"
+                    onClick={() => fileInputRef.current?.click()}
+                >
+                    <Input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleFileChange}
+                    disabled={isLoading}
+                    />
+                    {preview && mode === 'upload' ? (
+                    <Image src={preview} alt="Fish preview" layout="fill" objectFit="contain" className="rounded-lg p-2" />
+                    ) : (
+                    <div className="text-center text-muted-foreground p-4">
+                        <UploadCloud className="mx-auto h-12 w-12" />
+                        <p className="mt-2 font-semibold">Click to upload or drag and drop</p>
+                        <p className="text-xs">PNG, JPG, or WEBP</p>
+                    </div>
+                    )}
+                </div>
+                <div className="flex gap-2">
+                    {preview && mode === 'upload' && (
+                        <Button onClick={resetSelection} disabled={isLoading} className="w-full" variant="secondary">
+                            <XCircle className="mr-2 h-5 w-5" />
+                            Clear Image
+                        </Button>
+                    )}
+                     <Button onClick={handleScan} disabled={!file || !preview || isLoading} className="w-full" size="lg">
+                        Scan Now
+                    </Button>
+                </div>
               </div>
           </TabsContent>
           <TabsContent value="camera">
@@ -330,14 +332,14 @@ export function ScanForm() {
                           <Image src={preview} alt="Captured fish" layout="fill" objectFit="contain" className="rounded-lg border"/>
                       </div>
                   ) : (
-                      <div className="relative w-full aspect-video bg-muted rounded-lg flex items-center justify-center">
-                          <div className='absolute inset-2 border-2 border-dashed border-white/50 rounded-lg z-10 pointer-events-none flex items-center justify-center'>
-                             <div className='bg-black/30 p-2 rounded-md text-white text-xs flex items-center gap-1'>
-                               <Info className="h-3 w-3" />
-                               Ensure fish is centered & well-lit.
+                      <div className="relative w-full aspect-video bg-muted rounded-lg flex items-center justify-center overflow-hidden">
+                          <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                           {hasCameraPermission && (
+                             <div className='absolute bottom-2 left-2 right-2 bg-black/50 p-2 rounded-md text-white text-xs text-center flex items-center justify-center gap-2 z-10'>
+                               <Info className="h-4 w-4 flex-shrink-0" />
+                               <span>For best results, ensure the fish is centered and the aquarium is well-lit.</span>
                              </div>
-                          </div>
-                          <video ref={videoRef} className="w-full h-full object-cover rounded-md" autoPlay muted playsInline />
+                           )}
                           {hasCameraPermission === false && (
                               <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-muted">
                                 <AlertCircle className="h-8 w-8 text-destructive mb-2"/>
@@ -354,7 +356,7 @@ export function ScanForm() {
                   )}
                   <div className="grid grid-cols-2 gap-2">
                       {mode === 'camera' && !preview && (
-                          <Button onClick={handleCapture} disabled={isLoading || !hasCameraPermission} className="w-full col-span-2">
+                          <Button onClick={handleCapture} disabled={isLoading || !hasCameraPermission} className="w-full col-span-2" size="lg">
                               <Camera className="mr-2 h-5 w-5" />
                               Capture Photo
                           </Button>
@@ -366,7 +368,7 @@ export function ScanForm() {
                               Retake
                            </Button>
                             <Button onClick={handleScan} className="w-full">
-                                ✅ Scan Now
+                                Scan Now
                             </Button>
                           </>
                       )}
@@ -389,3 +391,5 @@ export function ScanForm() {
     </div>
   );
 }
+
+    
