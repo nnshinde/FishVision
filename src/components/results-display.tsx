@@ -458,7 +458,7 @@ export function ResultsDisplay() {
                                   </Button>
                               )}
                           </CardHeader>
-                          <CardContent className="p-4 pt-0 space-y-2">
+                          <CardContent className="p-4 pt-0 space-y-4">
                             <div className="w-full text-left p-3 rounded-md border bg-accent/30 border-accent shadow flex items-center justify-between">
                                 <div>
                                     <p className="font-semibold text-accent-foreground">{guess.commonName}</p>
@@ -479,6 +479,27 @@ export function ResultsDisplay() {
                                             <Badge key={name} variant="outline" className="text-xs">{name}</Badge>
                                         ))}
                                     </div>
+                                </div>
+                            )}
+
+                            {result.diseaseDetected === null && (
+                                <div className="pt-2 space-y-2">
+                                     {result.healthCheckRecommended && (
+                                        <Alert variant="destructive" className="bg-destructive/10 border-destructive/30 text-xs">
+                                            <ShieldAlert className="h-4 w-4" />
+                                            <AlertTitle className="font-semibold">Health Check Recommended</AlertTitle>
+                                            <AlertDescription>
+                                                Our AI noticed potential signs of a health issue.
+                                            </AlertDescription>
+                                        </Alert>
+                                    )}
+                                    <Button onClick={handleHealthAnalysis} disabled={isAnalyzingHealth} className={cn(result.healthCheckRecommended && 'bg-destructive hover:bg-destructive/90')}>
+                                        {isAnalyzingHealth ? (
+                                            <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Analyzing...</>
+                                        ) : (
+                                            <><Stethoscope className="mr-2 h-4 w-4" />Analyze Health</>
+                                        )}
+                                    </Button>
                                 </div>
                             )}
                           </CardContent>
@@ -523,25 +544,7 @@ export function ResultsDisplay() {
                <CardContent className="p-4 pt-0 space-y-4">
                   {result.diseaseDetected === null && (
                     <div className="flex flex-col items-start gap-4">
-                        {result.healthCheckRecommended ? (
-                          <Alert variant="destructive" className="bg-destructive/10 border-destructive/30">
-                            <ShieldAlert className="h-4 w-4" />
-                            <AlertTitle className="font-semibold">Health Check Recommended</AlertTitle>
-                            <AlertDescription>
-                                Our AI noticed potential signs of a health issue. We recommend running a full health analysis.
-                            </AlertDescription>
-                          </Alert>
-                        ) : (
-                           <p className="text-muted-foreground">The species has been identified. Would you like to check this fish for common diseases?</p>
-                        )}
-                       
-                        <Button onClick={handleHealthAnalysis} disabled={isAnalyzingHealth}>
-                            {isAnalyzingHealth ? (
-                                <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Analyzing...</>
-                            ) : (
-                                <><Stethoscope className="mr-2 h-4 w-4" />Analyze Health</>
-                            )}
-                        </Button>
+                       <p className="text-muted-foreground text-sm">Run a health analysis to check this fish for common diseases.</p>
                     </div>
                   )}
 
