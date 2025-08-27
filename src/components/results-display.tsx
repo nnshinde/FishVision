@@ -261,6 +261,7 @@ export function ResultsDisplay() {
     const updatedResult: ScanResult = {
         ...result,
         speciesGuess: {
+            ...result.speciesGuess,
             commonName: editedCommonName,
             scientificName: editedScientificName,
             confidenceLevel: 1.0, // User confirmed
@@ -427,6 +428,21 @@ export function ResultsDisplay() {
               </CardContent>
             </Card>
 
+            {primaryGuess.interestingFacts && primaryGuess.interestingFacts.length > 0 && (
+              <Card>
+                  <CardHeader className="p-4">
+                      <CardTitle className="text-lg flex items-center gap-2"><Lightbulb className="h-5 w-5"/> Fun Facts</CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-4 pt-0 text-sm">
+                      <ul className="list-disc list-inside space-y-1 text-muted-foreground">
+                          {primaryGuess.interestingFacts.map((fact, i) => (
+                              <li key={i}>{fact}</li>
+                          ))}
+                      </ul>
+                  </CardContent>
+              </Card>
+            )}
+
             <Card className={result.diseaseDetected === false ? "bg-accent/30" : ""}>
                <CardHeader className="p-4">
                   <CardTitle className="text-lg flex items-center gap-2">
@@ -587,5 +603,3 @@ export function ResultsDisplay() {
     </div>
   );
 }
-
-    

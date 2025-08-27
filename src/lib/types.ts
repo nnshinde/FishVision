@@ -8,6 +8,7 @@ export interface SpeciesGuess {
   commonName: string;
   scientificName: string;
   confidenceLevel: number;
+  interestingFacts: string[];
 }
 
 export interface DiseaseInfo {
