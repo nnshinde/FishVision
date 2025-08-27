@@ -474,15 +474,15 @@ export function ResultsDisplay() {
                              {result.diseaseDetected === null && (
                                 <div className="pt-2 space-y-2">
                                      {result.healthCheckRecommended && (
-                                        <Alert variant="destructive" className="bg-destructive/10 border-destructive/30 text-xs">
-                                            <ShieldAlert className="h-4 w-4" />
+                                        <Alert variant="destructive" className="bg-amber-500/10 border-amber-500/30 text-amber-700 text-xs">
+                                            <ShieldAlert className="h-4 w-4 text-amber-600" />
                                             <AlertTitle className="font-semibold">Health Check Recommended</AlertTitle>
                                             <AlertDescription>
                                                 Our AI noticed potential signs of a health issue.
                                             </AlertDescription>
                                         </Alert>
                                     )}
-                                    <Button onClick={handleHealthAnalysis} disabled={isAnalyzingHealth} className={cn(result.healthCheckRecommended && 'bg-destructive hover:bg-destructive/90')}>
+                                    <Button onClick={handleHealthAnalysis} disabled={isAnalyzingHealth} className={cn(result.healthCheckRecommended && 'bg-amber-600 hover:bg-amber-700')}>
                                         {isAnalyzingHealth ? (
                                             <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Analyzing...</>
                                         ) : (
@@ -560,9 +560,9 @@ export function ResultsDisplay() {
           </div>
         </CardContent>
          <CardFooter className="flex-col items-start gap-4 bg-muted/50 p-4">
-            <Alert variant="destructive" className="bg-destructive/10 border-destructive/30">
-                <ShieldAlert className="h-4 w-4" />
-                <AlertTitle className="font-semibold">Disclaimer</AlertTitle>
+            <Alert variant="default" className="bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200">
+                <ShieldAlert className="h-4 w-4 !text-amber-600 dark:!text-amber-400" />
+                <AlertTitle className="font-semibold text-amber-800 dark:text-amber-300">Disclaimer</AlertTitle>
                 <AlertDescription>
                     This AI analysis is for informational purposes only. Always consult a qualified aquatics expert or veterinarian for a definitive diagnosis and before starting any treatment.
                 </AlertDescription>
