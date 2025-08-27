@@ -28,7 +28,7 @@ export function ResultsDisplay() {
   const [isSaved, setIsSaved] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [isChatting, setIsChatting] = useState(false);
-  const [isAnalyzingHealth, setIsAnalyzingHealth] = useState(isAnalyzingHealth);
+  const [isAnalyzingHealth, setIsAnalyzingHealth] = useState(false);
   const [history, setHistory] = useState<ScanResult[]>([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [isListening, setIsListening] = useState(false);
