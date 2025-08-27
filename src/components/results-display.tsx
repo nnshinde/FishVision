@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { performChat, performHealthAnalysis, performTextToSpeech } from '@/app/scan/actions';
@@ -28,12 +28,15 @@ export function ResultsDisplay() {
   const [isSaved, setIsSaved] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [isChatting, setIsChatting] = useState(false);
-  const [isAnalyzingHealth, setIsAnalyzingHealth] = useState(false);
+  const [isAnalyzingHealth, setIsAnalyzingHealth] = useState(isAnalyzingHealth);
   const [history, setHistory] = useState<ScanResult[]>([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [isListening, setIsListening] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
+  const [isEditingSpecies, setIsEditingSpecies] = useState(false);
+  const [editedCommonName, setEditedCommonName] = useState('');
+  const [editedScientificName, setEditedScientificName] = useState('');
 
   const router = useRouter();
   const { toast } = useToast();
@@ -50,6 +53,8 @@ export function ResultsDisplay() {
       const historyIndex = historyData.findIndex(item => item.id === data.id);
       setCurrentIndex(historyIndex);
       setIsSaved(historyIndex !== -1);
+      setEditedCommonName(data.speciesGuess?.commonName || '');
+      setEditedScientificName(data.speciesGuess?.scientificName || '');
     }
     setLoading(false);
 
@@ -251,6 +256,31 @@ export function ResultsDisplay() {
     }
   };
 
+  const handleSaveSpecies = () => {
+    if (!result) return;
+    const updatedResult: ScanResult = {
+        ...result,
+        speciesGuess: {
+            commonName: editedCommonName,
+            scientificName: editedScientificName,
+            confidenceLevel: 1.0, // User confirmed
+        },
+        // Reset health analysis as the species has changed
+        diseaseDetected: null, 
+        diseaseInfo: null,
+    };
+    setResult(updatedResult);
+    setLatestScan(updatedResult);
+    if(isSaved) {
+        saveScanToHistory(updatedResult);
+    }
+    setIsEditingSpecies(false);
+    toast({
+        title: "Species Updated",
+        description: `Now analyzing based on ${editedCommonName}.`,
+    });
+  };
+
   useEffect(() => {
     if (audioUrl && audioRef.current) {
       audioRef.current.src = audioUrl;
@@ -320,8 +350,28 @@ export function ResultsDisplay() {
       <Card className="w-full overflow-hidden shadow-lg animate-in fade-in-50">
         <CardHeader className="flex flex-col sm:flex-row items-start justify-between gap-4">
           <div>
-            <CardTitle className="text-3xl font-bold">{primaryGuess.commonName}</CardTitle>
-            <p className="text-muted-foreground italic">{primaryGuess.scientificName}</p>
+             <div className="flex items-center gap-2">
+              {!isEditingSpecies ? (
+                  <CardTitle className="text-3xl font-bold">{primaryGuess.commonName}</CardTitle>
+              ) : (
+                  <Input 
+                      value={editedCommonName}
+                      onChange={(e) => setEditedCommonName(e.target.value)}
+                      className="text-3xl font-bold h-auto p-0 border-0 shadow-none focus-visible:ring-0"
+                      placeholder="Common Name"
+                  />
+              )}
+             </div>
+             {!isEditingSpecies ? (
+                 <p className="text-muted-foreground italic">{primaryGuess.scientificName}</p>
+             ) : (
+                 <Input 
+                     value={editedScientificName}
+                     onChange={(e) => setEditedScientificName(e.target.value)}
+                     className="text-sm h-auto p-0 border-0 shadow-none focus-visible:ring-0 italic"
+                     placeholder="Scientific Name"
+                 />
+             )}
             <CardDescription>Analysis from {new Date(result.timestamp).toLocaleString()}</CardDescription>
           </div>
           <div className="flex w-full sm:w-auto justify-end gap-2">
@@ -349,8 +399,17 @@ export function ResultsDisplay() {
           </div>
           <div className="md:col-span-1 space-y-4">
             <Card>
-              <CardHeader className="p-4">
+              <CardHeader className="p-4 flex flex-row items-center justify-between">
                   <CardTitle className="text-lg flex items-center gap-2"><Thermometer className="h-5 w-5"/> Species Identification</CardTitle>
+                  {!isEditingSpecies ? (
+                      <Button variant="outline" size="sm" onClick={() => setIsEditingSpecies(true)}>
+                          <Edit className="mr-2 h-4 w-4" /> Edit
+                      </Button>
+                  ) : (
+                      <Button size="sm" onClick={handleSaveSpecies}>
+                          <SaveIcon className="mr-2 h-4 w-4" /> Save
+                      </Button>
+                  )}
               </CardHeader>
               <CardContent className="p-4 pt-0 space-y-2">
                 <div className="w-full text-left p-3 rounded-md border bg-accent/30 border-accent shadow flex items-center justify-between">
@@ -528,3 +587,5 @@ export function ResultsDisplay() {
     </div>
   );
 }
+
+    
