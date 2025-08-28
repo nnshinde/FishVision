@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -35,13 +36,6 @@ export function SettingsForm() {
     setSettings(prev => {
         const newSettings = { ...prev!, [key]: value };
         setAppSettings(newSettings);
-        
-        // This is a bit of a hack to force a re-render of the layout
-        // to apply font changes immediately.
-        if (key === 'font') {
-            window.location.reload();
-        }
-
         return newSettings;
     });
   };
@@ -90,28 +84,6 @@ export function SettingsForm() {
                 </AlertDescription>
             </Alert>
         )}
-
-        <div className="flex items-center justify-between rounded-lg border p-4">
-            <div className="space-y-0.5">
-                <Label htmlFor="font-toggle" className="text-base font-medium flex items-center gap-2">
-                    <Languages className="h-4 w-4" />
-                    App Font
-                </Label>
-                <p className="text-sm text-muted-foreground">
-                    Switch between English and Devanagari-friendly fonts.
-                </p>
-            </div>
-            <div className="flex items-center gap-2">
-                <span className={cn("text-sm", settings.font === 'english' ? 'text-primary font-semibold' : 'text-muted-foreground')}>English</span>
-                <Switch
-                    id="font-toggle"
-                    checked={settings.font === 'devanagari'}
-                    onCheckedChange={(checked) => handleSettingChange('font', checked ? 'devanagari' : 'english')}
-                    aria-label="Toggle font"
-                />
-                 <span className={cn("text-sm", settings.font === 'devanagari' ? 'text-primary font-semibold' : 'text-muted-foreground')}>Devanagari</span>
-            </div>
-        </div>
 
         <div className="rounded-lg border p-4">
             <div className="flex items-center justify-between">

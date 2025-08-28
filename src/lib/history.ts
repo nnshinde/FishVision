@@ -57,12 +57,10 @@ export function saveScanToHistory(result: ScanResult) {
 // Functions for settings
 export interface AppSettings {
   localOnly: boolean;
-  font: 'english' | 'devanagari';
 }
 
 const defaultSettings: AppSettings = {
   localOnly: false,
-  font: 'english',
 }
 
 export function getAppSettings(): AppSettings {

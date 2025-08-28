@@ -19,16 +19,6 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [font, setFont] = useState('font-body');
-
-  useEffect(() => {
-    const settings = getAppSettings();
-    if (settings.font === 'devanagari') {
-      setFont('font-hindi');
-    } else {
-      setFont('font-body');
-    }
-  }, []);
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -37,10 +27,10 @@ export default function RootLayout({
         <meta name="description" content="AI-powered fish species identification and disease detection from FishkeepersClub.com" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
       <body className="antialiased">
-        <div className={cn("flex min-h-screen w-full flex-col page-background", font)}>
+        <div className={cn("flex min-h-screen w-full flex-col page-background", "font-body")}>
           <AppHeader />
           <main className="flex flex-1 flex-col">
             {children}

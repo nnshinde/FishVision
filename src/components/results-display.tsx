@@ -38,8 +38,6 @@ export function ResultsDisplay() {
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
   const [isFetchingProfile, setIsFetchingProfile] = useState(false);
   
-  const [fontClass, setFontClass] = useState('font-body');
-
 
   const [carouselApi, setCarouselApi] = React.useState<CarouselApi>()
   const [currentSlide, setCurrentSlide] = React.useState(0)
@@ -52,9 +50,6 @@ export function ResultsDisplay() {
   useEffect(() => {
     const data = getLatestScan();
     const historyData = getHistory();
-    const settings = getAppSettings();
-    
-    setFontClass(settings.font === 'devanagari' ? 'font-hindi' : 'font-body');
     setHistory(historyData);
 
     if (data) {
@@ -610,7 +605,7 @@ export function ResultsDisplay() {
               </AccordionItem>
             </Accordion>
 
-            <div className={cn("space-y-2 h-64 overflow-y-auto p-4 border rounded-md bg-muted/20", fontClass)}>
+            <div className={cn("space-y-2 h-64 overflow-y-auto p-4 border rounded-md bg-muted/20", "font-body")}>
               {(result.chatHistory || []).length > 0 ? (
                 result.chatHistory?.map((msg, index) => {
                   const messageId = `${result.id}-chat-${index}`;
