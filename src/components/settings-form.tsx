@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getPrivacySettings, setPrivacySettings, getHistory, saveScanToHistory } from '@/lib/history';
+import { getAppSettings, setAppSettings, getHistory, saveScanToHistory } from '@/lib/history';
+import type { AppSettings } from '@/lib/history';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { ShieldCheck, Trash2 } from 'lucide-react';
+import { ShieldCheck, Trash2, Languages } from 'lucide-react';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -21,19 +22,28 @@ import {
 } from "@/components/ui/alert-dialog"
 
 export function SettingsForm() {
-  const [localOnly, setLocalOnly] = useState(false);
+  const [settings, setSettings] = useState<AppSettings | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
-    const settings = getPrivacySettings();
-    setLocalOnly(settings.localOnly);
+    setSettings(getAppSettings());
     setIsMounted(true);
   }, []);
 
-  const handleToggle = (checked: boolean) => {
-    setLocalOnly(checked);
-    setPrivacySettings({ localOnly: checked });
+  const handleSettingChange = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
+    setSettings(prev => {
+        const newSettings = { ...prev!, [key]: value };
+        setAppSettings(newSettings);
+        
+        // This is a bit of a hack to force a re-render of the layout
+        // to apply font changes immediately.
+        if (key === 'font') {
+            window.location.reload();
+        }
+
+        return newSettings;
+    });
   };
   
   const handleClearHistory = () => {
@@ -43,10 +53,13 @@ export function SettingsForm() {
         title: "History Cleared",
         description: "All your scan history has been removed.",
     });
+    // We can force a re-render or update state if the button's disabled state needs to change instantly.
+    setIsMounted(false);
+    setTimeout(() => setIsMounted(true), 10);
   }
 
-  // Avoid hydration mismatch by rendering the switch only on the client
-  if (!isMounted) {
+  // Avoid hydration mismatch by rendering only on the client
+  if (!isMounted || !settings) {
     return null;
   }
 
@@ -63,12 +76,12 @@ export function SettingsForm() {
             </div>
             <Switch
                 id="local-only-mode"
-                checked={localOnly}
-                onCheckedChange={handleToggle}
+                checked={settings.localOnly}
+                onCheckedChange={(checked) => handleSettingChange('localOnly', checked)}
                 aria-label="Toggle local-only mode"
             />
         </div>
-        {localOnly && (
+        {settings.localOnly && (
             <Alert>
                 <ShieldCheck className="h-4 w-4" />
                 <AlertTitle>Privacy Mode is Active</AlertTitle>
@@ -77,6 +90,28 @@ export function SettingsForm() {
                 </AlertDescription>
             </Alert>
         )}
+
+        <div className="flex items-center justify-between rounded-lg border p-4">
+            <div className="space-y-0.5">
+                <Label htmlFor="font-toggle" className="text-base font-medium flex items-center gap-2">
+                    <Languages className="h-4 w-4" />
+                    App Font
+                </Label>
+                <p className="text-sm text-muted-foreground">
+                    Switch between English and Devanagari-friendly fonts.
+                </p>
+            </div>
+            <div className="flex items-center gap-2">
+                <span className={cn("text-sm", settings.font === 'english' ? 'text-primary font-semibold' : 'text-muted-foreground')}>English</span>
+                <Switch
+                    id="font-toggle"
+                    checked={settings.font === 'devanagari'}
+                    onCheckedChange={(checked) => handleSettingChange('font', checked ? 'devanagari' : 'english')}
+                    aria-label="Toggle font"
+                />
+                 <span className={cn("text-sm", settings.font === 'devanagari' ? 'text-primary font-semibold' : 'text-muted-foreground')}>Devanagari</span>
+            </div>
+        </div>
 
         <div className="rounded-lg border p-4">
             <div className="flex items-center justify-between">

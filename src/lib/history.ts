@@ -55,18 +55,31 @@ export function saveScanToHistory(result: ScanResult) {
 }
 
 // Functions for settings
-export function getPrivacySettings(): { localOnly: boolean } {
-  if (typeof window === 'undefined') return { localOnly: false };
+export interface AppSettings {
+  localOnly: boolean;
+  font: 'english' | 'devanagari';
+}
+
+const defaultSettings: AppSettings = {
+  localOnly: false,
+  font: 'english',
+}
+
+export function getAppSettings(): AppSettings {
+  if (typeof window === 'undefined') return defaultSettings;
   const item = window.localStorage.getItem(SETTINGS_KEY);
   try {
-    return item ? JSON.parse(item) : { localOnly: false };
+    const storedSettings = item ? JSON.parse(item) : {};
+    return { ...defaultSettings, ...storedSettings };
   } catch (error) {
     console.error("Failed to parse settings from localStorage", error);
-    return { localOnly: false };
+    return defaultSettings;
   }
 }
 
-export function setPrivacySettings(settings: { localOnly: boolean }) {
+export function setAppSettings(settings: Partial<AppSettings>) {
   if (typeof window === 'undefined') return;
-  window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  const currentSettings = getAppSettings();
+  const newSettings = { ...currentSettings, ...settings };
+  window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(newSettings));
 }
