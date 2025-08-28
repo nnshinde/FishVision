@@ -41,11 +41,4 @@ export interface ScanResult {
   chatHistory: ChatMessage[];
   activeSpeciesIndex: number;
   fishProfile: FishProfile | null;
-  generatedAvatarUrl: string | null;
-}
-
-export interface IdentifiedByDescription {
-    commonName: string;
-    scientificName: string;
-    imageUrl: string;
 }

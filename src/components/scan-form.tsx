@@ -8,19 +8,13 @@ import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { getPrivacySettings, setLatestScan } from '@/lib/history';
-import { performSpeciesIdentification, performIdentifyByDescription } from '@/app/scan/actions';
+import { performSpeciesIdentification } from '@/app/scan/actions';
 import { useToast } from '@/hooks/use-toast';
-import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle, Fish, Info, Copy, FileText, Sparkles, Mic, MicOff } from 'lucide-react';
+import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle, Fish, Info, Copy } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Progress } from './ui/progress';
-import { Textarea } from './ui/textarea';
-import type { IdentifiedByDescription } from '@/lib/types';
-import { Card, CardContent, CardFooter } from './ui/card';
 
 const MAX_IMAGE_DIMENSION = 1024; // Max width/height for the resized image
-
-const SpeechRecognition =
-  (typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)) || null;
 
 const funFacts = [
   "A group of fish is called a school or a shoal.",
@@ -40,20 +34,16 @@ export function ScanForm() {
   const [preview, setPreview] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<'upload' | 'camera' | 'describe'>('upload');
+  const [mode, setMode] = useState<'upload' | 'camera'>('upload');
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [currentFact, setCurrentFact] = useState(funFacts[Math.floor(Math.random() * funFacts.length)]);
   const [progress, setProgress] = useState(0);
-  const [description, setDescription] = useState('');
-  const [descriptionResults, setDescriptionResults] = useState<IdentifiedByDescription[] | null>(null);
-  const [isListening, setIsListening] = useState(false);
   
   const router = useRouter();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const recognitionRef = useRef<any>(null);
 
 
   useEffect(() => {
@@ -147,62 +137,10 @@ export function ScanForm() {
 
   useEffect(() => {
     window.addEventListener('paste', handlePaste);
-
-    if (SpeechRecognition) {
-      recognitionRef.current = new SpeechRecognition();
-      recognitionRef.current.continuous = false;
-      recognitionRef.current.interimResults = false;
-      recognitionRef.current.lang = 'en-IN'; // Can be adjusted for other languages
-
-      recognitionRef.current.onresult = (event: any) => {
-        const transcript = event.results[event.results.length - 1][0].transcript.trim();
-        setDescription(transcript);
-        stopListening();
-      };
-      recognitionRef.current.onerror = (event: any) => {
-        console.error('Speech recognition error:', event.error);
-        if (event.error !== 'no-speech') {
-            toast({ variant: 'destructive', title: 'Voice Error', description: `Could not recognize speech: ${event.error}` });
-        }
-        stopListening();
-      };
-      recognitionRef.current.onend = () => {
-        setIsListening(false);
-      };
-    }
-
     return () => {
         window.removeEventListener('paste', handlePaste);
     };
   }, [toast]);
-
-  const startListening = () => {
-    if (recognitionRef.current && !isListening) {
-      try {
-        recognitionRef.current.start();
-        setIsListening(true);
-      } catch(e) {
-        console.error("Could not start recognition:", e);
-        toast({ variant: 'destructive', title: 'Voice Error', description: 'Could not start voice recognition.' });
-        setIsListening(false);
-      }
-    }
-  };
-
-  const stopListening = () => {
-    if (recognitionRef.current && isListening) {
-      recognitionRef.current.stop();
-      setIsListening(false);
-    }
-  };
-
-  const toggleListen = () => {
-    if (isListening) {
-      stopListening();
-    } else {
-      startListening();
-    }
-  }
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -264,8 +202,6 @@ export function ScanForm() {
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
-      setDescriptionResults(null);
-      setDescription('');
   }
 
   const resizeImage = (file: File | Blob): Promise<string> => {
@@ -322,11 +258,6 @@ export function ScanForm() {
 
   const handleScan = async () => {
     let imageDataSource: File | Blob | null = null;
-    
-    if (mode === 'describe') {
-        handleIdentifyByDescription();
-        return;
-    }
 
     if (mode === 'upload') {
       if (!file && !preview) {
@@ -366,17 +297,7 @@ export function ScanForm() {
 
     try {
       const resizedDataUri = await resizeImage(imageDataSource);
-      runPhotoAnalysis(resizedDataUri);
-    } catch (e) {
-      setIsLoading(false);
-      const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred during image processing.';
-      setError(`Failed to process image: ${errorMessage}`);
-      toast({ variant: "destructive", title: "Image Error", description: "Could not process the selected image." });
-    }
-  };
-
-  const runPhotoAnalysis = async (photoDataUri: string) => {
-      const result = await performSpeciesIdentification(photoDataUri);
+      const result = await performSpeciesIdentification(resizedDataUri);
       
       setProgress(100);
 
@@ -388,35 +309,16 @@ export function ScanForm() {
         setError(result.error || 'An unexpected error occurred.');
         toast({ variant: "destructive", title: "Analysis Failed", description: result.error || 'Please try again.' });
       }
+    } catch (e) {
+      const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred during image processing.';
+      setError(`Failed to process image: ${errorMessage}`);
+      toast({ variant: "destructive", title: "Image Error", description: "Could not process the selected image." });
+    } finally {
       setIsLoading(false);
-  }
-
-  const handleIdentifyByDescription = async () => {
-    if (!description.trim()) {
-        setError('Please enter a description.');
-        return;
     }
-    setIsLoading(true);
-    setError(null);
-    setDescriptionResults(null);
-
-    const result = await performIdentifyByDescription({ description });
-
-    if (result.success && result.data) {
-        setDescriptionResults(result.data);
-        toast({ title: "Identification Complete", description: "Here are the fish that match your description." });
-    } else {
-        setError(result.error || 'An unexpected error occurred.');
-        toast({ variant: "destructive", title: "Analysis Failed", description: result.error || 'Please try again.' });
-    }
-    setIsLoading(false);
   };
-  
-  const handleSelectDescribedFish = (photoDataUri: string) => {
-    runPhotoAnalysis(photoDataUri);
-  }
 
-  const isScanDisabled = (mode === 'upload' && !file && !preview) || (mode === 'camera' && !preview) || (mode === 'describe' && !description.trim()) || isLoading;
+  const isScanDisabled = (mode === 'upload' && !file && !preview) || (mode === 'camera' && !preview) || isLoading;
 
   return (
     <div className="flex flex-col gap-6">
@@ -424,7 +326,7 @@ export function ScanForm() {
         <div className="flex flex-col items-center justify-center h-96 text-center">
             <LoaderCircle className="h-12 w-12 animate-spin text-primary mb-4" />
             <p className="text-xl font-semibold mb-2">Identifying...</p>
-            <p className="text-muted-foreground max-w-xs">Our AI is analyzing your request. This may take a moment.</p>
+            <p className="text-muted-foreground max-w-xs">Our AI is analyzing your photo. This may take a moment.</p>
             <div className='w-full max-w-sm mt-4'>
                 <Progress value={progress} className="w-full" />
             </div>
@@ -436,19 +338,16 @@ export function ScanForm() {
       ) : (
       <>
         <Tabs value={mode} onValueChange={(v) => {
-            setMode(v as 'upload' | 'camera' | 'describe');
+            setMode(v as 'upload' | 'camera');
             resetSelection();
             setError(null);
         }} className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="upload" disabled={isLoading}>
                   <UploadCloud className="mr-2 h-4 w-4" /> Upload
               </TabsTrigger>
               <TabsTrigger value="camera" disabled={isLoading}>
                   <Camera className="mr-2 h-4 w-4" /> Camera
-              </TabsTrigger>
-               <TabsTrigger value="describe" disabled={isLoading}>
-                  <FileText className="mr-2 h-4 w-4" /> Describe
               </TabsTrigger>
           </TabsList>
           <TabsContent value="upload" className="mt-4">
@@ -475,17 +374,6 @@ export function ScanForm() {
                         <p className="text-xs mt-2">PNG, JPG, or WEBP</p>
                     </div>
                     )}
-                </div>
-                <div className="flex flex-col sm:flex-row gap-2">
-                    {preview && mode === 'upload' && (
-                        <Button onClick={resetSelection} disabled={isLoading} className="w-full sm:w-auto" variant="secondary">
-                            <XCircle className="mr-2 h-5 w-5" />
-                            Clear Image
-                        </Button>
-                    )}
-                     <Button onClick={handleScan} disabled={isScanDisabled} className="w-full flex-1 h-12 text-base bg-accent hover:bg-accent/90 text-accent-foreground font-semibold shadow-md hover:shadow-lg transition-all">
-                        Analyze Photo
-                    </Button>
                 </div>
               </div>
           </TabsContent>
@@ -519,58 +407,6 @@ export function ScanForm() {
                           )}
                       </div>
                   )}
-                  <div className="flex flex-col sm:flex-row gap-2">
-                      {mode === 'camera' && !preview && (
-                          <Button onClick={handleCapture} disabled={isLoading || !hasCameraPermission} className="w-full col-span-2 h-12 text-base bg-accent hover:bg-accent/90 text-accent-foreground font-semibold shadow-md hover:shadow-lg transition-all">
-                              <Camera className="mr-2 h-5 w-5" />
-                              Capture Photo
-                          </Button>
-                      )}
-                      {mode === 'camera' && preview && (
-                          <>
-                           <Button onClick={resetSelection} disabled={isLoading} className="w-full sm:w-auto" variant="secondary">
-                              <RefreshCcw className="mr-2 h-5 w-5" />
-                              Retake
-                           </Button>
-                            <Button onClick={handleScan} disabled={isScanDisabled} className="w-full flex-1 h-12 text-base bg-accent hover:bg-accent/90 text-accent-foreground font-semibold shadow-md hover:shadow-lg transition-all">
-                                Analyze Photo
-                            </Button>
-                          </>
-                      )}
-                  </div>
-              </div>
-          </TabsContent>
-           <TabsContent value="describe" className="mt-4">
-              <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                    Describe the fish you're looking for. You can use Hindi, English, or a mix. For example: "A small, bright red fish with a flowing tail" or "एक छोटा लाल मछली".
-                </p>
-                <div className="relative">
-                    <Textarea
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        placeholder={isListening ? "Listening..." : "Enter fish description..."}
-                        className="min-h-[120px] pr-12"
-                        disabled={isLoading || isListening}
-                    />
-                     {SpeechRecognition && (
-                        <Button 
-                            type="button" 
-                            variant={isListening ? 'destructive' : 'outline'} 
-                            size="icon" 
-                            onClick={toggleListen} 
-                            disabled={isLoading}
-                            className="absolute right-2 top-2"
-                        >
-                            {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                            <span className="sr-only">Toggle voice input</span>
-                        </Button>
-                    )}
-                </div>
-                <Button onClick={handleIdentifyByDescription} disabled={isScanDisabled} className="w-full h-12 text-base bg-accent hover:bg-accent/90 text-accent-foreground font-semibold shadow-md hover:shadow-lg transition-all">
-                    <Sparkles className="mr-2 h-5 w-5" />
-                    Identify by Description
-                </Button>
               </div>
           </TabsContent>
         </Tabs>
@@ -583,45 +419,27 @@ export function ScanForm() {
           </Alert>
         )}
 
-        {descriptionResults && (
-            <div className="space-y-4 pt-4 border-t">
-                 <h3 className="text-lg font-semibold">Matching Fish</h3>
-                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {descriptionResults.map((fish) => (
-                        <Card key={fish.commonName} className="overflow-hidden">
-                             <CardContent className="p-0">
-                                <Image 
-                                    src={fish.imageUrl} 
-                                    alt={fish.commonName} 
-                                    width={400} 
-                                    height={300} 
-                                    className="aspect-video object-cover w-full"
-                                    data-ai-hint="fish underwater" />
-                             </CardContent>
-                             <CardFooter className="p-3 flex-col items-start space-y-2">
-                                <div>
-                                    <p className="font-bold">{fish.commonName}</p>
-                                    <p className="text-sm text-muted-foreground italic">{fish.scientificName}</p>
-                                </div>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    className="w-full"
-                                    onClick={() => handleSelectDescribedFish(fish.imageUrl)}
-                                >
-                                    Select & Analyze
-                                </Button>
-                             </CardFooter>
-                        </Card>
-                    ))}
-                 </div>
-            </div>
-        )}
-        
+        <div className="flex flex-col sm:flex-row gap-2 mt-4">
+             {preview && (
+                 <Button onClick={resetSelection} disabled={isLoading} className="w-full sm:w-auto" variant="secondary">
+                     <XCircle className="mr-2 h-5 w-5" />
+                     {mode === 'camera' ? 'Retake' : 'Clear Image'}
+                 </Button>
+             )}
+             {mode === 'camera' && !preview && (
+                 <Button onClick={handleCapture} disabled={isLoading || !hasCameraPermission} className="w-full flex-1 h-12 text-base bg-accent hover:bg-accent/90 text-accent-foreground font-semibold shadow-md hover:shadow-lg transition-all">
+                     <Camera className="mr-2 h-5 w-5" />
+                     Capture Photo
+                 </Button>
+             )}
+             {(mode === 'upload' || (mode ==='camera' && preview)) && (
+                <Button onClick={handleScan} disabled={isScanDisabled} className="w-full flex-1 h-12 text-base bg-accent hover:bg-accent/90 text-accent-foreground font-semibold shadow-md hover:shadow-lg transition-all">
+                    Analyze Photo
+                </Button>
+             )}
+        </div>
       </>
     )}
     </div>
   );
 }
-
-    

@@ -12,10 +12,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X, Image as ImageIcon, Download } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
-import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile, performGenerateFishImage } from '@/app/scan/actions';
+import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile } from '@/app/scan/actions';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
@@ -74,7 +74,6 @@ export function ResultsDisplay() {
   const [editedCommonName, setEditedCommonName] = useState('');
   const [editedScientificName, setEditedScientificName] = useState('');
   const [isFetchingProfile, setIsFetchingProfile] = useState(false);
-  const [isGeneratingAvatar, setIsGeneratingAvatar] = useState(false);
   
   const [modalFishProfile, setModalFishProfile] = useState<FishProfile | null>(null);
   const [isModalProfileLoading, setIsModalProfileLoading] = useState(false);
@@ -420,45 +419,6 @@ export function ResultsDisplay() {
         }
         setIsModalProfileLoading(false);
     }
-    
-    const handleGenerateAvatar = async () => {
-        if (!result || !result.speciesGuesses[result.activeSpeciesIndex]) return;
-        setIsGeneratingAvatar(true);
-        const activeFish = result.speciesGuesses[result.activeSpeciesIndex];
-
-        const imageResult = await performGenerateFishImage({ speciesName: activeFish.commonName });
-
-        if (imageResult.success && imageResult.imageUrl) {
-            const updatedResult = { ...result, generatedAvatarUrl: imageResult.imageUrl };
-            setResult(updatedResult);
-            setLatestScan(updatedResult);
-            if (isSaved) {
-                saveScanToHistory(updatedResult);
-            }
-             toast({
-                title: "Avatar Generated!",
-                description: "Your unique fish avatar is ready.",
-            });
-        } else {
-            toast({
-                variant: 'destructive',
-                title: 'Avatar Generation Failed',
-                description: imageResult.error || 'Could not create the avatar. Please try again.',
-            });
-        }
-        setIsGeneratingAvatar(false);
-    };
-
-     const handleDownloadAvatar = () => {
-        if (result?.generatedAvatarUrl) {
-            const link = document.createElement('a');
-            link.href = result.generatedAvatarUrl;
-            link.download = `${result.speciesGuesses[result.activeSpeciesIndex].commonName}-avatar.png`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        }
-    };
 
   if (loading) {
     return (
@@ -543,34 +503,7 @@ export function ResultsDisplay() {
         <CardContent className="grid md:grid-cols-2 gap-6">
           <div className="md:col-span-1 space-y-4">
              <div className="aspect-video relative w-full rounded-lg overflow-hidden border">
-                {isGeneratingAvatar && (
-                    <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center z-10">
-                        <LoaderCircle className="h-10 w-10 text-white animate-spin" />
-                        <p className="text-white mt-2">Generating your avatar...</p>
-                    </div>
-                )}
-                {result.generatedAvatarUrl && !isGeneratingAvatar ? (
-                    <Image src={result.generatedAvatarUrl} alt={`AI generated avatar of ${activeFish.commonName}`} layout="fill" objectFit="cover" data-ai-hint="fish avatar" />
-                ) : (
-                    <Image src={result.photoDataUri} alt={`Scanned fish: ${activeFish.commonName}`} layout="fill" objectFit="cover" data-ai-hint="fish underwater" />
-                )}
-            </div>
-
-            <div className="flex gap-2">
-                <Button onClick={handleGenerateAvatar} disabled={isGeneratingAvatar} className="w-full">
-                    {isGeneratingAvatar ? (
-                        <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-                    ) : (
-                        <ImageIcon className="mr-2 h-4 w-4" />
-                    )}
-                    {result.generatedAvatarUrl ? 'Regenerate Avatar' : 'Generate Avatar'}
-                </Button>
-                {result.generatedAvatarUrl && (
-                    <Button onClick={handleDownloadAvatar} variant="outline">
-                        <Download className="mr-2 h-4 w-4" />
-                        Save
-                    </Button>
-                )}
+                 <Image src={result.photoDataUri} alt={`Scanned fish: ${activeFish.commonName}`} layout="fill" objectFit="cover" data-ai-hint="fish underwater" />
             </div>
 
             {result.speciesGuesses.length > 1 && (
