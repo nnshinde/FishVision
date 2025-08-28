@@ -10,9 +10,10 @@ import { Input } from '@/components/ui/input';
 import { getPrivacySettings, setLatestScan } from '@/lib/history';
 import { performSpeciesIdentification } from '@/app/scan/actions';
 import { useToast } from '@/hooks/use-toast';
-import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle, Fish, Info, Copy } from 'lucide-react';
+import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle, Fish, Info, Video } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Progress } from './ui/progress';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const MAX_IMAGE_DIMENSION = 1024; // Max width/height for the resized image
 
@@ -342,13 +343,25 @@ export function ScanForm() {
             resetSelection();
             setError(null);
         }} className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="upload" disabled={isLoading}>
                   <UploadCloud className="mr-2 h-4 w-4" /> Upload
               </TabsTrigger>
               <TabsTrigger value="camera" disabled={isLoading}>
                   <Camera className="mr-2 h-4 w-4" /> Camera
               </TabsTrigger>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <TabsTrigger value="video" disabled>
+                        <Video className="mr-2 h-4 w-4" /> Video
+                    </TabsTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Coming Soon!</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
           </TabsList>
           <TabsContent value="upload" className="mt-4">
               <div className="space-y-4">
