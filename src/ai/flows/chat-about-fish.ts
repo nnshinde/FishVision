@@ -53,7 +53,7 @@ Detected Disease: {{{diseaseDescription}}}
 This is the conversation history:
 {{#if history}}
 {{#each history}}
-{{#if (eq role 'user')}}
+{{#if (this.role == 'user')}}
 User: {{{content}}}
 {{else}}
 Assistant: {{{content}}}
