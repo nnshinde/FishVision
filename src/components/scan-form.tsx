@@ -7,7 +7,7 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
-import { getPrivacySettings, setLatestScan } from '@/lib/history';
+import { getAppSettings, setLatestScan } from '@/lib/history';
 import { performSpeciesIdentification } from '@/app/scan/actions';
 import { useToast } from '@/hooks/use-toast';
 import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle, Fish, Info, Video } from 'lucide-react';
@@ -141,7 +141,7 @@ export function ScanForm() {
     return () => {
         window.removeEventListener('paste', handlePaste);
     };
-  }, [toast]);
+  }, [toast, mode]);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -286,8 +286,8 @@ export function ScanForm() {
       return;
     }
 
-    const privacySettings = getPrivacySettings();
-    if (privacySettings.localOnly) {
+    const appSettings = getAppSettings();
+    if (appSettings.localOnly) {
       setError('Scanning is disabled in "Local-only" mode. Please disable it in Settings to proceed.');
       return;
     }
@@ -456,3 +456,5 @@ export function ScanForm() {
     </div>
   );
 }
+
+    
