@@ -15,7 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Edit, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
-import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile } from '@/app/scan/actions';
+import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile, performStandardizeFishName } from '@/app/scan/actions';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
@@ -72,7 +72,7 @@ export function ResultsDisplay() {
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
   const [isEditingSpecies, setIsEditingSpecies] = useState(false);
   const [editedCommonName, setEditedCommonName] = useState('');
-  const [editedScientificName, setEditedScientificName] = useState('');
+  const [isSavingSpecies, setIsSavingSpecies] = useState(false);
   const [isFetchingProfile, setIsFetchingProfile] = useState(false);
   
   const [modalFishProfile, setModalFishProfile] = useState<FishProfile | null>(null);
@@ -101,7 +101,6 @@ export function ResultsDisplay() {
       if (data.speciesGuesses && data.speciesGuesses.length > 0) {
         const activeFish = data.speciesGuesses[data.activeSpeciesIndex || 0];
         setEditedCommonName(activeFish?.commonName || '');
-        setEditedScientificName(activeFish?.scientificName || '');
       }
     }
     setLoading(false);
@@ -148,7 +147,6 @@ export function ResultsDisplay() {
       setLatestScan(updatedResult);
       const activeFish = updatedResult.speciesGuesses[index];
       setEditedCommonName(activeFish.commonName);
-      setEditedScientificName(activeFish.scientificName);
   }
 
   const handleSaveToHistory = () => {
@@ -344,35 +342,48 @@ export function ResultsDisplay() {
     }
   };
 
-  const handleSaveSpecies = () => {
-    if (!result) return;
+  const handleSaveSpecies = async () => {
+    if (!result || !editedCommonName.trim()) return;
+    setIsSavingSpecies(true);
 
-    const newSpeciesGuesses = [...result.speciesGuesses];
-    newSpeciesGuesses[result.activeSpeciesIndex] = {
-        ...newSpeciesGuesses[result.activeSpeciesIndex],
-        commonName: editedCommonName,
-        scientificName: editedScientificName,
-        confidenceLevel: 1.0, // User confirmed
-    };
+    const standardizationResult = await performStandardizeFishName({ userInput: editedCommonName });
 
-    const updatedResult: ScanResult = {
-        ...result,
-        speciesGuesses: newSpeciesGuesses,
-        // Reset health analysis as the species has changed
-        diseaseDetected: null, 
-        diseaseInfo: null,
-        fishProfile: null,
-    };
-    setResult(updatedResult);
-    setLatestScan(updatedResult);
-    if(isSaved) {
-        saveScanToHistory(updatedResult);
+    if (standardizationResult.success && standardizationResult.commonName && standardizationResult.scientificName) {
+        const newSpeciesGuesses = [...result.speciesGuesses];
+        newSpeciesGuesses[result.activeSpeciesIndex] = {
+            ...newSpeciesGuesses[result.activeSpeciesIndex],
+            commonName: standardizationResult.commonName,
+            scientificName: standardizationResult.scientificName,
+            confidenceLevel: 1.0, // User confirmed
+        };
+
+        const updatedResult: ScanResult = {
+            ...result,
+            speciesGuesses: newSpeciesGuesses,
+            // Reset health analysis as the species has changed
+            diseaseDetected: null, 
+            diseaseInfo: null,
+            fishProfile: null,
+        };
+        setResult(updatedResult);
+        setLatestScan(updatedResult);
+        if(isSaved) {
+            saveScanToHistory(updatedResult);
+        }
+        setIsEditingSpecies(false);
+        toast({
+            title: "Species Updated",
+            description: `Corrected species to ${standardizationResult.commonName}.`,
+        });
+    } else {
+        toast({
+            variant: "destructive",
+            title: "Could Not Standardize Name",
+            description: standardizationResult.error || "The AI could not recognize that fish name. Please try a different name."
+        });
     }
-    setIsEditingSpecies(false);
-    toast({
-        title: "Species Updated",
-        description: `Now analyzing based on ${editedCommonName}.`,
-    });
+
+    setIsSavingSpecies(false);
   };
 
     const handleGetProfile = async () => {
@@ -533,20 +544,11 @@ export function ResultsDisplay() {
                                         value={editedCommonName}
                                         onChange={(e) => setEditedCommonName(e.target.value)}
                                         className="text-2xl font-bold h-auto p-0 border-0 shadow-none focus-visible:ring-0"
-                                        placeholder="Common Name"
+                                        placeholder="Enter fish name"
                                     />
                                 )}
                                </div>
-                               {!isEditingSpecies || result.activeSpeciesIndex !== index ? (
-                                   <p className="text-muted-foreground italic">{guess.scientificName}</p>
-                               ) : (
-                                   <Input 
-                                       value={editedScientificName}
-                                       onChange={(e) => setEditedScientificName(e.target.value)}
-                                       className="text-sm h-auto p-0 border-0 shadow-none focus-visible:ring-0 italic"
-                                       placeholder="Scientific Name"
-                                   />
-                               )}
+                               <p className="text-muted-foreground italic">{guess.scientificName}</p>
                              </div>
                               <div>
                                 {!isEditingSpecies || result.activeSpeciesIndex !== index ? (
@@ -554,9 +556,13 @@ export function ResultsDisplay() {
                                         <Edit className="mr-2 h-4 w-4" /> Edit
                                     </Button>
                                 ) : (
-                                    <Button size="sm" onClick={handleSaveSpecies}>
-                                        <SaveIcon className="mr-2 h-4 w-4" /> Save
-                                    </Button>
+                                    <div className="flex gap-2">
+                                        <Button variant="ghost" size="sm" onClick={() => setIsEditingSpecies(false)}>Cancel</Button>
+                                        <Button size="sm" onClick={handleSaveSpecies} disabled={isSavingSpecies}>
+                                            {isSavingSpecies ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <SaveIcon className="mr-2 h-4 w-4" />}
+                                            Save
+                                        </Button>
+                                    </div>
                                 )}
                               </div>
                            </div>
