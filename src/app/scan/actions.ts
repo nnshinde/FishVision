@@ -6,13 +6,11 @@ import { detectFishDiseases } from '@/ai/flows/detect-fish-diseases';
 import { chatAboutFish } from '@/ai/flows/chat-about-fish';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { getFishProfile } from '@/ai/flows/get-fish-profile';
-import { standardizeFishName } from '@/ai/flows/standardize-fish-name';
 import type { ScanResult, DiseaseInfo, FishProfile } from '@/lib/types';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
 import type { DetectFishDiseasesInput } from '@/ai/flows/detect-fish-diseases';
 import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
 import type { GetFishProfileInput } from '@/ai/flows/get-fish-profile';
-import type { StandardizeFishNameInput } from '@/ai/flows/standardize-fish-name';
 
 
 export async function performSpeciesIdentification(
@@ -116,21 +114,6 @@ export async function performGetFishProfile(
     console.error('Get Fish Profile Error:', e);
     const errorMessage =
       e instanceof Error ? e.message : 'An unknown error occurred while fetching the profile.';
-    return { success: false, error: errorMessage };
-  }
-}
-
-
-export async function performStandardizeFishName(
-  input: StandardizeFishNameInput
-): Promise<{ success: boolean; commonName?: string; scientificName?: string; error?: string }> {
-  try {
-    const result = await standardizeFishName(input);
-    return { success: true, commonName: result.commonName, scientificName: result.scientificName };
-  } catch (e) {
-    console.error('Standardize Fish Name Error:', e);
-    const errorMessage =
-      e instanceof Error ? e.message : 'An unknown error occurred while standardizing the name.';
     return { success: false, error: errorMessage };
   }
 }
