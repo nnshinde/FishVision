@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { CheckCircle, Fish, MessageSquare } from "lucide-react";
+import { CheckCircle, Fish } from "lucide-react";
 import Link from "next/link";
-import { FishkeepersClubLogo } from "@/components/logo";
 import { FishSilhouette } from "@/components/fish-silhouette";
 
 export default function Home() {
@@ -28,7 +27,7 @@ export default function Home() {
         <div className="max-w-3xl mx-auto text-center">
 
           <header className="flex flex-col items-center justify-center gap-4 mb-8">
-            <FishkeepersClubLogo className="h-8 text-white" />
+            <span className="text-2xl font-bold">glass</span>
           </header>
 
           <main className="flex flex-col items-center gap-8">
