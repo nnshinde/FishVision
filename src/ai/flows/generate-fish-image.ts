@@ -36,7 +36,7 @@ const generateFishImageFlow = ai.defineFlow(
     const prompt = `A high-quality, photorealistic image of a single ${speciesName} fish. The fish should be the main focus, side-on, and clearly visible. The background should be a beautiful, well-lit, natural freshwater aquarium environment with plants and rocks. No other fish in the image.`;
 
     const { media } = await ai.generate({
-      model: 'googleai/gemini-2.5-flash',
+      model: 'googleai/imagen-2',
       prompt,
     });
     

@@ -41,6 +41,7 @@ export async function performSpeciesIdentification(
       chatHistory: [],
       activeSpeciesIndex: 0,
       fishProfile: null,
+      generatedAvatarUrl: null,
     };
 
     return { success: true, data: result };
