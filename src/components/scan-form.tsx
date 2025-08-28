@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { getPrivacySettings, setLatestScan } from '@/lib/history';
 import { performSpeciesIdentification, performIdentifyByDescription } from '@/app/scan/actions';
 import { useToast } from '@/hooks/use-toast';
-import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle, Fish, Info, Copy, FileText, Sparkles } from 'lucide-react';
+import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle, Fish, Info, Copy, FileText, Sparkles, Mic, MicOff } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Progress } from './ui/progress';
 import { Textarea } from './ui/textarea';
@@ -18,6 +18,9 @@ import type { IdentifiedByDescription } from '@/lib/types';
 import { Card, CardContent, CardFooter } from './ui/card';
 
 const MAX_IMAGE_DIMENSION = 1024; // Max width/height for the resized image
+
+const SpeechRecognition =
+  (typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)) || null;
 
 const funFacts = [
   "A group of fish is called a school or a shoal.",
@@ -43,12 +46,14 @@ export function ScanForm() {
   const [progress, setProgress] = useState(0);
   const [description, setDescription] = useState('');
   const [descriptionResults, setDescriptionResults] = useState<IdentifiedByDescription[] | null>(null);
+  const [isListening, setIsListening] = useState(false);
   
   const router = useRouter();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const recognitionRef = useRef<any>(null);
 
 
   useEffect(() => {
@@ -143,10 +148,61 @@ export function ScanForm() {
   useEffect(() => {
     window.addEventListener('paste', handlePaste);
 
+    if (SpeechRecognition) {
+      recognitionRef.current = new SpeechRecognition();
+      recognitionRef.current.continuous = false;
+      recognitionRef.current.interimResults = false;
+      recognitionRef.current.lang = 'en-IN'; // Can be adjusted for other languages
+
+      recognitionRef.current.onresult = (event: any) => {
+        const transcript = event.results[event.results.length - 1][0].transcript.trim();
+        setDescription(transcript);
+        stopListening();
+      };
+      recognitionRef.current.onerror = (event: any) => {
+        console.error('Speech recognition error:', event.error);
+        if (event.error !== 'no-speech') {
+            toast({ variant: 'destructive', title: 'Voice Error', description: `Could not recognize speech: ${event.error}` });
+        }
+        stopListening();
+      };
+      recognitionRef.current.onend = () => {
+        setIsListening(false);
+      };
+    }
+
     return () => {
         window.removeEventListener('paste', handlePaste);
     };
-  }, [mode]);
+  }, [toast]);
+
+  const startListening = () => {
+    if (recognitionRef.current && !isListening) {
+      try {
+        recognitionRef.current.start();
+        setIsListening(true);
+      } catch(e) {
+        console.error("Could not start recognition:", e);
+        toast({ variant: 'destructive', title: 'Voice Error', description: 'Could not start voice recognition.' });
+        setIsListening(false);
+      }
+    }
+  };
+
+  const stopListening = () => {
+    if (recognitionRef.current && isListening) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+    }
+  };
+
+  const toggleListen = () => {
+    if (isListening) {
+      stopListening();
+    } else {
+      startListening();
+    }
+  }
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -489,13 +545,28 @@ export function ScanForm() {
                 <p className="text-sm text-muted-foreground">
                     Describe the fish you're looking for. You can use Hindi, English, or a mix. For example: "A small, bright red fish with a flowing tail" or "एक छोटा लाल मछली".
                 </p>
-                <Textarea
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Enter fish description..."
-                    className="min-h-[120px]"
-                    disabled={isLoading}
-                />
+                <div className="relative">
+                    <Textarea
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        placeholder={isListening ? "Listening..." : "Enter fish description..."}
+                        className="min-h-[120px] pr-12"
+                        disabled={isLoading || isListening}
+                    />
+                     {SpeechRecognition && (
+                        <Button 
+                            type="button" 
+                            variant={isListening ? 'destructive' : 'outline'} 
+                            size="icon" 
+                            onClick={toggleListen} 
+                            disabled={isLoading}
+                            className="absolute right-2 top-2"
+                        >
+                            {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                            <span className="sr-only">Toggle voice input</span>
+                        </Button>
+                    )}
+                </div>
                 <Button onClick={handleIdentifyByDescription} disabled={isScanDisabled} className="w-full h-12 text-base bg-accent hover:bg-accent/90 text-accent-foreground font-semibold shadow-md hover:shadow-lg transition-all">
                     <Sparkles className="mr-2 h-5 w-5" />
                     Identify by Description
@@ -552,3 +623,5 @@ export function ScanForm() {
     </div>
   );
 }
+
+    
