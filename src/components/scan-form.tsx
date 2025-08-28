@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { getPrivacySettings, setLatestScan } from '@/lib/history';
 import { performSpeciesIdentification } from '@/app/scan/actions';
 import { useToast } from '@/hooks/use-toast';
-import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle, Fish, Info } from 'lucide-react';
+import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle, Fish, Info, Copy } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Progress } from './ui/progress';
 
@@ -111,6 +111,35 @@ export function ScanForm() {
         clearInterval(progressInterval);
     }
   }, [isLoading]);
+
+    const handlePaste = (event: ClipboardEvent) => {
+        const items = event.clipboardData?.items;
+        if (!items) return;
+
+        for (let i = 0; i < items.length; i++) {
+            if (items[i].type.indexOf('image') !== -1) {
+                const blob = items[i].getAsFile();
+                if (blob) {
+                    // To use the file input, we need a File object
+                    const imageFile = new File([blob], "pasted-image.png", { type: blob.type });
+                    setFile(imageFile);
+                    setPreview(URL.createObjectURL(imageFile));
+                    setError(null);
+                    setMode('upload'); // Switch to upload tab to show the preview
+                    toast({ title: "Image Pasted", description: "Image from clipboard is ready to be analyzed."});
+                }
+                break; 
+            }
+        }
+    };
+
+  useEffect(() => {
+    window.addEventListener('paste', handlePaste);
+
+    return () => {
+        window.removeEventListener('paste', handlePaste);
+    };
+  }, []);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -230,11 +259,15 @@ export function ScanForm() {
     let imageDataSource: File | Blob | null = null;
 
     if (mode === 'upload') {
-      if (!file) {
+      if (!file && !preview) {
         setError('Please select an image first.');
         return;
       }
       imageDataSource = file;
+       if (!imageDataSource && preview) {
+        imageDataSource = dataURLtoBlob(preview);
+      }
+
     } else { // camera mode
       if (!preview) {
         setError('Please capture a photo first.');
@@ -245,6 +278,10 @@ export function ScanForm() {
           setError('Could not process captured image.');
           return;
       }
+    }
+     if (!imageDataSource) {
+      setError('Please select or capture an image first.');
+      return;
     }
 
     const privacySettings = getPrivacySettings();
@@ -334,9 +371,10 @@ export function ScanForm() {
                     <Image src={preview} alt="Fish preview" layout="fill" objectFit="contain" className="rounded-lg p-2" />
                     ) : (
                     <div className="text-center text-muted-foreground p-4">
-                        <UploadCloud className="mx-auto h-12 w-12" />
-                        <p className="mt-2 font-semibold">Click to upload or drag and drop</p>
-                        <p className="text-xs">PNG, JPG, or WEBP</p>
+                        <UploadCloud className="mx-auto h-12 w-12 mb-2" />
+                        <p className="font-semibold">Click to upload or drag & drop</p>
+                        <p className="text-sm mt-1">Or press <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">Ctrl</kbd> + <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">V</kbd> to paste</p>
+                        <p className="text-xs mt-2">PNG, JPG, or WEBP</p>
                     </div>
                     )}
                 </div>
@@ -420,3 +458,5 @@ export function ScanForm() {
     </div>
   );
 }
+
+    
