@@ -5,7 +5,7 @@ import * as React from 'react';
 import { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { getLatestScan, saveScanToHistory, getHistory, setLatestScan } from '@/lib/history';
+import { getLatestScan, saveScanToHistory, getHistory, setLatestScan, getAppSettings } from '@/lib/history';
 import type { ScanResult, ChatMessage, SpeciesGuess, FishProfile } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -75,6 +75,7 @@ export function ResultsDisplay() {
   const [modalFishProfile, setModalFishProfile] = useState<FishProfile | null>(null);
   const [isModalProfileLoading, setIsModalProfileLoading] = useState(false);
   const [selectedTankMate, setSelectedTankMate] = useState<string | null>(null);
+  const [fontClass, setFontClass] = useState('font-body');
 
 
   const [carouselApi, setCarouselApi] = React.useState<CarouselApi>()
@@ -88,7 +89,11 @@ export function ResultsDisplay() {
   useEffect(() => {
     const data = getLatestScan();
     const historyData = getHistory();
+    const settings = getAppSettings();
+    
+    setFontClass(settings.font === 'devanagari' ? 'font-hindi' : 'font-body');
     setHistory(historyData);
+
     if (data) {
       setResult(data);
       setCurrentSlide(data.activeSpeciesIndex || 0);
@@ -663,7 +668,7 @@ export function ResultsDisplay() {
               </AccordionItem>
             </Accordion>
 
-            <div className="space-y-2 h-64 overflow-y-auto p-4 border rounded-md bg-muted/20">
+            <div className={cn("space-y-2 h-64 overflow-y-auto p-4 border rounded-md bg-muted/20", fontClass)}>
               {(result.chatHistory || []).length > 0 ? (
                 result.chatHistory?.map((msg, index) => {
                   const messageId = `${result.id}-chat-${index}`;
