@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { CheckCircle, Fish } from "lucide-react";
 import Link from "next/link";
 import { FishSilhouette } from "@/components/fish-silhouette";
+import { FishkeepersClubLogo } from "@/components/logo";
 
 export default function Home() {
   const features = [
@@ -27,7 +28,7 @@ export default function Home() {
         <div className="max-w-3xl mx-auto text-center">
 
           <header className="flex flex-col items-center justify-center gap-4 mb-8">
-            <span className="text-2xl font-bold">glass</span>
+            <FishkeepersClubLogo className="h-8 text-white" />
           </header>
 
           <main className="flex flex-col items-center gap-8">
