@@ -7,12 +7,14 @@ import { chatAboutFish } from '@/ai/flows/chat-about-fish';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { getFishProfile } from '@/ai/flows/get-fish-profile';
 import { generateFishImage } from '@/ai/flows/generate-fish-image';
-import type { ScanResult, DiseaseInfo, FishProfile } from '@/lib/types';
+import { identifyByDescription } from '@/ai/flows/identify-by-description';
+import type { ScanResult, DiseaseInfo, FishProfile, IdentifiedByDescription } from '@/lib/types';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
 import type { DetectFishDiseasesInput } from '@/ai/flows/detect-fish-diseases';
 import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
 import type { GetFishProfileInput } from '@/ai/flows/get-fish-profile';
 import type { GenerateFishImageInput } from '@/ai/flows/generate-fish-image';
+import type { IdentifyByDescriptionInput } from '@/ai/flows/identify-by-description';
 
 
 export async function performSpeciesIdentification(
@@ -131,6 +133,20 @@ export async function performGenerateFishImage(
         console.error('Generate Fish Image Error:', e);
         const errorMessage =
             e instanceof Error ? e.message : 'An unknown error occurred while generating the image.';
+        return { success: false, error: errorMessage };
+    }
+}
+
+export async function performIdentifyByDescription(
+  input: IdentifyByDescriptionInput
+): Promise<{ success: boolean; data?: IdentifiedByDescription[]; error?: string }> {
+    try {
+        const result = await identifyByDescription(input);
+        return { success: true, data: result.matches };
+    } catch (e) {
+        console.error('Identify By Description Error:', e);
+        const errorMessage =
+            e instanceof Error ? e.message : 'An unknown error occurred during identification.';
         return { success: false, error: errorMessage };
     }
 }

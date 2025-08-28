@@ -43,3 +43,9 @@ export interface ScanResult {
   fishProfile: FishProfile | null;
   generatedAvatarUrl: string | null;
 }
+
+export interface IdentifiedByDescription {
+    commonName: string;
+    scientificName: string;
+    imageUrl: string;
+}
