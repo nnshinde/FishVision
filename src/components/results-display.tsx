@@ -226,6 +226,7 @@ export function ResultsDisplay() {
       speciesName: activeFish.commonName,
       diseaseDescription: result.diseaseInfo?.name || '',
       question: question,
+      history: result.chatHistory || [],
     };
   
     const res = await performChat(chatRequest);

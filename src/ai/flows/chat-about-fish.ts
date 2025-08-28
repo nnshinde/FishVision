@@ -12,15 +12,21 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
+const ChatMessageSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z.string(),
+});
+
 const ChatAboutFishInputSchema = z.object({
   speciesName: z.string().describe('The common name of the fish.'),
   diseaseDescription: z.string().describe('The description of any detected disease.'),
-  question: z.string().describe('The user\'s question about the fish.'),
+  question: z.string().describe("The user's current question about the fish."),
+  history: z.array(ChatMessageSchema).optional().describe('The previous chat history.'),
 });
 export type ChatAboutFishInput = z.infer<typeof ChatAboutFishInputSchema>;
 
 const ChatAboutFishOutputSchema = z.object({
-  answer: z.string().describe('The answer to the user\'s question.'),
+  answer: z.string().describe("The answer to the user's question."),
 });
 export type ChatAboutFishOutput = z.infer<typeof ChatAboutFishOutputSchema>;
 
@@ -38,14 +44,27 @@ The user has identified a fish and its potential disease. Analyze their question
 - If the question is in Hinglish (Hindi written with English letters), respond in **Hindi using the Devanagari script**.
 - If the question is in Hindi (Devanagari script), respond in Hindi (Devanagari script).
 
+This is the context of the fish:
 Fish Species: {{{speciesName}}}
 {{#if diseaseDescription}}
 Detected Disease: {{{diseaseDescription}}}
 {{/if}}
 
+This is the conversation history:
+{{#if history}}
+{{#each history}}
+{{#if (eq role 'user')}}
+User: {{{content}}}
+{{else}}
+Assistant: {{{content}}}
+{{/if}}
+{{/each}}
+{{/if}}
+
+This is the user's latest question:
 Question: {{{question}}}
 
-Provide a concise and helpful answer to the question. If asked about treatment, always remind them to consult an expert.
+Provide a concise and helpful answer to the question based on the context and history. If asked about treatment, always remind them to consult an expert.
 `,
 });
 
