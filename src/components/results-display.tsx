@@ -573,6 +573,7 @@ export function ResultsDisplay() {
         </CardFooter>
       </Card>
       
+        {/*
         <Card className="w-full shadow-lg animate-in fade-in-50 delay-100 backdrop-blur-lg">
             <CardHeader>
                 <CardTitle className="flex items-center gap-2"><Images /> Is this your fish?</CardTitle>
@@ -601,6 +602,7 @@ export function ResultsDisplay() {
                 )}
             </CardContent>
         </Card>
+        */}
 
       <Card className="w-full shadow-lg animate-in fade-in-50 delay-200 backdrop-blur-lg">
         <CardHeader>
@@ -732,5 +734,7 @@ export function ResultsDisplay() {
     </div>
   );
 }
+
+    
 
     
