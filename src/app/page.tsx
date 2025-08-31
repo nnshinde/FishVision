@@ -64,7 +64,7 @@ export default function Home() {
                   {/* Fish Image */}
                   <div className="relative aspect-video rounded-lg overflow-hidden">
                     <Image 
-                      src="https://storage.googleapis.com/stately-temp-images/2024-08-01/Xnip2024-08-01_13-05-32.jpg" 
+                      src="https://storage.googleapis.com/stately-temp-images/2024-08-01/betta_fish.jpg" 
                       layout="fill"
                       objectFit="cover"
                       alt="A colorful betta fish"
