@@ -1,15 +1,12 @@
+
 import { Button } from "@/components/ui/button";
-import { CheckCircle, Fish } from "lucide-react";
+import { CheckCircle, Fish, Sparkles, Stethoscope, User } from "lucide-react";
 import Link from "next/link";
 import { FishkeepersClubLogo } from "@/components/logo";
 import Image from "next/image";
+import { Badge } from "@/components/ui/badge";
 
 export default function Home() {
-  const features = [
-    "Identify your fish species instantly",
-    "Detect 20+ common diseases",
-    "Get expert advice in Hinglish or English",
-  ];
 
   return (
     <div className="flex flex-1 items-center justify-center aquatic-gradient text-white relative overflow-hidden">
@@ -54,15 +51,73 @@ export default function Home() {
           </div>
 
           <div className="relative flex items-center justify-center p-8">
-            <div className="relative w-full max-w-sm h-auto">
-                <Image 
-                    src="https://picsum.photos/350/700"
-                    width={350}
-                    height={700}
-                    alt="Phone mockup showing the FishkeepersClub AI app results screen"
-                    className="rounded-3xl border-4 border-gray-800 shadow-2xl"
-                    data-ai-hint="app screenshot phone"
-                />
+            <div className="relative w-[350px] h-[700px] bg-slate-900 rounded-3xl border-4 border-gray-800 shadow-2xl overflow-hidden">
+              {/* This is the recreated app screen */}
+              <div className="absolute inset-0 bg-slate-800 text-white flex flex-col">
+                {/* App Header */}
+                <div className="bg-slate-700/50 p-3">
+                  <h3 className="text-lg font-bold text-center text-teal-200">Analysis Results</h3>
+                </div>
+
+                {/* App Content */}
+                <div className="flex-grow p-3 space-y-3 overflow-y-auto">
+                  {/* Fish Image */}
+                  <div className="relative aspect-video rounded-lg overflow-hidden">
+                    <Image 
+                      src="https://picsum.photos/400/225" 
+                      layout="fill"
+                      objectFit="cover"
+                      alt="A colorful betta fish"
+                      data-ai-hint="betta fish"
+                    />
+                  </div>
+
+                  {/* Fish Info */}
+                  <div className="p-3 bg-slate-700/50 rounded-lg space-y-2">
+                    <div className="flex justify-between items-center">
+                      <h4 className="text-xl font-bold">Betta Fish</h4>
+                      <Badge className="bg-teal-500/30 text-teal-100 border-teal-500">Confidence: 98%</Badge>
+                    </div>
+                    <p className="text-sm text-slate-300 italic">Betta splendens</p>
+                  </div>
+                  
+                  {/* Health Status */}
+                  <div className="p-3 bg-slate-700/50 rounded-lg space-y-2">
+                    <h5 className="font-semibold flex items-center gap-2"><Stethoscope className="h-5 w-5 text-teal-400" /> Health Status</h5>
+                    <div className="flex items-center gap-2 text-green-400 font-medium">
+                      <CheckCircle className="h-5 w-5"/>
+                      <p>No visible diseases detected.</p>
+                    </div>
+                  </div>
+
+                  {/* Chat Section */}
+                  <div className="space-y-3">
+                    <h5 className="font-semibold flex items-center gap-2"><Sparkles className="h-5 w-5 text-teal-400" /> Ask More Questions</h5>
+                    
+                    {/* User message */}
+                    <div className="flex justify-end">
+                      <div className="bg-accent text-accent-foreground p-2 rounded-lg max-w-[80%]">
+                        <p className="text-sm">What are some good tank mates?</p>
+                      </div>
+                    </div>
+
+                    {/* AI message */}
+                    <div className="flex justify-start">
+                       <div className="bg-slate-600 p-2 rounded-lg max-w-[80%]">
+                        <p className="text-sm">Bettas are best kept with peaceful, non-fin-nipping fish like Corydoras Catfish, Neon Tetras, or Harlequin Rasboras.</p>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+                 {/* Bottom bar */}
+                 <div className="p-2 bg-slate-900 border-t border-slate-700">
+                    <div className="flex justify-around items-center">
+                        <Button variant="ghost" size="sm" className="text-slate-300"><Fish className="h-5 w-5"/></Button>
+                        <Button variant="ghost" size="sm" className="text-slate-300"><User className="h-5 w-5"/></Button>
+                    </div>
+                </div>
+              </div>
             </div>
           </div>
           
