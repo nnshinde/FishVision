@@ -367,6 +367,7 @@ export function ResultsDisplay() {
     `Diet for ${activeFish.commonName}?`,
     `Tank size?`,
     `Habitat requirements?`,
+    `Tankmates?`,
   ];
   
   if (result.diseaseDetected && result.diseaseInfo) {
