@@ -6,11 +6,13 @@ import { detectFishDiseases } from '@/ai/flows/detect-fish-diseases';
 import { chatAboutFish } from '@/ai/flows/chat-about-fish';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { getFishProfile } from '@/ai/flows/get-fish-profile';
+import { getExampleFishImages } from '@/ai/flows/get-example-fish-images';
 import type { ScanResult, DiseaseInfo, FishProfile } from '@/lib/types';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
 import type { DetectFishDiseasesInput } from '@/ai/flows/detect-fish-diseases';
 import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
 import type { GetFishProfileInput } from '@/ai/flows/get-fish-profile';
+import type { GetExampleFishImagesInput } from '@/ai/flows/get-example-fish-images';
 
 
 export async function performSpeciesIdentification(
@@ -39,6 +41,7 @@ export async function performSpeciesIdentification(
       chatHistory: [],
       activeSpeciesIndex: 0,
       fishProfile: null,
+      exampleImages: null,
     };
 
     return { success: true, data: result };
@@ -108,7 +111,7 @@ export async function performGetFishProfile(
   input: GetFishProfileInput
 ): Promise<{ success: boolean; profile?: FishProfile; error?: string }> {
   try {
-    const result = await getFishProfile(input);
+    const result = await getProfile(input);
     return { success: true, profile: result };
   } catch (e) {
     console.error('Get Fish Profile Error:', e);
@@ -116,4 +119,22 @@ export async function performGetFishProfile(
       e instanceof Error ? e.message : 'An unknown error occurred while fetching the profile.';
     return { success: false, error: errorMessage };
   }
+}
+
+export async function performGetExampleImages(
+  input: GetExampleFishImagesInput
+): Promise<{ success: boolean; imageUrls?: string[]; error?: string }> {
+    if (!input.speciesName) {
+        return { success: false, error: 'Missing species name for image generation.' };
+    }
+
+    try {
+        const { imageUrls } = await getExampleFishImages(input);
+        return { success: true, imageUrls };
+    } catch (e) {
+        console.error('Get Example Images Error:', e);
+        const errorMessage =
+            e instanceof Error ? e.message : 'An unknown error occurred during image generation.';
+        return { success: false, error: errorMessage };
+    }
 }

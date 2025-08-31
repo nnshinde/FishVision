@@ -12,10 +12,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X, Images } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
-import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile } from '@/app/scan/actions';
+import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile, performGetExampleImages } from '@/app/scan/actions';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
@@ -37,6 +37,7 @@ export function ResultsDisplay() {
   const [audioCache, setAudioCache] = useState<Record<string, string>>({});
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
   const [isFetchingProfile, setIsFetchingProfile] = useState(false);
+  const [isFetchingExamples, setIsFetchingExamples] = useState(false);
   
 
   const [carouselApi, setCarouselApi] = React.useState<CarouselApi>()
@@ -98,7 +99,7 @@ export function ResultsDisplay() {
 
   const handleFishChange = (index: number) => {
       if (!result) return;
-      const updatedResult = { ...result, activeSpeciesIndex: index };
+      const updatedResult = { ...result, activeSpeciesIndex: index, exampleImages: null }; // Reset examples on fish change
       setResult(updatedResult);
       setLatestScan(updatedResult);
   }
@@ -321,6 +322,30 @@ export function ResultsDisplay() {
 
         setIsFetchingProfile(false);
     };
+
+    const handleGetExampleImages = async () => {
+        if (!result || !result.speciesGuesses || isFetchingExamples) return;
+        setIsFetchingExamples(true);
+        const activeFish = result.speciesGuesses[result.activeSpeciesIndex];
+
+        const examplesResult = await performGetExampleImages({ speciesName: activeFish.commonName });
+
+        if (examplesResult.success && examplesResult.imageUrls) {
+            const updatedResult = { ...result, exampleImages: examplesResult.imageUrls };
+            setResult(updatedResult);
+            setLatestScan(updatedResult);
+            if (isSaved) {
+                saveScanToHistory(updatedResult);
+            }
+        } else {
+            toast({
+                variant: 'destructive',
+                title: 'Failed to get examples',
+                description: examplesResult.error || 'Could not fetch example images.',
+            });
+        }
+        setIsFetchingExamples(false);
+    }
 
   if (loading) {
     return (
@@ -548,6 +573,35 @@ export function ResultsDisplay() {
         </CardFooter>
       </Card>
       
+        <Card className="w-full shadow-lg animate-in fade-in-50 delay-100 backdrop-blur-lg">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Images /> Is this your fish?</CardTitle>
+                <CardDescription>Confirm the species by comparing it with these AI-generated examples.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                {isFetchingExamples ? (
+                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <Skeleton className="w-full h-40 rounded-lg" />
+                        <Skeleton className="w-full h-40 rounded-lg" />
+                        <Skeleton className="w-full h-40 rounded-lg" />
+                    </div>
+                ) : result.exampleImages && result.exampleImages.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        {result.exampleImages.map((imgSrc, i) => (
+                            <div key={i} className="relative aspect-video rounded-lg overflow-hidden border">
+                                <Image src={imgSrc} alt={`Example of ${activeFish.commonName} ${i + 1}`} layout="fill" objectFit="cover" data-ai-hint="fish underwater" />
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <Button onClick={handleGetExampleImages} disabled={isFetchingExamples} variant="outline" className="w-full">
+                        <Images className="mr-2 h-4 w-4" />
+                        Confirm Species with More Examples
+                    </Button>
+                )}
+            </CardContent>
+        </Card>
+
       <Card className="w-full shadow-lg animate-in fade-in-50 delay-200 backdrop-blur-lg">
         <CardHeader>
             <div>
