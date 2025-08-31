@@ -64,21 +64,21 @@ export default function Home() {
                   {/* Fish Image */}
                   <div className="relative aspect-video rounded-lg overflow-hidden">
                     <Image 
-                      src="https://storage.googleapis.com/stately-temp-images/2024-08-01/betta_fish.jpg" 
+                      src="https://storage.googleapis.com/stately-temp-images/2024-08-01/neon-tetra.jpg" 
                       layout="fill"
                       objectFit="cover"
-                      alt="A colorful betta fish"
-                      data-ai-hint="betta fish"
+                      alt="A colorful neon tetra fish"
+                      data-ai-hint="neon tetra"
                     />
                   </div>
 
                   {/* Fish Info */}
                   <div className="p-3 bg-slate-700/50 rounded-lg space-y-2">
                     <div className="flex justify-between items-center">
-                      <h4 className="text-xl font-bold">Betta Fish</h4>
+                      <h4 className="text-xl font-bold">Neon Tetra</h4>
                       <Badge className="bg-teal-500/30 text-teal-100 border-teal-500">Confidence: 98%</Badge>
                     </div>
-                    <p className="text-sm text-slate-300 italic">Betta splendens</p>
+                    <p className="text-sm text-slate-300 italic">Paracheirodon innesi</p>
                   </div>
                   
                   {/* Health Status */}
