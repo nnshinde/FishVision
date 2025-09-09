@@ -148,8 +148,6 @@ export async function searchFishByName(
   }
 
   try {
-    // This function no longer calls AI. It just prepares a result object
-    // for the frontend to handle as a search result.
     const speciesGuess: SpeciesGuess = {
         commonName: speciesName,
         scientificName: 'Searched by name', 
@@ -160,8 +158,8 @@ export async function searchFishByName(
 
     const result: ScanResult = {
       id: new Date().getTime().toString(),
-      // Use a generic placeholder image for searched fish
-      photoDataUri: `https://picsum.photos/600/400`,
+      // Use a transparent placeholder so no image box is rendered
+      photoDataUri: "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=",
       speciesGuesses: [speciesGuess],
       healthCheckRecommended: false,
       diseaseDetected: null,
