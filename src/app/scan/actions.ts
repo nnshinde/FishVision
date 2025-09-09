@@ -7,7 +7,7 @@ import { chatAboutFish } from '@/ai/flows/chat-about-fish';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { getFishProfile } from '@/ai/flows/get-fish-profile';
 import { getExampleFishImages } from '@/ai/flows/get-example-fish-images';
-import type { ScanResult, DiseaseInfo, FishProfile } from '@/lib/types';
+import type { ScanResult, DiseaseInfo, FishProfile, SpeciesGuess } from '@/lib/types';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
 import type { DetectFishDiseasesInput } from '@/ai/flows/detect-fish-diseases';
 import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
@@ -111,7 +111,7 @@ export async function performGetFishProfile(
   input: GetFishProfileInput
 ): Promise<{ success: boolean; profile?: FishProfile; error?: string }> {
   try {
-    const result = await getProfile(input);
+    const result = await getFishProfile(input);
     return { success: true, profile: result };
   } catch (e) {
     console.error('Get Fish Profile Error:', e);
@@ -137,4 +137,62 @@ export async function performGetExampleImages(
             e instanceof Error ? e.message : 'An unknown error occurred during image generation.';
         return { success: false, error: errorMessage };
     }
+}
+
+
+export async function searchFishByName(
+  speciesName: string
+): Promise<{ success: boolean; data?: ScanResult; error?: string }> {
+  if (!speciesName) {
+    return { success: false, error: 'Species name is missing.' };
+  }
+
+  try {
+    // Fetch profile and images in parallel
+    const [profileResult, imagesResult] = await Promise.all([
+      getFishProfile({ speciesName }),
+      getExampleFishImages({ speciesName }),
+    ]);
+
+    if (!profileResult) {
+        return { success: false, error: 'Could not find a profile for this fish.' };
+    }
+
+    // We need at least one image to show.
+    if (!imagesResult.imageUrls || imagesResult.imageUrls.length === 0) {
+        return { success: false, error: 'Could not find images for this fish.'}
+    }
+
+    const speciesGuess: SpeciesGuess = {
+        commonName: speciesName,
+        // We don't have this from the profile, so we can leave it blank or make it clear it's a search result
+        scientificName: 'Looked up by name', 
+        alternativeNames: [], // Not available from this flow
+        confidenceLevel: 1, // 100% because user provided the name
+        interestingFacts: [profileResult.summary], // Use the summary as an interesting fact
+    };
+
+    const result: ScanResult = {
+      id: new Date().getTime().toString(),
+      // Use the first generated image as the "scanned" photo
+      photoDataUri: imagesResult.imageUrls[0], 
+      speciesGuesses: [speciesGuess],
+      healthCheckRecommended: false, // Not applicable for search
+      diseaseDetected: null,
+      diseaseInfo: null,
+      timestamp: new Date().toISOString(),
+      chatHistory: [],
+      activeSpeciesIndex: 0,
+      fishProfile: profileResult,
+      // Store the other images as examples
+      exampleImages: imagesResult.imageUrls,
+    };
+
+    return { success: true, data: result };
+  } catch (e) {
+    console.error('Search Fish By Name Error:', e);
+    const errorMessage =
+      e instanceof Error ? e.message : 'An unknown error occurred during search.';
+    return { success: false, error: errorMessage };
+  }
 }
