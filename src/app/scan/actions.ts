@@ -148,44 +148,30 @@ export async function searchFishByName(
   }
 
   try {
-    // Fetch profile and images in parallel
-    const [profileResult, imagesResult] = await Promise.all([
-      getFishProfile({ speciesName }),
-      getExampleFishImages({ speciesName }),
-    ]);
-
-    if (!profileResult) {
-        return { success: false, error: 'Could not find a profile for this fish.' };
-    }
-
-    // We need at least one image to show.
-    if (!imagesResult.imageUrls || imagesResult.imageUrls.length === 0) {
-        return { success: false, error: 'Could not find images for this fish.'}
-    }
-
+    // This function no longer calls AI. It just prepares a result object
+    // for the frontend to handle as a search result.
     const speciesGuess: SpeciesGuess = {
         commonName: speciesName,
-        // We don't have this from the profile, so we can leave it blank or make it clear it's a search result
-        scientificName: 'Looked up by name', 
-        alternativeNames: [], // Not available from this flow
-        confidenceLevel: 1, // 100% because user provided the name
-        interestingFacts: [profileResult.summary], // Use the summary as an interesting fact
+        scientificName: 'Searched by name', 
+        alternativeNames: [], 
+        confidenceLevel: 1, // User provided the name
+        interestingFacts: [], // No facts to show for a direct search
     };
 
     const result: ScanResult = {
       id: new Date().getTime().toString(),
-      // Use the first generated image as the "scanned" photo
-      photoDataUri: imagesResult.imageUrls[0], 
+      // Use a generic placeholder image for searched fish
+      photoDataUri: `https://picsum.photos/600/400`,
       speciesGuesses: [speciesGuess],
-      healthCheckRecommended: false, // Not applicable for search
+      healthCheckRecommended: false,
       diseaseDetected: null,
       diseaseInfo: null,
       timestamp: new Date().toISOString(),
       chatHistory: [],
       activeSpeciesIndex: 0,
-      fishProfile: profileResult,
-      // Store the other images as examples
-      exampleImages: imagesResult.imageUrls,
+      fishProfile: null,
+      exampleImages: null,
+      isSearchResult: true, // Flag this result as a search result
     };
 
     return { success: true, data: result };

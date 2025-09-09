@@ -42,4 +42,5 @@ export interface ScanResult {
   activeSpeciesIndex: number;
   fishProfile: FishProfile | null;
   exampleImages: string[] | null;
+  isSearchResult?: boolean;
 }

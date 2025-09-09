@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X, Images } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X, Images, ExternalLink, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile, performGetExampleImages } from '@/app/scan/actions';
@@ -119,7 +119,7 @@ export function ResultsDisplay() {
   };
 
   const handleHealthAnalysis = async () => {
-    if (!result || !result.speciesGuesses || isAnalyzingHealth) return;
+    if (!result || !result.speciesGuesses || isAnalyzingHealth || result.isSearchResult) return;
     setIsAnalyzingHealth(true);
     const activeFish = result.speciesGuesses[result.activeSpeciesIndex];
 
@@ -408,11 +408,11 @@ export function ResultsDisplay() {
       <Card className="w-full overflow-hidden shadow-lg animate-in fade-in-50 backdrop-blur-lg">
         <CardHeader className="flex flex-col sm:flex-row items-start justify-between gap-4">
           <div>
-            <CardTitle className="text-3xl font-bold">Analysis Results</CardTitle>
-            <CardDescription className="mt-2">Scan from {new Date(result.timestamp).toLocaleString()}</CardDescription>
+            <CardTitle className="text-3xl font-bold">{result.isSearchResult ? 'Search Result' : 'Analysis Results'}</CardTitle>
+            <CardDescription className="mt-2">{result.isSearchResult ? `Showing results for "${activeFish.commonName}"` : `Scan from ${new Date(result.timestamp).toLocaleString()}`}</CardDescription>
           </div>
           <div className="flex w-full sm:w-auto justify-end gap-2">
-              {canNavigate && (
+              {canNavigate && !result.isSearchResult && (
                   <>
                       <Button variant="outline" size="icon" onClick={() => navigateHistory('prev')} aria-label="Previous Scan">
                           <ArrowLeft className="h-4 w-4" />
@@ -423,15 +423,15 @@ export function ResultsDisplay() {
                   </>
               )}
               <Button onClick={() => router.push('/scan')} className="w-full sm:w-auto">
-                  <ScanLine className="mr-2 h-4 w-4" />
-                  Scan New
+                  {result.isSearchResult ? <Search className="mr-2 h-4 w-4" /> : <ScanLine className="mr-2 h-4 w-4" />}
+                  {result.isSearchResult ? 'New Search' : 'Scan New'}
               </Button>
           </div>
         </CardHeader>
         <CardContent className="grid md:grid-cols-2 gap-6">
           <div className="md:col-span-1 space-y-4">
              <div className="aspect-video relative w-full rounded-lg overflow-hidden border">
-                 <Image src={result.photoDataUri} alt={`Scanned fish: ${activeFish.commonName}`} layout="fill" objectFit="cover" data-ai-hint="fish underwater" />
+                 <Image src={result.photoDataUri} alt={`Scanned fish: ${activeFish.commonName}`} layout="fill" objectFit="cover" data-ai-hint={result.isSearchResult ? 'ocean water' : 'fish underwater'} />
             </div>
 
             {result.speciesGuesses.length > 1 && (
@@ -459,16 +459,19 @@ export function ResultsDisplay() {
                                <p className="text-muted-foreground italic">{guess.scientificName}</p>
                              </div>
                            </div>
-                           
-                           <Badge variant={'default'} className="bg-primary/20 text-primary-foreground border border-primary/30 hover:bg-primary/30">
-                              Confidence: {`${(guess.confidenceLevel * 100).toFixed(0)}%`}
-                          </Badge>
+                           {!result.isSearchResult && (
+                            <Badge variant={'default'} className="bg-primary/20 text-primary-foreground border border-primary/30 hover:bg-primary/30">
+                                Confidence: {`${(guess.confidenceLevel * 100).toFixed(0)}%`}
+                            </Badge>
+                           )}
                         </div>
                         
                         <div className="border-t border-b py-4 space-y-4">
                           <div id="health-analysis-section" className="space-y-2">
                             <h3 className="font-semibold flex items-center gap-2 text-lg"><Stethoscope className="h-5 w-5" /> Health Status</h3>
-                             {result.diseaseDetected === null && (
+                             {result.isSearchResult ? (
+                                 <p className="text-sm text-muted-foreground">Health analysis is not available for searched fish. Please use the scan feature.</p>
+                             ) : result.diseaseDetected === null && (
                                 <div className="pt-2 space-y-2">
                                      {result.healthCheckRecommended && (
                                         <Alert variant="default" className="bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200">
@@ -561,7 +564,7 @@ export function ResultsDisplay() {
                 <ShieldAlert className="h-4 w-4 !text-amber-600 dark:!text-amber-400" />
                 <AlertTitle className="font-semibold text-amber-800 dark:text-amber-300">Disclaimer</AlertTitle>
                 <AlertDescription>
-                    This AI analysis is for informational purposes only. Always consult a qualified aquatics expert or veterinarian for a definitive diagnosis and before starting any treatment.
+                    {result.isSearchResult ? "This is a placeholder result. Please use the Google Search button for more information." : "This AI analysis is for informational purposes only. Always consult a qualified aquatics expert or veterinarian for a definitive diagnosis and before starting any treatment."}
                 </AlertDescription>
             </Alert>
             <div className="flex flex-col sm:flex-row gap-2 w-full">
@@ -603,138 +606,157 @@ export function ResultsDisplay() {
             </CardContent>
         </Card>
         */}
-
-      <Card className="w-full shadow-lg animate-in fade-in-50 delay-200 backdrop-blur-lg">
-        <CardHeader>
-            <div>
-                <CardTitle className="flex items-center gap-2"><Sparkles /> Ask More Questions</CardTitle>
-                <CardDescription>Have more questions about the {activeFish.commonName || 'fish'}? Ask away!</CardDescription>
-            </div>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <Accordion type="single" collapsible className="w-full">
-              <AccordionItem value="item-1">
-                <AccordionTrigger>
-                    <span className='flex items-center gap-2 font-semibold'><BookOpen className="h-5 w-5"/> View {activeFish.commonName} Profile</span>
-                </AccordionTrigger>
-                <AccordionContent>
-                    {result.fishProfile ? (
-                        <div className="p-2 text-sm space-y-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-                            <div className="flex items-start gap-2"><GraduationCap className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Care Level:</strong> {result.fishProfile.careLevel}</div></div>
-                            <div className="flex items-start gap-2"><FishIconLucide className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperament:</strong> {result.fishProfile.temperament}</div></div>
-                            <div className="flex items-start gap-2"><Ruler className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Min. Tank Size:</strong> {result.fishProfile.minTankSize}</div></div>
-                            <div className="flex items-start gap-2"><Thermometer className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperature:</strong> {result.fishProfile.temperatureRange}</div></div>
-                            <div className="flex items-start gap-2"><Droplet className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>pH Range:</strong> {result.fishProfile.phRange}</div></div>
-                        </div>
-                        <div>
-                            <h4 className="font-semibold flex items-center gap-2 mb-1">Diet</h4>
-                            <p className="text-muted-foreground">{result.fishProfile.diet}</p>
-                        </div>
-                         <div>
-                            <h4 className="font-semibold flex items-center gap-2 mb-1">Summary</h4>
-                            <p className="text-muted-foreground">{result.fishProfile.summary}</p>
-                        </div>
-                        {result.fishProfile.tankMates && result.fishProfile.tankMates.length > 0 && (
+      
+      {result.isSearchResult ? (
+        <Card className="w-full shadow-lg animate-in fade-in-50 delay-200 backdrop-blur-lg">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Search /> Find Out More</CardTitle>
+                <CardDescription>Use Google to find detailed care guides, videos, and articles about the {activeFish.commonName}.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <a 
+                  href={`https://www.google.com/search?q=${encodeURIComponent(activeFish.commonName)}`} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                >
+                    <Button className="w-full" size="lg">
+                        <Search className="mr-2 h-4 w-4" />
+                        Search for "{activeFish.commonName}" on Google
+                        <ExternalLink className="ml-2 h-4 w-4" />
+                    </Button>
+                </a>
+            </CardContent>
+        </Card>
+      ) : (
+        <Card className="w-full shadow-lg animate-in fade-in-50 delay-200 backdrop-blur-lg">
+            <CardHeader>
+                <div>
+                    <CardTitle className="flex items-center gap-2"><Sparkles /> Ask More Questions</CardTitle>
+                    <CardDescription>Have more questions about the {activeFish.commonName || 'fish'}? Ask away!</CardDescription>
+                </div>
+            </CardHeader>
+            <CardContent>
+            <div className="space-y-4">
+                <Accordion type="single" collapsible className="w-full">
+                <AccordionItem value="item-1">
+                    <AccordionTrigger>
+                        <span className='flex items-center gap-2 font-semibold'><BookOpen className="h-5 w-5"/> View {activeFish.commonName} Profile</span>
+                    </AccordionTrigger>
+                    <AccordionContent>
+                        {result.fishProfile ? (
+                            <div className="p-2 text-sm space-y-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+                                <div className="flex items-start gap-2"><GraduationCap className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Care Level:</strong> {result.fishProfile.careLevel}</div></div>
+                                <div className="flex items-start gap-2"><FishIconLucide className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperament:</strong> {result.fishProfile.temperament}</div></div>
+                                <div className="flex items-start gap-2"><Ruler className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Min. Tank Size:</strong> {result.fishProfile.minTankSize}</div></div>
+                                <div className="flex items-start gap-2"><Thermometer className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperature:</strong> {result.fishProfile.temperatureRange}</div></div>
+                                <div className="flex items-start gap-2"><Droplet className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>pH Range:</strong> {result.fishProfile.phRange}</div></div>
+                            </div>
                             <div>
-                                <h4 className="font-semibold flex items-center gap-2 mb-1"><Users className="h-4 w-4" /> Suitable Tank Mates</h4>
-                                <div className="flex flex-wrap gap-2">
-                                    {result.fishProfile.tankMates.map((mate, i) => 
-                                        <Badge key={i} variant="outline">{mate}</Badge>
-                                    )}
+                                <h4 className="font-semibold flex items-center gap-2 mb-1">Diet</h4>
+                                <p className="text-muted-foreground">{result.fishProfile.diet}</p>
+                            </div>
+                            <div>
+                                <h4 className="font-semibold flex items-center gap-2 mb-1">Summary</h4>
+                                <p className="text-muted-foreground">{result.fishProfile.summary}</p>
+                            </div>
+                            {result.fishProfile.tankMates && result.fishProfile.tankMates.length > 0 && (
+                                <div>
+                                    <h4 className="font-semibold flex items-center gap-2 mb-1"><Users className="h-4 w-4" /> Suitable Tank Mates</h4>
+                                    <div className="flex flex-wrap gap-2">
+                                        {result.fishProfile.tankMates.map((mate, i) => 
+                                            <Badge key={i} variant="outline">{mate}</Badge>
+                                        )}
+                                    </div>
                                 </div>
+                            )}
+                        </div>
+                        ) : (
+                            <div className="flex items-center justify-center p-4">
+                                <Button onClick={handleGetProfile} disabled={isFetchingProfile} variant="outline" className="w-full">
+                                    {isFetchingProfile ? (
+                                        <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Fetching Profile...</>
+                                    ) : (
+                                        <><BookOpen className="mr-2 h-4 w-4" />Generate Full Profile for the {activeFish.commonName}</>
+                                    )}
+                                </Button>
                             </div>
                         )}
-                      </div>
-                    ) : (
-                        <div className="flex items-center justify-center p-4">
-                             <Button onClick={handleGetProfile} disabled={isFetchingProfile} variant="outline" className="w-full">
-                                {isFetchingProfile ? (
-                                    <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Fetching Profile...</>
-                                ) : (
-                                    <><BookOpen className="mr-2 h-4 w-4" />Generate Full Profile for the {activeFish.commonName}</>
-                                )}
+                    </AccordionContent>
+                </AccordionItem>
+                </Accordion>
+
+                <div className={cn("space-y-2 h-64 overflow-y-auto p-4 border rounded-md bg-muted/20", "font-body")}>
+                {(result.chatHistory || []).length > 0 ? (
+                    result.chatHistory?.map((msg, index) => {
+                    const messageId = `${result.id}-chat-${index}`;
+                    return (
+                    <div key={index} className={cn('flex items-end gap-2', msg.role === 'user' ? 'justify-end' : 'justify-start')}>
+                        {msg.role === 'assistant' && (
+                            <Button
+                                size="icon"
+                                variant="ghost"
+                                className="h-7 w-7"
+                                onClick={() => handlePlayAudio(msg.content, messageId)}
+                                disabled={!msg.content || msg.content.startsWith('Error:')}
+                            >
+                                {playingAudio === messageId ? <Waves className="h-4 w-4 animate-pulse" /> : <Volume2 className="h-4 w-4" />}
                             </Button>
+                        )}
+                        <div className={cn('max-w-[80%] p-3 rounded-lg', msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted')}>
+                        <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                         </div>
-                    )}
-                </AccordionContent>
-              </AccordionItem>
-            </Accordion>
-
-            <div className={cn("space-y-2 h-64 overflow-y-auto p-4 border rounded-md bg-muted/20", "font-body")}>
-              {(result.chatHistory || []).length > 0 ? (
-                result.chatHistory?.map((msg, index) => {
-                  const messageId = `${result.id}-chat-${index}`;
-                  return (
-                  <div key={index} className={cn('flex items-end gap-2', msg.role === 'user' ? 'justify-end' : 'justify-start')}>
-                     {msg.role === 'assistant' && (
-                        <Button
-                            size="icon"
-                            variant="ghost"
-                            className="h-7 w-7"
-                            onClick={() => handlePlayAudio(msg.content, messageId)}
-                            disabled={!msg.content || msg.content.startsWith('Error:')}
-                        >
-                            {playingAudio === messageId ? <Waves className="h-4 w-4 animate-pulse" /> : <Volume2 className="h-4 w-4" />}
-                        </Button>
-                     )}
-                    <div className={cn('max-w-[80%] p-3 rounded-lg', msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted')}>
-                      <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                     </div>
-                  </div>
-                )})
-              ) : (
-                <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-                  <Sparkles className="h-8 w-8 mb-2" />
-                  <p>Ask a question, try a suggestion, or generate a profile!</p>
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-                {suggestions.map((q, i) => (
-                    <Button
-                      key={i}
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleSuggestionClick(q)}
-                      disabled={isChatting}
-                      className="text-xs h-auto py-1 px-2"
-                    >
-                      {q}
-                    </Button>
-                ))}
-            </div>
-            <form onSubmit={handleChatSubmit} className="flex gap-2">
-            {SpeechRecognition && (
-                <Button type="button" variant={isListening ? 'destructive' : 'outline'} size="icon" onClick={toggleListen} disabled={isChatting}>
-                    {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                    <span className="sr-only">Toggle voice input</span>
-                </Button>
-            )}
-            <Input
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                placeholder={isListening ? "Listening..." : "Ask another question..."}
-                disabled={isChatting || isListening}
-            />
-            <Button type="submit" disabled={isChatting || !chatInput.trim()}>
-                {isChatting ? (
-                <LoaderCircle className="h-4 w-4 animate-spin" />
+                    )})
                 ) : (
-                <Send className="h-4 w-4" />
+                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+                    <Sparkles className="h-8 w-8 mb-2" />
+                    <p>Ask a question, try a suggestion, or generate a profile!</p>
+                    </div>
                 )}
-                <span className="sr-only">Send</span>
-            </Button>
-            </form>
-          </div>
-        </CardContent>
-      </Card>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                    {suggestions.map((q, i) => (
+                        <Button
+                        key={i}
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleSuggestionClick(q)}
+                        disabled={isChatting}
+                        className="text-xs h-auto py-1 px-2"
+                        >
+                        {q}
+                        </Button>
+                    ))}
+                </div>
+                <form onSubmit={handleChatSubmit} className="flex gap-2">
+                {SpeechRecognition && (
+                    <Button type="button" variant={isListening ? 'destructive' : 'outline'} size="icon" onClick={toggleListen} disabled={isChatting}>
+                        {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                        <span className="sr-only">Toggle voice input</span>
+                    </Button>
+                )}
+                <Input
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    placeholder={isListening ? "Listening..." : "Ask another question..."}
+                    disabled={isChatting || isListening}
+                />
+                <Button type="submit" disabled={isChatting || !chatInput.trim()}>
+                    {isChatting ? (
+                    <LoaderCircle className="h-4 w-4 animate-spin" />
+                    ) : (
+                    <Send className="h-4 w-4" />
+                    )}
+                    <span className="sr-only">Send</span>
+                </Button>
+                </form>
+            </div>
+            </CardContent>
+        </Card>
+      )}
+
     </div>
   );
 }
-
-    
-
-    
