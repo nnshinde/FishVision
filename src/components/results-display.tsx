@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
+import Link from 'next/link';
 
 // Speech Recognition setup
 const SpeechRecognition =
@@ -573,15 +574,11 @@ export function ResultsDisplay() {
            </Carousel>
           </div>
         </CardContent>
-         <CardFooter className="flex-col items-start gap-4 bg-muted/50 p-4">
-             <Alert variant="default" className="bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200">
-                <ShieldAlert className="h-4 w-4 !text-amber-600 dark:!text-amber-400" />
-                <AlertTitle className="font-semibold text-amber-800 dark:text-amber-300">Disclaimer</AlertTitle>
-                <AlertDescription>
-                    This AI analysis is for informational purposes only. Always consult a qualified aquatics expert or veterinarian for a definitive diagnosis and before starting any treatment.
-                </AlertDescription>
-            </Alert>
-            <div className="flex flex-col sm:flex-row gap-2 w-full">
+         <CardFooter className="flex-col sm:flex-row items-center justify-between gap-4 bg-muted/50 p-4">
+            <Link href="/disclaimer" passHref>
+                <a className="text-xs text-muted-foreground hover:text-foreground underline">Read Disclaimer</a>
+            </Link>
+            <div className="flex gap-2">
                 <Button onClick={handleSaveToHistory} disabled={isSaved} variant="outline" className="w-full sm:w-auto">
                   <Save className="mr-2 h-4 w-4" />
                   {isSaved ? 'Saved' : 'Save Result'}
