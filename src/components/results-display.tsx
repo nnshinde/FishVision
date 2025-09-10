@@ -575,8 +575,8 @@ export function ResultsDisplay() {
           </div>
         </CardContent>
          <CardFooter className="flex-col sm:flex-row items-center justify-between gap-4 bg-muted/50 p-4">
-            <Link href="/disclaimer" passHref>
-                <a className="text-xs text-muted-foreground hover:text-foreground underline">Read Disclaimer</a>
+            <Link href="/disclaimer" className="text-xs text-muted-foreground hover:text-foreground underline">
+                Read Disclaimer
             </Link>
             <div className="flex gap-2">
                 <Button onClick={handleSaveToHistory} disabled={isSaved} variant="outline" className="w-full sm:w-auto">
@@ -770,3 +770,5 @@ export function ResultsDisplay() {
     </div>
   );
 }
+
+    
