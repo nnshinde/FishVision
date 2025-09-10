@@ -82,36 +82,40 @@ export function ScanForm() {
   }, [mode, hasCameraPermission]);
 
   useEffect(() => {
-    let factInterval: NodeJS.Timeout;
-    let progressInterval: NodeJS.Timeout;
-
+    let progressInterval: NodeJS.Timeout | undefined;
     if (isLoading) {
       setProgress(0);
-      
       progressInterval = setInterval(() => {
         setProgress(prev => {
-            if (prev >= 95) {
-                clearInterval(progressInterval);
-                return 95;
-            }
-            return prev + 5;
+          if (prev >= 95) {
+            if (progressInterval) clearInterval(progressInterval);
+            return 95;
+          }
+          return prev + 5;
         });
       }, 500);
+    }
+    return () => {
+      if (progressInterval) clearInterval(progressInterval);
+    };
+  }, [isLoading]);
 
+  useEffect(() => {
+    let factInterval: NodeJS.Timeout | undefined;
+    if (isLoading) {
       factInterval = setInterval(() => {
         setCurrentFact(prevFact => {
-            let nextFact;
-            do {
-                nextFact = funFacts[Math.floor(Math.random() * funFacts.length)];
-            } while (nextFact === prevFact);
-            return nextFact;
+          let nextFact;
+          do {
+            nextFact = funFacts[Math.floor(Math.random() * funFacts.length)];
+          } while (nextFact === prevFact);
+          return nextFact;
         });
       }, 3000);
     }
     return () => {
-        clearInterval(factInterval);
-        clearInterval(progressInterval);
-    }
+      if (factInterval) clearInterval(factInterval);
+    };
   }, [isLoading]);
 
     const handlePaste = (event: ClipboardEvent) => {
