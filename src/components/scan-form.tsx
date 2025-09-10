@@ -46,6 +46,7 @@ export function ScanForm() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const animationFrameRef = useRef<number>();
 
 
   useEffect(() => {
@@ -82,39 +83,51 @@ export function ScanForm() {
   }, [mode, hasCameraPermission]);
 
   useEffect(() => {
-    let progressInterval: NodeJS.Timeout | undefined;
     if (isLoading) {
-      setProgress(0);
-      progressInterval = setInterval(() => {
-        setProgress(prev => {
-          if (prev >= 95) {
-            if (progressInterval) clearInterval(progressInterval);
-            return 95;
-          }
-          return prev + 5;
-        });
-      }, 500);
-    }
-    return () => {
-      if (progressInterval) clearInterval(progressInterval);
-    };
-  }, [isLoading]);
+      let start: number | null = null;
+      let lastFactChange = 0;
+      
+      const step = (timestamp: number) => {
+        if (!start) {
+          start = timestamp;
+          lastFactChange = timestamp;
+        }
 
-  useEffect(() => {
-    let factInterval: NodeJS.Timeout | undefined;
-    if (isLoading) {
-      factInterval = setInterval(() => {
-        setCurrentFact(prevFact => {
-          let nextFact;
-          do {
-            nextFact = funFacts[Math.floor(Math.random() * funFacts.length)];
-          } while (nextFact === prevFact);
-          return nextFact;
-        });
-      }, 3000);
+        const elapsed = timestamp - start;
+        
+        // Update progress (reaches 95% in about 10 seconds)
+        const newProgress = Math.min(95, (elapsed / 10000) * 95);
+        setProgress(newProgress);
+        
+        // Update fun fact every 3 seconds
+        if (timestamp - lastFactChange > 3000) {
+          setCurrentFact(prevFact => {
+            let nextFact;
+            do {
+              nextFact = funFacts[Math.floor(Math.random() * funFacts.length)];
+            } while (nextFact === prevFact);
+            return nextFact;
+          });
+          lastFactChange = timestamp;
+        }
+
+        if (newProgress < 95) {
+          animationFrameRef.current = requestAnimationFrame(step);
+        }
+      };
+
+      animationFrameRef.current = requestAnimationFrame(step);
+    } else {
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
+      setProgress(0);
     }
+
     return () => {
-      if (factInterval) clearInterval(factInterval);
+      if (animationFrameRef.current) {
+        cancelAnimationFrame(animationFrameRef.current);
+      }
     };
   }, [isLoading]);
 
@@ -274,6 +287,8 @@ export function ScanForm() {
 
         try {
             const result = await searchFishByName(searchTerm);
+            
+            if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
             setProgress(100);
 
             if (result.success && result.data) {
@@ -337,6 +352,7 @@ export function ScanForm() {
       const resizedDataUri = await resizeImage(imageDataSource);
       const result = await performSpeciesIdentification(resizedDataUri);
       
+      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
       setProgress(100);
 
       if (result.success && result.data) {
