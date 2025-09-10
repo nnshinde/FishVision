@@ -50,37 +50,42 @@ export function ScanForm() {
 
 
   useEffect(() => {
-    if (mode === 'camera' && hasCameraPermission === null) {
-      const getCameraPermission = async () => {
+    let stream: MediaStream | null = null;
+    const getCameraPermission = async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+        setHasCameraPermission(true);
+      } catch (error) {
+        console.error('Error accessing environment camera:', error);
+        // Fallback to any camera if environment fails
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          stream = await navigator.mediaDevices.getUserMedia({ video: true });
           if (videoRef.current) {
             videoRef.current.srcObject = stream;
           }
           setHasCameraPermission(true);
-        } catch (error) {
-          console.error('Error accessing environment camera:', error);
-          // Fallback to any camera if environment fails
-          try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-            if (videoRef.current) {
-              videoRef.current.srcObject = stream;
-            }
-            setHasCameraPermission(true);
-          } catch (fallbackError) {
-             console.error('Error accessing any camera:', fallbackError);
-             setHasCameraPermission(false);
-             setError("Could not access camera. Please ensure permissions are enabled in your browser settings.");
-          }
+        } catch (fallbackError) {
+           console.error('Error accessing any camera:', fallbackError);
+           setHasCameraPermission(false);
+           setError("Could not access camera. Please ensure permissions are enabled in your browser settings.");
         }
-      };
-      getCameraPermission();
-    } else if (mode !== 'camera' && videoRef.current?.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach(track => track.stop());
-      videoRef.current.srcObject = null;
+      }
+    };
+
+    if (mode === 'camera' && !preview) {
+        getCameraPermission();
     }
-  }, [mode, hasCameraPermission]);
+
+    return () => {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    };
+  }, [mode, preview]);
+
 
   useEffect(() => {
     if (isLoading) {
@@ -528,3 +533,5 @@ export function ScanForm() {
     </div>
   );
 }
+
+    
