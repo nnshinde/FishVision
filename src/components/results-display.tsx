@@ -678,7 +678,7 @@ export function ResultsDisplay() {
                   </AccordionItem>
                   </Accordion>
 
-                  <div className={cn("space-y-2 h-64 overflow-y-auto p-4 border rounded-md bg-muted/20", "font-body")}>
+                  <div className={cn("space-y-2 h-64 overflow-y-auto p-4 bg-muted/20", "font-body")}>
                   {(result.chatHistory || []).length > 0 ? (
                       result.chatHistory?.map((msg, index) => {
                       const messageId = `${result.id}-chat-${index}`;
