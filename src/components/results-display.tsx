@@ -412,8 +412,8 @@ export function ResultsDisplay() {
       <Card className="w-full overflow-hidden shadow-lg animate-in fade-in-50 backdrop-blur-lg">
         <CardHeader className="flex flex-col sm:flex-row items-start justify-between gap-4">
           <div>
-            <CardTitle className="text-2xl sm:text-3xl font-bold">{result.isSearchResult ? 'Search Result' : 'Analysis Results'}</CardTitle>
-            <CardDescription className="mt-2">{result.isSearchResult ? `Showing results for "${activeFish.commonName}"` : `Scan from ${new Date(result.timestamp).toLocaleString()}`}</CardDescription>
+            <CardTitle className="text-xl sm:text-3xl font-bold">{result.isSearchResult ? 'Search Result' : 'Analysis Results'}</CardTitle>
+            <CardDescription className="mt-1 sm:mt-2">{result.isSearchResult ? `Showing results for "${activeFish.commonName}"` : `Scan from ${new Date(result.timestamp).toLocaleString()}`}</CardDescription>
           </div>
           <div className="flex w-full sm:w-auto justify-start sm:justify-end gap-2">
               {canNavigate && !result.isSearchResult && (
@@ -432,7 +432,7 @@ export function ResultsDisplay() {
               </Button>
           </div>
         </CardHeader>
-        <CardContent className="grid lg:grid-cols-2 gap-6">
+        <CardContent className="grid lg:grid-cols-2 gap-x-6 gap-y-4">
           <div className="lg:col-span-1 space-y-4">
             {!result.isSearchResult && (
               <div className="aspect-video relative w-full rounded-lg overflow-hidden border">
@@ -627,8 +627,7 @@ export function ResultsDisplay() {
                       <CardDescription>Have more questions about the {activeFish.commonName || 'fish'}? Ask away!</CardDescription>
                   </div>
               </CardHeader>
-              <CardContent>
-              <div className="space-y-4">
+              <CardContent className="space-y-6">
                   <Accordion type="single" collapsible className="w-full">
                   <AccordionItem value="item-1">
                       <AccordionTrigger>
@@ -678,7 +677,7 @@ export function ResultsDisplay() {
                   </AccordionItem>
                   </Accordion>
 
-                  <div className={cn("space-y-2 h-64 overflow-y-auto p-4 bg-muted/20 rounded-md", "font-body")}>
+                  <div className={cn("space-y-4 max-h-96 overflow-y-auto p-4 bg-muted/30 rounded-lg", "font-body")}>
                   {(result.chatHistory || []).length > 0 ? (
                       result.chatHistory?.map((msg, index) => {
                       const messageId = `${result.id}-chat-${index}`;
@@ -688,14 +687,14 @@ export function ResultsDisplay() {
                               <Button
                                   size="icon"
                                   variant="ghost"
-                                  className="h-7 w-7"
+                                  className="h-7 w-7 flex-shrink-0"
                                   onClick={() => handlePlayAudio(msg.content, messageId)}
                                   disabled={!msg.content || msg.content.startsWith('Error:')}
                               >
                                   {playingAudio === messageId ? <Waves className="h-4 w-4 animate-pulse" /> : <Volume2 className="h-4 w-4" />}
                               </Button>
                           )}
-                          <div className={cn('max-w-[80%] p-3 rounded-lg', msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted')}>
+                          <div className={cn('max-w-[85%] p-3 rounded-lg', msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-background border shadow-sm')}>
                           <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
                           </div>
                       </div>
@@ -708,43 +707,44 @@ export function ResultsDisplay() {
                   )}
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
-                      {suggestions.map((q, i) => (
-                          <Button
-                          key={i}
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleSuggestionClick(q)}
-                          disabled={isChatting}
-                          className="text-xs h-auto py-1 px-2"
-                          >
-                          {q}
+                  <div className="space-y-3">
+                      <div className="flex flex-wrap gap-2">
+                          {suggestions.map((q, i) => (
+                              <Button
+                              key={i}
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleSuggestionClick(q)}
+                              disabled={isChatting}
+                              className="text-xs h-auto py-1.5 px-2.5"
+                              >
+                              {q}
+                              </Button>
+                          ))}
+                      </div>
+                      <form onSubmit={handleChatSubmit} className="flex gap-2">
+                      {SpeechRecognition && (
+                          <Button type="button" variant={isListening ? 'destructive' : 'outline'} size="icon" onClick={toggleListen} disabled={isChatting}>
+                              {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                              <span className="sr-only">Toggle voice input</span>
                           </Button>
-                      ))}
-                  </div>
-                  <form onSubmit={handleChatSubmit} className="flex gap-2">
-                  {SpeechRecognition && (
-                      <Button type="button" variant={isListening ? 'destructive' : 'outline'} size="icon" onClick={toggleListen} disabled={isChatting}>
-                          {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                          <span className="sr-only">Toggle voice input</span>
-                      </Button>
-                  )}
-                  <Input
-                      value={chatInput}
-                      onChange={(e) => setChatInput(e.target.value)}
-                      placeholder={isListening ? "Listening..." : "Ask another question..."}
-                      disabled={isChatting || isListening}
-                  />
-                  <Button type="submit" disabled={isChatting || !chatInput.trim()}>
-                      {isChatting ? (
-                      <LoaderCircle className="h-4 w-4 animate-spin" />
-                      ) : (
-                      <Send className="h-4 w-4" />
                       )}
-                      <span className="sr-only">Send</span>
-                  </Button>
-                  </form>
-              </div>
+                      <Input
+                          value={chatInput}
+                          onChange={(e) => setChatInput(e.target.value)}
+                          placeholder={isListening ? "Listening..." : "Ask another question..."}
+                          disabled={isChatting || isListening}
+                      />
+                      <Button type="submit" disabled={isChatting || !chatInput.trim()}>
+                          {isChatting ? (
+                          <LoaderCircle className="h-4 w-4 animate-spin" />
+                          ) : (
+                          <Send className="h-4 w-4" />
+                          )}
+                          <span className="sr-only">Send</span>
+                      </Button>
+                      </form>
+                  </div>
               </CardContent>
           </Card>
       )}
