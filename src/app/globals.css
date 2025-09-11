@@ -4,47 +4,47 @@
 
 @layer base {
   :root {
-    --background: 210 20% 98%;
+    --background: 220 20% 98%;
     --foreground: 224 71% 4%;
-    --card: 210 40% 100% / 0.6; /* Add alpha for glass effect */
+    --card: 220 40% 100% / 0.6; /* Add alpha for glass effect */
     --card-foreground: 224 71% 4%;
-    --popover: 210 40% 100%;
+    --popover: 220 40% 100%;
     --popover-foreground: 224 71% 4%;
-    --primary: 194 71% 41%; /* Teal/Aqua Blue */
+    --primary: 185 65% 45%; /* Aqua */
     --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
+    --secondary: 220 15% 96%;
     --secondary-foreground: 224 71% 4%;
-    --muted: 210 40% 96.1%;
+    --muted: 220 15% 96%;
     --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 16 95% 60%; /* Coral */
-    --accent-foreground: 210 40% 98%;
+    --accent: 140 50% 60%; /* Pale Green */
+    --accent-foreground: 224 71% 4%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4% / 0.4;
-    --input: 214.3 31.8% 91.4% / 0.5;
-    --ring: 194 71% 41%;
+    --border: 220 15% 90% / 0.4;
+    --input: 220 15% 90% / 0.5;
+    --ring: 185 65% 45%;
     --radius: 0.75rem;
   }
   .dark {
-    --background: 224 71% 4%;
+    --background: 224 71% 10%;
     --foreground: 210 40% 98%;
-    --card: 224 71% 4% / 0.6; /* Add alpha for glass effect */
+    --card: 224 71% 10% / 0.6; /* Add alpha for glass effect */
     --card-foreground: 210 40% 98%;
-    --popover: 224 71% 4%;
+    --popover: 224 71% 10%;
     --popover-foreground: 210 40% 98%;
-    --primary: 194 71% 41%;
+    --primary: 185 65% 45%;
     --primary-foreground: 210 40% 98%;
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
     --muted: 217.2 32.6% 17.5% / 0.8;
     --muted-foreground: 215 20.2% 65.1%;
-    --accent: 16 95% 60%;
+    --accent: 140 50% 50%; /* Darker Pale Green */
     --accent-foreground: 210 40% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
     --border: 217.2 32.6% 17.5% / 0.5;
     --input: 217.2 32.6% 17.5% / 0.5;
-    --ring: 194 71% 41%;
+    --ring: 185 65% 45%;
   }
 }
 
@@ -56,11 +56,11 @@
     @apply bg-background text-foreground;
   }
   .aquatic-gradient {
-    background: linear-gradient(180deg, hsl(var(--primary)) 0%, hsl(194 71% 21%));
+    background: linear-gradient(180deg, hsl(var(--primary)) 0%, hsl(185 65% 25%));
   }
   .page-background {
     @apply bg-background;
-    background-color: hsl(194 71% 15%);
+    background-color: hsl(185 65% 15%);
     background-image: linear-gradient(180deg, hsl(var(--primary) / 0.15), transparent 50%);
   }
   .text-glass {
