@@ -30,7 +30,7 @@ export default function Home() {
 
           <main className="flex flex-col items-center gap-8">
             <div className="flex flex-col gap-4">
-              <h1 className="text-4xl sm:text-6xl font-bold tracking-tight">
+              <h1 className="text-4xl sm:text-5xl font-bold tracking-tight">
                 AI Fish Health Scanner
               </h1>
               <p className="text-lg sm:text-xl text-teal-100 max-w-2xl">

@@ -407,15 +407,15 @@ export function ResultsDisplay() {
   const severityColor = result.diseaseInfo?.severity === 'Serious Issue' ? 'text-destructive' : result.diseaseInfo?.severity === 'Mild Concern' ? 'text-amber-600' : 'text-muted-foreground';
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
        <audio ref={audioRef} className="hidden" />
       <Card className="w-full overflow-hidden shadow-lg animate-in fade-in-50 backdrop-blur-lg">
         <CardHeader className="flex flex-col sm:flex-row items-start justify-between gap-4">
           <div>
-            <CardTitle className="text-3xl font-bold">{result.isSearchResult ? 'Search Result' : 'Analysis Results'}</CardTitle>
+            <CardTitle className="text-2xl sm:text-3xl font-bold">{result.isSearchResult ? 'Search Result' : 'Analysis Results'}</CardTitle>
             <CardDescription className="mt-2">{result.isSearchResult ? `Showing results for "${activeFish.commonName}"` : `Scan from ${new Date(result.timestamp).toLocaleString()}`}</CardDescription>
           </div>
-          <div className="flex w-full sm:w-auto justify-end gap-2">
+          <div className="flex w-full sm:w-auto justify-start sm:justify-end gap-2">
               {canNavigate && !result.isSearchResult && (
                   <>
                       <Button variant="outline" size="icon" onClick={() => navigateHistory('prev')} aria-label="Previous Scan">
@@ -426,14 +426,14 @@ export function ResultsDisplay() {
                       </Button>
                   </>
               )}
-              <Button onClick={() => router.push('/scan')} className="w-full sm:w-auto">
+              <Button onClick={() => router.push('/scan')} className="flex-1 sm:w-auto">
                   {result.isSearchResult ? <Search className="mr-2 h-4 w-4" /> : <ScanLine className="mr-2 h-4 w-4" />}
-                  {result.isSearchResult ? 'New Search' : 'Scan New'}
+                  {result.isSearchResult ? 'New Search' : 'New Scan'}
               </Button>
           </div>
         </CardHeader>
-        <CardContent className="grid md:grid-cols-2 gap-6">
-          <div className="md:col-span-1 space-y-4">
+        <CardContent className="grid lg:grid-cols-2 gap-6">
+          <div className="lg:col-span-1 space-y-4">
             {!result.isSearchResult && (
               <div className="aspect-video relative w-full rounded-lg overflow-hidden border">
                   <Image src={result.photoDataUri} alt={`Scanned fish: ${activeFish.commonName}`} layout="fill" objectFit="cover" data-ai-hint={'fish underwater'} />
@@ -448,7 +448,7 @@ export function ResultsDisplay() {
                 </div>
             )}
           </div>
-          <div className={cn("md:col-span-1 space-y-4", result.isSearchResult && "md:col-span-2")}>
+          <div className={cn("lg:col-span-1 space-y-4", result.isSearchResult && "lg:col-span-2")}>
            <Carousel setApi={setCarouselApi} className="w-full" opts={{
              align: "start",
              startIndex: result.activeSpeciesIndex || 0,
@@ -678,7 +678,7 @@ export function ResultsDisplay() {
                   </AccordionItem>
                   </Accordion>
 
-                  <div className={cn("space-y-2 h-64 overflow-y-auto p-4 bg-muted/20", "font-body")}>
+                  <div className={cn("space-y-2 h-64 overflow-y-auto p-4 bg-muted/20 rounded-md", "font-body")}>
                   {(result.chatHistory || []).length > 0 ? (
                       result.chatHistory?.map((msg, index) => {
                       const messageId = `${result.id}-chat-${index}`;
@@ -701,7 +701,7 @@ export function ResultsDisplay() {
                       </div>
                       )})
                   ) : (
-                      <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
+                      <div className="flex flex-col items-center justify-center h-full text-muted-foreground text-center p-4">
                       <Sparkles className="h-8 w-8 mb-2" />
                       <p>Ask a question, try a suggestion, or generate a profile!</p>
                       </div>
