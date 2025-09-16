@@ -59,10 +59,11 @@ const getExampleFishImagesFlow = ai.defineFlow(
     const results = await Promise.all(imagePromises);
     
     const imageUrls = results.map(result => {
-        if (!result.media.url) {
-            throw new Error('Image generation failed to return a URL.');
+        const media = result.media
+        if (!media || !media.url) {
+            throw new Error('Image generation failed to return a valid URL.');
         }
-        return result.media.url;
+        return media.url;
     });
 
     return { imageUrls };

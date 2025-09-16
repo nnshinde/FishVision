@@ -34,42 +34,6 @@ export async function chatAboutFish(input: ChatAboutFishInput): Promise<ChatAbou
   return chatAboutFishFlow(input);
 }
 
-const prompt = ai.definePrompt({
-  name: 'chatAboutFishPrompt',
-  input: {schema: ChatAboutFishInputSchema},
-  output: {schema: ChatAboutFishOutputSchema},
-  prompt: `You are a helpful assistant and an expert marine biologist. You are fluent in English and Hindi.
-The user has identified a fish and its potential disease. Analyze their question and respond according to these rules:
-- If the question is primarily in English, respond in English.
-- If the question is in Hinglish (Hindi written with English letters), respond in **Hindi using the Devanagari script**.
-- If the question is in Hindi (Devanagari script), respond in Hindi (Devanagari script).
-
-This is the context of the fish:
-Fish Species: {{{speciesName}}}
-{{#if diseaseDescription}}
-Detected Disease: {{{diseaseDescription}}}
-{{/if}}
-
-This is the conversation history:
-{{#if history}}
-{{#each history}}
-User: {{#if (eq this.role 'user')}}{{{this.content}}}{{/if}}
-Assistant: {{#if (eq this.role 'assistant')}}{{{this.content}}}{{/if}}
-{{/each}}
-{{/if}}
-
-This is the user's latest question:
-Question: {{{question}}}
-
-Provide a concise and helpful answer to the question based on the context and history. If asked about treatment, always remind them to consult an expert.
-`,
-  // The 'eq' helper must be registered to be used in the prompt.
-  // Note: This is a simplified example. Production systems might need more robust helpers.
-  helpers: {
-    eq: (a: any, b: any) => a === b,
-  }
-});
-
 const chatAboutFishFlow = ai.defineFlow(
   {
     name: 'chatAboutFishFlow',
@@ -77,14 +41,11 @@ const chatAboutFishFlow = ai.defineFlow(
     outputSchema: ChatAboutFishOutputSchema,
   },
   async input => {
-    // To handle the logic correctly without a complex helper, we can format the history here.
     const historyForPrompt = input.history?.map(msg => {
         if (msg.role === 'user') return `User: ${msg.content}`;
         return `Assistant: ${msg.content}`;
     }).join('\n');
 
-
-    // A different prompt that doesn't require a custom helper.
     const simplifiedPrompt = ai.definePrompt({
         name: 'chatAboutFishPromptSimplified',
         input: {schema: z.object({

@@ -750,7 +750,19 @@ export function ResultsDisplay() {
         </Card>
       )}
 
-      {result.exampleImages ? (
+      {isFetchingExamples ? (
+          <Card className="w-full shadow-lg animate-in fade-in-50 delay-200 backdrop-blur-lg">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><Images /> Example Images</CardTitle>
+              <CardDescription>AI-generated examples of a healthy {activeFish.commonName}.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <Skeleton className="aspect-video w-full rounded-lg" />
+              <Skeleton className="aspect-video w-full rounded-lg" />
+              <Skeleton className="aspect-video w-full rounded-lg" />
+            </CardContent>
+          </Card>
+      ) : result.exampleImages ? (
           <Card className="w-full shadow-lg animate-in fade-in-50 delay-200 backdrop-blur-lg">
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Images /> Example Images</CardTitle>
@@ -785,5 +797,3 @@ export function ResultsDisplay() {
     </div>
   );
 }
-
-    
