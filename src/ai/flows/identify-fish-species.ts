@@ -4,7 +4,7 @@
  * @fileOverview An AI agent for identifying fish species from an image and providing a preliminary health assessment.
  *
  * - identifyFishSpecies - A function that handles the fish species identification process.
- * - IdentifyFishSpeciesInput - The input type for the identifyFishSpecies function.
+ * - IdentifyFishSpeciesInput - The input type for the identifyFishspecies function.
  * - IdentifyFishSpeciesOutput - The return type for the identifyFishSpecies function.
  */
 
@@ -42,7 +42,7 @@ const prompt = ai.definePrompt({
   name: 'identifyFishSpeciesPrompt',
   input: {schema: IdentifyFishSpeciesInputSchema},
   output: {schema: IdentifyFishSpeciesOutputSchema},
-  prompt: `You are an expert marine biologist specializing in identifying fish species.
+  prompt: `You are an expert marine biologist specializing in identifying fish species. The fish in the photo may be in an aquarium, out of water (e.g., at a market, after being caught), or in a natural habitat.
 
 You will use this information to identify all distinct fish species from the provided photo. You will also do a quick preliminary check for any obvious signs of disease (like white spots, damaged fins, or unusual growths) on any of the fish.
 

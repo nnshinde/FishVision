@@ -26,7 +26,8 @@ const funFacts = [
   "An electric eel can produce a shock of up to 600 volts.",
   "Goldfish have a memory span of at least five months.",
   "The Greenland Shark can live for over 500 years, making it the longest-living vertebrate.",
-  "Flying fish can glide for over 150 feet through the air."
+  "Flying fish can glide for over 150 feet through the air.",
+  "Some fish can be found in water more than 8,000 meters (26,000 feet) deep."
 ];
 
 
@@ -51,38 +52,43 @@ export function ScanForm() {
 
   useEffect(() => {
     let stream: MediaStream | null = null;
+    let isCancelled = false;
+  
     const getCameraPermission = async () => {
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        if (videoRef.current) {
+        if (!isCancelled && videoRef.current) {
           videoRef.current.srcObject = stream;
+          setHasCameraPermission(true);
         }
-        setHasCameraPermission(true);
       } catch (error) {
         console.error('Error accessing environment camera:', error);
         // Fallback to any camera if environment fails
         try {
           stream = await navigator.mediaDevices.getUserMedia({ video: true });
-          if (videoRef.current) {
+          if (!isCancelled && videoRef.current) {
             videoRef.current.srcObject = stream;
+            setHasCameraPermission(true);
           }
-          setHasCameraPermission(true);
         } catch (fallbackError) {
            console.error('Error accessing any camera:', fallbackError);
-           setHasCameraPermission(false);
-           setError("Could not access camera. Please ensure permissions are enabled in your browser settings.");
+           if (!isCancelled) {
+             setHasCameraPermission(false);
+             setError("Could not access camera. Please ensure permissions are enabled in your browser settings.");
+           }
         }
       }
     };
-
+  
     if (mode === 'camera' && !preview) {
-        getCameraPermission();
+      getCameraPermission();
     }
-
+  
     return () => {
-        if (stream) {
-            stream.getTracks().forEach(track => track.stop());
-        }
+      isCancelled = true;
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
     };
   }, [mode, preview]);
 
