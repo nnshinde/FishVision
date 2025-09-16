@@ -27,7 +27,8 @@ const funFacts = [
   "Goldfish have a memory span of at least five months.",
   "The Greenland Shark can live for over 500 years, making it the longest-living vertebrate.",
   "Flying fish can glide for over 150 feet through the air.",
-  "Some fish can be found in water more than 8,000 meters (26,000 feet) deep."
+  "Some fish can be found in water more than 8,000 meters (26,000 feet) deep.",
+  "The fish in the photo may be in an aquarium, out of water (e.g., at a market, after being caught), or in a natural habitat. The fish could be alive, or it could be dead."
 ];
 
 
@@ -396,7 +397,7 @@ export function ScanForm() {
             <div className='w-full max-w-sm mt-4'>
                 <Progress value={progress} className="w-full" />
             </div>
-            <div className="mt-8 p-4 bg-accent/30 rounded-lg max-w-sm w-full">
+            <div className="mt-8 p-4 bg-accent/30 rounded-lg max-w-sm w-full flex flex-col items-center justify-center text-center min-h-[6rem]">
               <p className="text-sm font-semibold text-accent-foreground mb-1 flex items-center justify-center gap-2"><Fish className="h-4 w-4" /> Did you know?</p>
               <p className="text-sm text-muted-foreground transition-opacity duration-500 ease-in-out">{currentFact}</p>
             </div>
@@ -539,5 +540,7 @@ export function ScanForm() {
     </div>
   );
 }
+
+    
 
     
