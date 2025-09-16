@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -42,7 +43,7 @@ const prompt = ai.definePrompt({
   name: 'identifyFishSpeciesPrompt',
   input: {schema: IdentifyFishSpeciesInputSchema},
   output: {schema: IdentifyFishSpeciesOutputSchema},
-  prompt: `You are an expert marine biologist specializing in identifying fish species. The fish in the photo may be in an aquarium, out of water (e.g., at a market, after being caught), or in a natural habitat.
+  prompt: `You are an expert marine biologist specializing in identifying fish species. The fish in the photo may be in an aquarium, out of water (e.g., at a market, after being caught), or in a natural habitat. The fish could be alive, or it could be dead.
 
 You will use this information to identify all distinct fish species from the provided photo. You will also do a quick preliminary check for any obvious signs of disease (like white spots, damaged fins, or unusual growths) on any of the fish.
 
