@@ -14,6 +14,7 @@ import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle, Fi
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Progress } from './ui/progress';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { FishMascot } from './fish-mascot';
 
 const MAX_IMAGE_DIMENSION = 1024; // Max width/height for the resized image
 
@@ -391,7 +392,11 @@ export function ScanForm() {
     <div className="flex flex-col gap-6">
        {isLoading ? (
         <div className="flex flex-col items-center justify-center h-96 text-center">
-            <LoaderCircle className="h-12 w-12 animate-spin text-primary mb-4" />
+            {mode === 'search' ? (
+              <LoaderCircle className="h-12 w-12 animate-spin text-primary mb-4" />
+            ) : (
+              <FishMascot className="h-24 w-24 text-primary mb-4" />
+            )}
             <p className="text-xl font-semibold mb-2">{mode === 'search' ? 'Searching...' : 'Identifying...'}</p>
             <p className="text-muted-foreground max-w-xs">{mode === 'search' ? `Our AI is looking for "${searchTerm}".` : 'Our AI is analyzing your photo. This may take a moment.'}</p>
             <div className='w-full max-w-sm mt-4'>
