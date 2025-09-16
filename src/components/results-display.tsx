@@ -645,8 +645,8 @@ export function ResultsDisplay() {
                                                             {playingAudio === messageId ? <Waves className="h-4 w-4 animate-pulse" /> : <Volume2 className="h-4 w-4" />}
                                                         </Button>
                                                     )}
-                                                    <div className={cn('max-w-[85%] p-2.5 rounded-lg', msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted/80')}>
-                                                    <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                                                    <div className={cn('max-w-[85%] p-2.5 rounded-lg prose prose-sm dark:prose-invert', msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted/80')}>
+                                                    <p className="whitespace-pre-wrap">{msg.content}</p>
                                                     </div>
                                                 </div>
                                                 )})
@@ -753,3 +753,5 @@ export function ResultsDisplay() {
     </div>
   );
 }
+
+    
