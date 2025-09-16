@@ -750,6 +750,38 @@ export function ResultsDisplay() {
         </Card>
       )}
 
+      {result.exampleImages ? (
+          <Card className="w-full shadow-lg animate-in fade-in-50 delay-200 backdrop-blur-lg">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><Images /> Example Images</CardTitle>
+              <CardDescription>AI-generated examples of a healthy {activeFish.commonName}.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {result.exampleImages.map((imgSrc, i) => (
+                <div key={i} className="aspect-video relative w-full rounded-lg overflow-hidden border">
+                  <Image src={imgSrc} alt={`Example of ${activeFish.commonName} ${i+1}`} layout="fill" objectFit="cover" />
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+      ) : (
+        <Card className="w-full shadow-lg animate-in fade-in-50 delay-200 backdrop-blur-lg">
+          <CardContent className="p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+             <div>
+                <h3 className="font-semibold">Want to see more photos?</h3>
+                <p className="text-sm text-muted-foreground">Generate AI images of a healthy {activeFish.commonName} for reference.</p>
+             </div>
+             <Button onClick={handleGetExampleImages} disabled={isFetchingExamples} variant="outline">
+                {isFetchingExamples ? (
+                    <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Generating...</>
+                ) : (
+                    <><Images className="mr-2 h-4 w-4" />See More Examples</>
+                )}
+             </Button>
+          </CardContent>
+        </Card>
+      )}
+
     </div>
   );
 }
