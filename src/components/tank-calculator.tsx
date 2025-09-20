@@ -175,7 +175,7 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
         {isLoading ? (
           <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> Calculating...</>
         ) : (
-          <><Calculator className="mr-2 h-4 w-4" /> Calculate Stocking Level</>
+          <><Calculator className="mr-2 h-4 w-4" /> Calculate Volume & Stocking</>
         )}
       </Button>
 
