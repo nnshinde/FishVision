@@ -3,7 +3,6 @@
 
 import { useState } from 'react';
 import { Button } from './ui/button';
-import { Badge } from './ui/badge';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { X, LoaderCircle, Ruler, Plus, Minus, Calculator, Droplet } from 'lucide-react';
@@ -13,6 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { FishSearch } from './fish-search';
 import { Card, CardContent } from './ui/card';
 import { Progress } from './ui/progress';
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 interface FishStock {
   species: string;
@@ -26,6 +26,7 @@ interface TankCalculatorProps {
 
 export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
   const [tankDimensions, setTankDimensions] = useState({ length: '', width: '', height: '' });
+  const [unit, setUnit] = useState<'inches' | 'cm'>('inches');
   const [fishQuantities, setFishQuantities] = useState<Record<string, number>>({});
   const [result, setResult] = useState<TankStockingResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -85,7 +86,7 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
         length: Number(length),
         width: Number(width),
         height: Number(height),
-        unit: 'inches',
+        unit: unit,
       },
       fish: fishData,
     });
@@ -114,7 +115,13 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
       
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-4">
-            <h3 className="font-semibold text-lg">1. Enter Tank Dimensions (inches)</h3>
+            <div className='flex justify-between items-center'>
+                <h3 className="font-semibold text-lg">1. Enter Tank Dimensions</h3>
+                <ToggleGroup type="single" value={unit} onValueChange={(value: 'inches' | 'cm') => value && setUnit(value)} aria-label="Units">
+                    <ToggleGroupItem value="inches" aria-label="Inches">in</ToggleGroupItem>
+                    <ToggleGroupItem value="cm" aria-label="Centimeters">cm</ToggleGroupItem>
+                </ToggleGroup>
+            </div>
             <div className="grid grid-cols-3 gap-2">
                 <div>
                 <Label htmlFor="length">Length</Label>
