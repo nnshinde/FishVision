@@ -1,13 +1,15 @@
+
 "use client";
 
 import Link from "next/link";
-import { Fish, History, Settings } from "lucide-react";
+import { Fish, History, Settings, Home } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 
 const navLinks = [
+  { href: "/", icon: Home, label: "Home" },
   { href: "/history", icon: History, label: "History" },
   { href: "/settings", icon: Settings, label: "Settings" },
 ];
@@ -30,22 +32,26 @@ export function AppHeader() {
           </span>
         </Link>
         <nav className="flex flex-1 items-center justify-end space-x-2">
-          {navLinks.map(({ href, icon: Icon, label }) => (
-            <Link key={href} href={href} passHref>
-              <Button
-                variant="ghost"
-                size="sm"
-                className={cn(
-                  "flex items-center gap-2",
-                  isMounted && pathname === href ? "bg-accent text-accent-foreground" : ""
-                )}
-                aria-label={label}
-              >
-                <Icon className="h-4 w-4" />
-                <span className="hidden sm:inline">{label}</span>
-              </Button>
-            </Link>
-          ))}
+          {navLinks.map(({ href, icon: Icon, label }) => {
+            // Special case for home to avoid matching sub-routes
+            const isActive = href === "/" ? pathname === href : pathname.startsWith(href);
+            return (
+              <Link key={href} href={href} passHref>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={cn(
+                    "flex items-center gap-2",
+                    isMounted && isActive ? "bg-accent text-accent-foreground" : ""
+                  )}
+                  aria-label={label}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span className="hidden sm:inline">{label}</span>
+                </Button>
+              </Link>
+            )
+          })}
         </nav>
       </div>
     </header>
