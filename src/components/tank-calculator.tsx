@@ -27,14 +27,21 @@ interface TankCalculatorProps {
 export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
   const [tankDimensions, setTankDimensions] = useState({ length: '', width: '', height: '' });
   const [unit, setUnit] = useState<'inches' | 'cm'>('inches');
-  const [fishQuantities, setFishQuantities] = useState<Record<string, number>>({});
+  const [fishQuantities, setFishQuantities] = useState<Record<string, number>>(() => {
+    // Initialize quantities for fish coming from other tabs
+    const initialQuantities: Record<string, number> = {};
+    fishList.forEach(fish => {
+      initialQuantities[fish] = 1;
+    });
+    return initialQuantities;
+  });
   const [result, setResult] = useState<TankStockingResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleAddFish = (fish: string) => {
     if (fish && !fishList.includes(fish)) {
-      setFishList([...fishList, fish]);
+      setFishList(prevList => [...prevList, fish]);
       setFishQuantities(prev => ({ ...prev, [fish]: 1 }));
     }
   };
@@ -54,11 +61,20 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
           ...prev,
           [species]: Math.max(1, (prev[species] || 1) + change)
       }));
+       setResult(null); // Reset result when quantities change
   };
 
   const handleDimensionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setTankDimensions(prev => ({ ...prev, [name]: value }));
+    setResult(null); // Reset result when dimensions change
+  };
+
+   const handleUnitChange = (value: 'inches' | 'cm') => {
+    if (value) {
+      setUnit(value);
+      setResult(null); // Reset result when units change
+    }
   };
 
   const handleCalculate = async () => {
@@ -99,7 +115,7 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
     setIsLoading(false);
   };
   
-  const getStockingColor = (level: number) => {
+  const getStockingColorClass = (level: number) => {
       if (level > 120) return 'bg-red-500';
       if (level > 100) return 'bg-yellow-500';
       return 'bg-primary';
@@ -116,8 +132,8 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-4">
             <div className='flex justify-between items-center'>
-                <h3 className="font-semibold text-lg">1. Enter Tank Dimensions</h3>
-                <ToggleGroup type="single" value={unit} onValueChange={(value: 'inches' | 'cm') => value && setUnit(value)} aria-label="Units">
+                <h3 className="font-semibold text-lg">1. Tank Dimensions</h3>
+                <ToggleGroup type="single" value={unit} onValueChange={handleUnitChange} aria-label="Units">
                     <ToggleGroupItem value="inches" aria-label="Inches">in</ToggleGroupItem>
                     <ToggleGroupItem value="cm" aria-label="Centimeters">cm</ToggleGroupItem>
                 </ToggleGroup>
@@ -125,48 +141,49 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
             <div className="grid grid-cols-3 gap-2">
                 <div>
                 <Label htmlFor="length">Length</Label>
-                <Input id="length" name="length" type="number" placeholder="L" value={tankDimensions.length} onChange={handleDimensionChange} />
+                <Input id="length" name="length" type="number" placeholder="e.g., 36" value={tankDimensions.length} onChange={handleDimensionChange} />
                 </div>
                 <div>
                 <Label htmlFor="width">Width</Label>
-                <Input id="width" name="width" type="number" placeholder="W" value={tankDimensions.width} onChange={handleDimensionChange} />
+                <Input id="width" name="width" type="number" placeholder="e.g., 12" value={tankDimensions.width} onChange={handleDimensionChange} />
                 </div>
                 <div>
                 <Label htmlFor="height">Height</Label>
-                <Input id="height" name="height" type="number" placeholder="H" value={tankDimensions.height} onChange={handleDimensionChange} />
+                <Input id="height" name="height" type="number" placeholder="e.g., 16" value={tankDimensions.height} onChange={handleDimensionChange} />
                 </div>
             </div>
         </div>
 
         <div className="space-y-4">
-            <h3 className="font-semibold text-lg">2. Add Your Fish</h3>
+            <h3 className="font-semibold text-lg">2. Your Fish</h3>
             <FishSearch onAddFish={handleAddFish} />
         </div>
       </div>
 
       <div>
-        <h3 className="font-semibold text-lg mb-2">Your Fish List</h3>
-        <div className="p-4 bg-muted/50 rounded-lg min-h-[100px] space-y-3">
+        <div className="p-4 bg-muted/50 rounded-lg min-h-[120px] space-y-3">
           {fishList.length > 0 ? (
             fishList.map(fish => (
-              <div key={fish} className="flex justify-between items-center bg-background p-2 rounded-md">
-                <span className="font-medium">{fish}</span>
+              <div key={fish} className="flex justify-between items-center bg-background p-2 rounded-md shadow-sm">
+                <span className="font-medium flex-1 truncate pr-2">{fish}</span>
                 <div className="flex items-center gap-2">
-                  <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => handleQuantityChange(fish, -1)}>
+                  <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => handleQuantityChange(fish, -1)}>
                     <Minus className="h-4 w-4" />
                   </Button>
-                  <span className="w-6 text-center">{fishQuantities[fish] || 1}</span>
-                   <Button size="icon" variant="outline" className="h-6 w-6" onClick={() => handleQuantityChange(fish, 1)}>
+                  <span className="w-8 text-center font-bold">{fishQuantities[fish] || 1}</span>
+                   <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => handleQuantityChange(fish, 1)}>
                     <Plus className="h-4 w-4" />
                   </Button>
-                  <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => handleRemoveFish(fish)}>
+                  <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => handleRemoveFish(fish)}>
                     <X className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
             ))
           ) : (
-            <p className="text-center text-muted-foreground text-sm py-4">Add fish to calculate your tank's stocking level.</p>
+            <div className="flex items-center justify-center h-full py-8">
+                <p className="text-center text-muted-foreground text-sm">Add fish to calculate your tank's stocking level.</p>
+            </div>
           )}
         </div>
       </div>
@@ -187,8 +204,16 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
                 <div className="text-center space-y-2">
                     <p className="text-muted-foreground">Estimated Stocking Level</p>
                     <p className="text-4xl font-bold">{result.stockingLevelPercent}%</p>
-                    <Progress value={result.stockingLevelPercent} className="h-4 [&>div]:bg-primary" indicatorClassName={getStockingColor(result.stockingLevelPercent)} />
-                    <p className="font-semibold">{result.stockingLevel}</p>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Progress value={result.stockingLevelPercent > 150 ? 150 : result.stockingLevelPercent} className="h-4" indicatorClassName={getStockingColorClass(result.stockingLevelPercent)} />
+                        </TooltipTrigger>
+                        <TooltipContent>
+                           <p>{result.stockingLevel}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
                 </div>
 
                 <div className="text-center">
@@ -199,18 +224,15 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
                 </div>
 
                 <Alert>
-                    <AlertTitle className="font-bold">Summary</AlertTitle>
-                    <AlertDescription>{result.summary}</AlertDescription>
+                    <AlertTitle className="font-bold">{result.stockingLevel}: {result.summary}</AlertTitle>
+                    {result.recommendations && result.recommendations.length > 0 && (
+                        <AlertDescription>
+                            <ul className="list-disc list-outside pl-5 mt-2 space-y-1">
+                                {result.recommendations.map((rec, i) => <li key={i}>{rec}</li>)}
+                            </ul>
+                        </AlertDescription>
+                    )}
                 </Alert>
-
-                {result.recommendations && result.recommendations.length > 0 && (
-                    <div>
-                        <h4 className="font-semibold mb-2">Recommendations:</h4>
-                        <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
-                            {result.recommendations.map((rec, i) => <li key={i}>{rec}</li>)}
-                        </ul>
-                    </div>
-                )}
             </CardContent>
         </Card>
       )}
