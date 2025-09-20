@@ -187,7 +187,7 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
         </div>
       </div>
       
-      <Button onClick={handleCalculate} disabled={isCalculationDisabled} className="w-full h-12 text-base">
+      <Button onClick={handleCalculate} disabled={isCalculationDisabled} className="w-full h-10 sm:h-12 text-base">
         {isLoading ? (
           <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> Calculating...</>
         ) : (

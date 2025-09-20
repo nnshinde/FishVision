@@ -411,7 +411,7 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
                     <div className="text-center text-muted-foreground p-4">
                         <UploadCloud className="mx-auto h-12 w-12 mb-2" />
                         <p className="font-semibold">Click to upload or drag & drop</p>
-                        <p className="text-sm mt-1">Or press <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">Ctrl</kbd> + <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">V</kbd> to paste</p>
+                        <p className="text-sm mt-1">Or paste from clipboard</p>
                         <p className="text-xs mt-2">PNG, JPG, or WEBP</p>
                     </div>
                     )}
@@ -468,13 +468,13 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
                  </Button>
              )}
              {mode === 'camera' && !preview && (
-                 <Button onClick={handleCapture} disabled={isLoading || !hasCameraPermission} className="w-full flex-1 h-12 text-base bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-md hover:shadow-lg transition-all">
+                 <Button onClick={handleCapture} disabled={isLoading || !hasCameraPermission} className="w-full flex-1 h-10 sm:h-12 text-base bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-md hover:shadow-lg transition-all">
                      <Camera className="mr-2 h-5 w-5" />
                      Capture Photo
                  </Button>
              )}
              {(mode === 'upload' || (mode ==='camera' && preview)) && (
-                <Button onClick={handleScan} disabled={isScanDisabled} className="w-full flex-1 h-12 text-base bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-md hover:shadow-lg transition-all">
+                <Button onClick={handleScan} disabled={isScanDisabled} className="w-full flex-1 h-10 sm:h-12 text-base bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-md hover:shadow-lg transition-all">
                     <ScanLine className="mr-2 h-5 w-5" />
                     Analyze & Identify
                 </Button>

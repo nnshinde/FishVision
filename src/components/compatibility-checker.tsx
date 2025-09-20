@@ -91,7 +91,7 @@ export function CompatibilityChecker({ fishList, setFishList }: CompatibilityChe
         </div>
       </div>
       
-      <Button onClick={handleCheckCompatibility} disabled={isLoading || fishList.length < 2} className="w-full h-12 text-base">
+      <Button onClick={handleCheckCompatibility} disabled={isLoading || fishList.length < 2} className="w-full h-10 sm:h-12 text-base">
         {isLoading ? (
           <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> Checking...</>
         ) : (

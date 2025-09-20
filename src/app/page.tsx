@@ -39,7 +39,7 @@ export default function Home() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full max-w-4xl mx-auto">
-          <TabsList className="grid w-full grid-cols-3 h-14">
+          <TabsList className="grid w-full grid-cols-3 h-12 sm:h-14">
             <TabsTrigger value="scan" className="h-full text-sm sm:text-base">
               <ScanLine className="mr-2 h-5 w-5" /> Scan
             </TabsTrigger>

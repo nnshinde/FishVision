@@ -38,8 +38,8 @@ export function FishSearch({ onAddFish }: FishSearchProps) {
         className="text-base md:text-sm"
       />
       <Button onClick={handleAdd} aria-label="Add fish" disabled={!searchTerm.trim()}>
-        <Plus className="h-4 w-4" />
-        <span className="hidden sm:inline ml-2">Add</span>
+        <Plus className="h-4 w-4 sm:mr-2" />
+        <span className="hidden sm:inline">Add</span>
       </Button>
     </div>
   );
