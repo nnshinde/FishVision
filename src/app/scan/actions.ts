@@ -7,12 +7,16 @@ import { chatAboutFish } from '@/ai/flows/chat-about-fish';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { getFishProfile } from '@/ai/flows/get-fish-profile';
 import { getExampleFishImages } from '@/ai/flows/get-example-fish-images';
-import type { ScanResult, DiseaseInfo, FishProfile, SpeciesGuess } from '@/lib/types';
+import { checkFishCompatibility } from '@/ai/flows/check-fish-compatibility';
+import { calculateTankStocking } from '@/ai/flows/calculate-tank-stocking';
+import type { ScanResult, DiseaseInfo, FishProfile, SpeciesGuess, CompatibilityResult, TankStockingResult } from '@/lib/types';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
 import type { DetectFishDiseasesInput } from '@/ai/flows/detect-fish-diseases';
 import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
 import type { GetFishProfileInput } from '@/ai/flows/get-fish-profile';
 import type { GetExampleFishImagesInput } from '@/ai/flows/get-example-fish-images';
+import type { CheckFishCompatibilityInput } from '@/ai/flows/check-fish-compatibility';
+import type { CalculateTankStockingInput } from '@/ai/flows/calculate-tank-stocking';
 
 
 export async function performSpeciesIdentification(
@@ -177,6 +181,41 @@ export async function searchFishByName(
     console.error('Search Fish By Name Error:', e);
     const errorMessage =
       e instanceof Error ? e.message : 'An unknown error occurred during search.';
+    return { success: false, error: errorMessage };
+  }
+}
+
+
+export async function performCompatibilityCheck(
+  input: CheckFishCompatibilityInput
+): Promise<{ success: boolean; data?: CompatibilityResult[]; error?: string }> {
+  if (!input.species || input.species.length < 2) {
+    return { success: false, error: 'Please select at least two fish to check compatibility.' };
+  }
+
+  try {
+    const result = await checkFishCompatibility(input);
+    return { success: true, data: result.compatibilityResults };
+  } catch (e) {
+    console.error('Compatibility Check Error:', e);
+    const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred during compatibility check.';
+    return { success: false, error: errorMessage };
+  }
+}
+
+export async function performStockingCalculation(
+  input: CalculateTankStockingInput
+): Promise<{ success: boolean; data?: TankStockingResult; error?: string }> {
+  if (!input.tankDetails.length || !input.tankDetails.width || !input.tankDetails.height || !input.fish.length) {
+    return { success: false, error: 'Please provide tank dimensions and at least one fish.' };
+  }
+
+  try {
+    const result = await calculateTankStocking(input);
+    return { success: true, data: result };
+  } catch (e) {
+    console.error('Tank Stocking Calculation Error:', e);
+    const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred during calculation.';
     return { success: false, error: errorMessage };
   }
 }

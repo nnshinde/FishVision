@@ -1,0 +1,76 @@
+
+'use server';
+
+/**
+ * @fileOverview Calculates aquarium stocking levels based on tank dimensions and fish species.
+ *
+ * - calculateTankStocking - A function that handles the stocking calculation.
+ * - CalculateTankStockingInput - The input type for the function.
+ * - CalculateTankStockingOutput - The return type for the function.
+ */
+
+import { ai } from '@/ai/genkit';
+import { z } from 'genkit';
+
+const FishInputSchema = z.object({
+  species: z.string().describe('The common name of the fish.'),
+  quantity: z.number().int().positive().describe('The number of fish of this species.'),
+});
+
+const CalculateTankStockingInputSchema = z.object({
+  tankDetails: z.object({
+    length: z.number().positive().describe('The length of the tank in inches.'),
+    width: z.number().positive().describe('The width of the tank in inches.'),
+    height: z.number().positive().describe('The height of the tank in inches.'),
+    unit: z.enum(['inches']).default('inches'),
+  }),
+  fish: z.array(FishInputSchema).describe('An array of fish species and their quantities.'),
+});
+export type CalculateTankStockingInput = z.infer<typeof CalculateTankStockingInputSchema>;
+
+const CalculateTankStockingOutputSchema = z.object({
+  totalVolume: z.number().describe('The calculated total volume of the tank in gallons.'),
+  stockingLevelPercent: z.number().int().describe('The calculated stocking level as a percentage (e.g., 85 for 85%).'),
+  stockingLevel: z.enum(['Understocked', 'Good', 'Slightly Overstocked', 'Overstocked']).describe('A qualitative assessment of the stocking level.'),
+  summary: z.string().describe('A brief, one-sentence summary of the stocking situation.'),
+  recommendations: z.array(z.string()).describe('A list of actionable recommendations to improve the stocking situation, if necessary.'),
+});
+export type TankStockingResult = z.infer<typeof CalculateTankStockingOutputSchema>;
+
+export async function calculateTankStocking(input: CalculateTankStockingInput): Promise<TankStockingResult> {
+  return calculateTankStockingFlow(input);
+}
+
+const prompt = ai.definePrompt({
+  name: 'calculateTankStockingPrompt',
+  input: { schema: CalculateTankStockingInputSchema },
+  output: { schema: CalculateTankStockingOutputSchema },
+  prompt: `You are an expert aquarist and mathematician. Your task is to calculate an aquarium's stocking level.
+
+First, calculate the tank volume in gallons. The volume in cubic inches is (length * width * height), and 1 US gallon is 231 cubic inches.
+
+Next, analyze the provided fish list and their quantities. Based on the adult size, bioload, and activity level of each species, calculate a total stocking percentage for the calculated tank volume. Use the general rule of "one inch of fish per gallon" as a baseline, but apply your expert knowledge for more nuanced calculations (e.g., slim-bodied vs. deep-bodied fish, territorial needs, bioload differences).
+
+- Below 80% is 'Understocked'.
+- 80-100% is 'Good'.
+- 101-120% is 'Slightly Overstocked'.
+- Above 120% is 'Overstocked'.
+
+Finally, provide a concise summary and actionable recommendations if the tank is overstocked (e.g., "Consider rehoming the Oscar or upgrading to a larger tank"). If stocking is good or understocked, provide a positive confirmation.
+
+Tank Details: {{{json tankDetails}}}
+Fish List: {{{json fish}}}
+`,
+});
+
+const calculateTankStockingFlow = ai.defineFlow(
+  {
+    name: 'calculateTankStockingFlow',
+    inputSchema: CalculateTankStockingInputSchema,
+    outputSchema: CalculateTankStockingOutputSchema,
+  },
+  async (input) => {
+    const { output } = await prompt(input);
+    return output!;
+  }
+);

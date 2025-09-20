@@ -8,3 +8,5 @@ import '@/ai/flows/chat-about-fish.ts';
 import '@/ai/flows/text-to-speech.ts';
 import '@/ai/flows/get-fish-profile.ts';
 import '@/ai/flows/get-example-fish-images.ts';
+import '@/ai/flows/check-fish-compatibility.ts';
+import '@/ai/flows/calculate-tank-stocking.ts';

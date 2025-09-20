@@ -44,3 +44,18 @@ export interface ScanResult {
   exampleImages: string[] | null;
   isSearchResult?: boolean;
 }
+
+export interface CompatibilityResult {
+  fish1: string;
+  fish2: string;
+  compatibility: 'Compatible' | 'Caution' | 'Incompatible';
+  reason: string;
+}
+
+export interface TankStockingResult {
+  totalVolume: number;
+  stockingLevelPercent: number;
+  stockingLevel: 'Understocked' | 'Good' | 'Slightly Overstocked' | 'Overstocked';
+  summary: string;
+  recommendations: string[];
+}

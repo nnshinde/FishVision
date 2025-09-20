@@ -1,70 +1,70 @@
 
 'use client';
 
-import { Button } from "@/components/ui/button";
-import { FishkeepersClubLogo } from "@/components/logo";
-import Link from "next/link";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { LoaderCircle } from "lucide-react";
+import { useState } from 'react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ScanLine, Users, Ruler } from 'lucide-react';
+import { ScanForm } from '@/components/scan-form';
+import { CompatibilityChecker } from '@/components/compatibility-checker';
+import { TankCalculator } from '@/components/tank-calculator';
 
 export default function Home() {
-  const [isNavigatingToScan, setIsNavigatingToScan] = useState(false);
-  const router = useRouter();
+  const [fishList, setFishList] = useState<string[]>([]);
+  const [activeTab, setActiveTab] = useState('scan');
 
-  const handleScanClick = () => {
-    setIsNavigatingToScan(true);
-    // The navigation will start, and the component will unmount,
-    // so we don't need to worry about turning the loader off.
-    router.push('/scan');
+  // Callback function to add fish from ScanForm to the list
+  const handleScanComplete = (scannedFish: string[]) => {
+    const newFishList = [...fishList];
+    scannedFish.forEach(fish => {
+      if (!newFishList.includes(fish)) {
+        newFishList.push(fish);
+      }
+    });
+    setFishList(newFishList);
+    // Optionally switch to the compatibility tab after a scan
+    setActiveTab('compatibility');
   };
 
   return (
-    <div className="flex flex-1 items-center justify-center aquatic-gradient text-white relative overflow-hidden">
-      <div className="container mx-auto px-4 py-12 sm:py-20 z-10">
-        <div className="flex flex-col items-center max-w-3xl mx-auto text-center">
-          
-          <header className="flex flex-col items-center justify-center gap-4 mb-8">
-            <FishkeepersClubLogo className="h-8 text-white" />
-          </header>
-
-          <main className="flex flex-col items-center gap-8">
-            <div className="flex flex-col gap-4">
-              <h1 className="text-4xl sm:text-5xl font-bold tracking-tight">
-                AI Fish Health Scanner
-              </h1>
-              <p className="text-lg sm:text-xl text-teal-100 max-w-2xl">
-                Your expert aquarist, right in your pocket. Snap a photo to identify species, detect diseases, and get care advice.
-              </p>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-4 w-full max-w-sm mx-auto">
-              <Button 
-                size="lg" 
-                className="w-full h-14 text-lg bg-accent hover:bg-accent/90 text-accent-foreground font-semibold shadow-lg"
-                onClick={handleScanClick}
-                disabled={isNavigatingToScan}
-              >
-                {isNavigatingToScan ? (
-                  <LoaderCircle className="h-6 w-6 animate-spin" />
-                ) : (
-                  'Scan Your First Fish'
-                )}
-              </Button>
-              <Link href="/history" passHref className="w-full sm:w-auto">
-                <Button 
-                  variant="outline" 
-                  size="lg" 
-                  className="w-full h-14 text-lg bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white"
-                  disabled={isNavigatingToScan}
-                >
-                  View History
-                </Button>
-              </Link>
-            </div>
-          </main>
-          
+    <div className="flex-1 page-background">
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex flex-col items-center text-center mb-8">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-glass">
+            AI Aquarist Toolkit
+          </h1>
+          <p className="text-lg sm:text-xl text-teal-100/90 max-w-2xl mt-2">
+            Identify fish, check compatibility, and calculate your tank needs—all in one place.
+          </p>
         </div>
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full max-w-4xl mx-auto">
+          <TabsList className="grid w-full grid-cols-3 h-14">
+            <TabsTrigger value="scan" className="h-full text-sm sm:text-base">
+              <ScanLine className="mr-2 h-5 w-5" /> Scan
+            </TabsTrigger>
+            <TabsTrigger value="compatibility" className="h-full text-sm sm:text-base">
+              <Users className="mr-2 h-5 w-5" /> Compatibility
+            </TabsTrigger>
+            <TabsTrigger value="calculator" className="h-full text-sm sm:text-base">
+              <Ruler className="mr-2 h-5 w-5" /> Tank Calculator
+            </TabsTrigger>
+          </TabsList>
+          
+          <Card className="mt-4 shadow-lg">
+            <CardContent className="p-4 sm:p-6">
+              <TabsContent value="scan">
+                <ScanForm onScanComplete={handleScanComplete} />
+              </TabsContent>
+              <TabsContent value="compatibility">
+                <CompatibilityChecker fishList={fishList} setFishList={setFishList} />
+              </TabsContent>
+              <TabsContent value="calculator">
+                <TankCalculator fishList={fishList} setFishList={setFishList} />
+              </TabsContent>
+            </CardContent>
+          </Card>
+        </Tabs>
       </div>
     </div>
   );
