@@ -51,11 +51,3 @@ export interface CompatibilityResult {
   compatibility: 'Compatible' | 'Caution' | 'Incompatible';
   reason: string;
 }
-
-export interface TankStockingResult {
-  totalVolume: number;
-  stockingLevelPercent: number;
-  stockingLevel: 'Understocked' | 'Good' | 'Slightly Overstocked' | 'Overstocked' | 'N/A';
-  summary: string;
-  recommendations: string[];
-}
