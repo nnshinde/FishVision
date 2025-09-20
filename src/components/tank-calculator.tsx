@@ -13,6 +13,7 @@ import { FishSearch } from './fish-search';
 import { Card, CardContent } from './ui/card';
 import { Progress } from './ui/progress';
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tooltip, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 
 interface FishStock {
   species: string;
@@ -84,10 +85,6 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
       setError('Please enter all tank dimensions.');
       return;
     }
-    if (fishList.length === 0) {
-      setError('Please add at least one fish.');
-      return;
-    }
     
     setIsLoading(true);
     setResult(null);
@@ -120,6 +117,8 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
       if (level > 100) return 'bg-yellow-500';
       return 'bg-primary';
   }
+  
+  const isCalculationDisabled = !tankDimensions.length || !tankDimensions.width || !tankDimensions.height || isLoading;
 
   return (
     <div className="space-y-6">
@@ -182,13 +181,13 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
             ))
           ) : (
             <div className="flex items-center justify-center h-full py-8">
-                <p className="text-center text-muted-foreground text-sm">Add fish to calculate your tank's stocking level.</p>
+                <p className="text-center text-muted-foreground text-sm">Add fish to calculate your tank's stocking level, or calculate volume alone.</p>
             </div>
           )}
         </div>
       </div>
       
-      <Button onClick={handleCalculate} disabled={isLoading || fishList.length === 0} className="w-full h-12 text-base">
+      <Button onClick={handleCalculate} disabled={isCalculationDisabled} className="w-full h-12 text-base">
         {isLoading ? (
           <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> Calculating...</>
         ) : (
@@ -202,29 +201,30 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
         <Card className="shadow-sm animate-in fade-in-50">
             <CardContent className="p-6 space-y-4">
                 <div className="text-center space-y-2">
-                    <p className="text-muted-foreground">Estimated Stocking Level</p>
-                    <p className="text-4xl font-bold">{result.stockingLevelPercent}%</p>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Progress value={result.stockingLevelPercent > 150 ? 150 : result.stockingLevelPercent} className="h-4" indicatorClassName={getStockingColorClass(result.stockingLevelPercent)} />
-                        </TooltipTrigger>
-                        <TooltipContent>
-                           <p>{result.stockingLevel}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                </div>
-
-                <div className="text-center">
-                  <p className="flex items-center justify-center gap-2 text-muted-foreground">
-                    <Droplet className="h-4 w-4"/>
-                    <span>Tank Volume: ~{result.totalVolume.toFixed(1)} gallons</span>
-                  </p>
+                     <p className="flex items-center justify-center gap-2 text-muted-foreground">
+                        <Droplet className="h-4 w-4"/>
+                        <span>Tank Volume: ~{result.totalVolume.toFixed(1)} gallons</span>
+                    </p>
+                    {fishList.length > 0 && (
+                        <>
+                            <p className="text-muted-foreground">Estimated Stocking Level</p>
+                            <p className="text-4xl font-bold">{result.stockingLevelPercent}%</p>
+                             <TooltipProvider>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                    <Progress value={result.stockingLevelPercent > 150 ? 150 : result.stockingLevelPercent} className="h-4" indicatorClassName={getStockingColorClass(result.stockingLevelPercent)} />
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                    <p>{result.stockingLevel}</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            </TooltipProvider>
+                        </>
+                    )}
                 </div>
 
                 <Alert>
-                    <AlertTitle className="font-bold">{result.stockingLevel}: {result.summary}</AlertTitle>
+                    <AlertTitle className="font-bold">{result.summary}</AlertTitle>
                     {result.recommendations && result.recommendations.length > 0 && (
                         <AlertDescription>
                             <ul className="list-disc list-outside pl-5 mt-2 space-y-1">

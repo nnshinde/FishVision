@@ -206,8 +206,8 @@ export async function performCompatibilityCheck(
 export async function performStockingCalculation(
   input: CalculateTankStockingInput
 ): Promise<{ success: boolean; data?: TankStockingResult; error?: string }> {
-  if (!input.tankDetails.length || !input.tankDetails.width || !input.tankDetails.height || !input.fish.length) {
-    return { success: false, error: 'Please provide tank dimensions and at least one fish.' };
+  if (!input.tankDetails.length || !input.tankDetails.width || !input.tankDetails.height) {
+    return { success: false, error: 'Please provide all tank dimensions.' };
   }
 
   try {

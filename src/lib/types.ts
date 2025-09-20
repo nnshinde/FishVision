@@ -55,7 +55,7 @@ export interface CompatibilityResult {
 export interface TankStockingResult {
   totalVolume: number;
   stockingLevelPercent: number;
-  stockingLevel: 'Understocked' | 'Good' | 'Slightly Overstocked' | 'Overstocked';
+  stockingLevel: 'Understocked' | 'Good' | 'Slightly Overstocked' | 'Overstocked' | 'N/A';
   summary: string;
   recommendations: string[];
 }
