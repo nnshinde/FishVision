@@ -21,8 +21,6 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 import Link from 'next/link';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from './ui/sheet';
-import { ScrollArea } from './ui/scroll-area';
 
 // Speech Recognition setup
 const SpeechRecognition =
@@ -117,7 +115,7 @@ export function ResultsDisplay() {
   }
 
   const handleSaveToHistory = () => {
-    if (result) {
+    if (result && !result.isSearchResult) {
       saveScanToHistory(result);
       setIsSaved(true);
       const updatedHistory = getHistory();
@@ -388,10 +386,10 @@ export function ResultsDisplay() {
          <CardHeader>
           <HelpCircle className="mx-auto h-12 w-12 text-muted-foreground" />
           <CardTitle>No Result Found</CardTitle>
-          <CardDescription>We couldn't find any scan data. Please scan a fish to see the results.</CardDescription>
+          <CardDescription>We couldn't find any scan or search data. Please scan a fish to see the results.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Button onClick={() => router.push('/scan')}>Scan a Fish</Button>
+          <Button onClick={() => router.push('/')}>Back to Home</Button>
         </CardContent>
       </Card>
     );
@@ -412,7 +410,7 @@ export function ResultsDisplay() {
       suggestions.push(`Treatment for ${result.diseaseInfo.name}?`);
   }
 
-  const canNavigate = history.length > 1 && currentIndex !== -1;
+  const canNavigate = history.length > 1 && currentIndex !== -1 && !result.isSearchResult;
   const severityColor = result.diseaseInfo?.severity === 'Serious Issue' ? 'text-destructive' : result.diseaseInfo?.severity === 'Mild Concern' ? 'text-amber-600' : 'text-muted-foreground';
 
   return (
@@ -425,7 +423,7 @@ export function ResultsDisplay() {
             <CardDescription className="mt-1 sm:mt-2">{result.isSearchResult ? `Showing results for "${activeFish.commonName}"` : `Scan from ${new Date(result.timestamp).toLocaleString()}`}</CardDescription>
           </div>
           <div className="flex w-full sm:w-auto justify-start sm:justify-end gap-2">
-              {canNavigate && !result.isSearchResult && (
+              {canNavigate && (
                   <>
                       <Button variant="outline" size="icon" onClick={() => navigateHistory('prev')} aria-label="Previous Scan">
                           <ArrowLeft className="h-4 w-4" />
@@ -435,7 +433,7 @@ export function ResultsDisplay() {
                       </Button>
                   </>
               )}
-              <Button onClick={() => router.push('/scan')} className="flex-1 sm:w-auto">
+              <Button onClick={() => router.push('/')} className="flex-1 sm:w-auto">
                   {result.isSearchResult ? <Search className="mr-2 h-4 w-4" /> : <ScanLine className="mr-2 h-4 w-4" />}
                   {result.isSearchResult ? 'New Search' : 'New Scan'}
               </Button>
@@ -486,7 +484,7 @@ export function ResultsDisplay() {
                             <h3 className="font-semibold flex items-center gap-2 text-lg"><Stethoscope className="h-5 w-5" /> Health Status</h3>
                              {result.diseaseDetected === null && (
                                 <div className="pt-2 space-y-2">
-                                     {result.healthCheckRecommended && (
+                                     {result.healthCheckRecommended && !result.isSearchResult && (
                                         <Alert variant="default" className="bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200">
                                             <ShieldAlert className="h-4 w-4 !text-amber-600 dark:!text-amber-400" />
                                             <AlertTitle className="font-semibold text-amber-800 dark:text-amber-300">Health Check Recommended</AlertTitle>
@@ -590,12 +588,14 @@ export function ResultsDisplay() {
              <Link href="/disclaimer" className="text-xs text-muted-foreground hover:text-foreground underline">
                 Read Disclaimer
              </Link>
-            <div className="flex gap-2">
-                <Button onClick={handleSaveToHistory} disabled={isSaved} variant="outline" className="w-full sm:w-auto">
-                  <Save className="mr-2 h-4 w-4" />
-                  {isSaved ? 'Saved' : 'Save Result'}
-                </Button>
-            </div>
+             {!result.isSearchResult && (
+                <div className="flex gap-2">
+                    <Button onClick={handleSaveToHistory} disabled={isSaved} variant="outline" className="w-full sm:w-auto">
+                    <Save className="mr-2 h-4 w-4" />
+                    {isSaved ? 'Saved' : 'Save Result'}
+                    </Button>
+                </div>
+            )}
         </CardFooter>
       </Card>
       
@@ -752,7 +752,7 @@ export function ResultsDisplay() {
         </Card>
       )}
 
-      {isFetchingExamples ? (
+      {!result.isSearchResult && (isFetchingExamples ? (
           <Card className="w-full shadow-lg animate-in fade-in-50 delay-200 backdrop-blur-lg">
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Images /> Example Images</CardTitle>
@@ -794,7 +794,7 @@ export function ResultsDisplay() {
              </Button>
           </CardContent>
         </Card>
-      )}
+      ))}
 
     </div>
   );
