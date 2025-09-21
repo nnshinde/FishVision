@@ -20,7 +20,7 @@ import { performChat, performHealthAnalysis, performTextToSpeech, performGetFish
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
-import { Tooltip, TooltipProvider, TooltipTrigger } from './ui/tooltip';
+import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from './ui/tooltip';
 import Link from 'next/link';
 
 // Speech Recognition setup
@@ -483,7 +483,7 @@ export function ResultsDisplay() {
   }
 
   const canNavigate = history.length > 1 && currentIndex !== -1 && !result.isSearchResult;
-  const severityColor = result.diseaseInfo?.severity === 'Mild Concern' ? 'text-amber-600' : 'text-muted-foreground';
+  const severityColor = result.diseaseInfo?.severity === 'Mild Concern' ? 'text-amber-600 dark:text-amber-400' : 'text-destructive-foreground';
 
   return (
     <div className="space-y-6">
@@ -519,7 +519,7 @@ export function ResultsDisplay() {
               </div>
             )}
 
-            {result.speciesGuesses.length > 1 && (
+            {result.speciesGuesses.length > 1 && !result.isSearchResult && (
                 <div className="text-center">
                     <p className="text-sm text-muted-foreground">
                         Fish {currentSlide + 1} of {result.speciesGuesses.length}
@@ -596,8 +596,8 @@ export function ResultsDisplay() {
                                 <div>
                                   <div className="flex justify-between items-center mb-2">
                                      <p className="font-bold text-lg">{result.diseaseInfo.name}</p>
-                                     <Badge variant={result.diseaseInfo.severity === 'Serious Issue' ? "destructive" : "secondary"}>
-                                        <span className={result.diseaseInfo.severity === 'Mild Concern' ? severityColor : ''}>{result.diseaseInfo.severity}</span>
+                                     <Badge variant={result.diseaseInfo.severity === 'Serious Issue' ? "destructive" : "secondary"} className={cn(result.diseaseInfo.severity === 'Mild Concern' && 'bg-amber-500 hover:bg-amber-600 text-white')}>
+                                        {result.diseaseInfo.severity}
                                      </Badge>
                                   </div>
                                   <div className="space-y-3 text-sm">
@@ -655,7 +655,7 @@ export function ResultsDisplay() {
                       </CarouselItem>
                   ))}
               </CarouselContent>
-              {result.speciesGuesses.length > 1 && (
+              {result.speciesGuesses.length > 1 && !result.isSearchResult && (
                   <>
                       <CarouselPrevious className="absolute left-[-20px] top-1/2 -translate-y-1/2" />
                       <CarouselNext className="absolute right-[-20px] top-1/2 -translate-y-1/2" />
@@ -879,9 +879,3 @@ export function ResultsDisplay() {
     </div>
   );
 }
-
-    
-
-    
-
-    

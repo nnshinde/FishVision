@@ -12,9 +12,9 @@ import { performSpeciesIdentification, searchFishByName } from '@/app/scan/actio
 import { useToast } from '@/hooks/use-toast';
 import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle, Fish, Info, Video, Search, ScanLine } from 'lucide-react';
 import { Progress } from './ui/progress';
-import { FishMascot } from './fish-mascot';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from '@/lib/utils';
+import { FishSilhouette } from './fish-silhouette';
 
 const MAX_IMAGE_DIMENSION = 1024; // Max width/height for the resized image
 
@@ -370,7 +370,7 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
     <div className="flex flex-col gap-6">
        {isLoading ? (
         <div className="flex flex-col items-center justify-center h-96 text-center">
-            <FishMascot className="h-24 w-24 text-primary mb-4" />
+            <FishSilhouette className="h-24 w-auto text-primary mb-4" />
             <p className="text-xl font-semibold mb-2">Identifying...</p>
             <p className="text-muted-foreground max-w-xs">Our AI is analyzing your photo. This may take a moment.</p>
             <div className='w-full max-w-sm mt-4'>
