@@ -8,13 +8,15 @@ import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { getFishProfile } from '@/ai/flows/get-fish-profile';
 import { getExampleFishImages } from '@/ai/flows/get-example-fish-images';
 import { checkFishCompatibility } from '@/ai/flows/check-fish-compatibility';
-import type { ScanResult, DiseaseInfo, FishProfile, SpeciesGuess, CompatibilityResult } from '@/lib/types';
+import { bulkSearchFish } from '@/ai/flows/bulk-fish-search';
+import type { ScanResult, DiseaseInfo, FishProfile, SpeciesGuess, CompatibilityResult, FishSearchResult } from '@/lib/types';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
 import type { DetectFishDiseasesInput } from '@/ai/flows/detect-fish-diseases';
 import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
 import type { GetFishProfileInput } from '@/ai/flows/get-fish-profile';
 import type { GetExampleFishImagesInput } from '@/ai/flows/get-example-fish-images';
 import type { CheckFishCompatibilityInput } from '@/ai/flows/check-fish-compatibility';
+import type { BulkSearchFishInput } from '@/ai/flows/bulk-fish-search';
 
 
 export async function performSpeciesIdentification(
@@ -197,6 +199,23 @@ export async function performCompatibilityCheck(
   } catch (e) {
     console.error('Compatibility Check Error:', e);
     const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred during compatibility check.';
+    return { success: false, error: errorMessage };
+  }
+}
+
+export async function performBulkFishSearch(
+  input: BulkSearchFishInput
+): Promise<{ success: boolean; data?: FishSearchResult[]; error?: string }> {
+  if (!input.searchText) {
+    return { success: false, error: 'Please enter at least one fish name to search.' };
+  }
+
+  try {
+    const result = await bulkSearchFish(input);
+    return { success: true, data: result.results };
+  } catch (e) {
+    console.error('Bulk Fish Search Error:', e);
+    const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred during the bulk search.';
     return { success: false, error: errorMessage };
   }
 }

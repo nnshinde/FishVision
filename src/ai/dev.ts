@@ -9,3 +9,4 @@ import '@/ai/flows/text-to-speech.ts';
 import '@/ai/flows/get-fish-profile.ts';
 import '@/ai/flows/get-example-fish-images.ts';
 import '@/ai/flows/check-fish-compatibility.ts';
+import '@/ai/flows/bulk-fish-search.ts';

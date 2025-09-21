@@ -53,4 +53,10 @@ export interface CompatibilityResult {
   reason: string;
 }
 
-    
+export interface FishSearchResult {
+  originalQuery: string;
+  commonName: string;
+  scientificName: string;
+  imageUrl: string;
+  status: 'found' | 'not_found';
+}
