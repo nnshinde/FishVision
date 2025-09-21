@@ -385,10 +385,10 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
       <>
         <Tabs value={mode} onValueChange={handleTabChange} className="w-full">
           <TabsList className="grid w-full grid-cols-2 bg-transparent p-0 border-b rounded-none">
-              <TabsTrigger value="upload" disabled={isLoading} className="bg-transparent shadow-none border-b-2 border-transparent rounded-none data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:text-primary data-[state=active]:font-semibold">
+              <TabsTrigger value="upload" disabled={isLoading} className="text-muted-foreground data-[state=active]:text-primary bg-transparent shadow-none border-b-2 border-transparent rounded-none data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:font-semibold">
                   <UploadCloud className="mr-2 h-4 w-4" /> Upload
               </TabsTrigger>
-              <TabsTrigger value="camera" disabled={isLoading} className="bg-transparent shadow-none border-b-2 border-transparent rounded-none data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:text-primary data-[state=active]:font-semibold">
+              <TabsTrigger value="camera" disabled={isLoading} className="text-muted-foreground data-[state=active]:text-primary bg-transparent shadow-none border-b-2 border-transparent rounded-none data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:font-semibold">
                   <Camera className="mr-2 h-4 w-4" /> Camera
               </TabsTrigger>
           </TabsList>
@@ -486,5 +486,7 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
     </div>
   );
 }
+
+    
 
     
