@@ -14,6 +14,7 @@ import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle, Fi
 import { Progress } from './ui/progress';
 import { FishMascot } from './fish-mascot';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from '@/lib/utils';
 
 const MAX_IMAGE_DIMENSION = 1024; // Max width/height for the resized image
 
@@ -383,11 +384,11 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
       ) : (
       <>
         <Tabs value={mode} onValueChange={handleTabChange} className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="upload" disabled={isLoading}>
+          <TabsList className="grid w-full grid-cols-2 bg-transparent p-0 border-b rounded-none">
+              <TabsTrigger value="upload" disabled={isLoading} className="bg-transparent shadow-none border-b-2 border-transparent rounded-none data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:text-primary data-[state=active]:font-semibold">
                   <UploadCloud className="mr-2 h-4 w-4" /> Upload
               </TabsTrigger>
-              <TabsTrigger value="camera" disabled={isLoading}>
+              <TabsTrigger value="camera" disabled={isLoading} className="bg-transparent shadow-none border-b-2 border-transparent rounded-none data-[state=active]:border-primary data-[state=active]:shadow-none data-[state=active]:text-primary data-[state=active]:font-semibold">
                   <Camera className="mr-2 h-4 w-4" /> Camera
               </TabsTrigger>
           </TabsList>
@@ -485,3 +486,5 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
     </div>
   );
 }
+
+    
