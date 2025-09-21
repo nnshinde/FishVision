@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { performBulkFishSearch } from '@/app/scan/actions';
 import type { FishSearchResult } from '@/lib/types';
 import { Skeleton } from './ui/skeleton';
+import { Label } from './ui/label';
 
 export function BulkSearchForm() {
   const [searchText, setSearchText] = useState('');
@@ -60,7 +61,9 @@ export function BulkSearchForm() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
+        <Label htmlFor="bulk-search-input" className="font-semibold">Paste your fish list here:</Label>
         <Textarea
+          id="bulk-search-input"
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           placeholder="e.g., Neoon Tetra, guppie&#10;Angelfsih&#10;Zebra Dano"
@@ -116,7 +119,7 @@ export function BulkSearchForm() {
                      <Image
                         src={result.imageUrl}
                         alt={result.commonName}
-                        layout="fill"
+                        fill
                         objectFit="cover"
                         data-ai-hint="fish underwater"
                       />
