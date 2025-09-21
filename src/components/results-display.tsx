@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X, Images, ExternalLink, Search } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X, Images, ExternalLink, Search, ShieldX } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile, performGetExampleImages } from '@/app/scan/actions';
@@ -109,7 +109,7 @@ export function ResultsDisplay() {
 
   const handleFishChange = (index: number) => {
       if (!result) return;
-      const updatedResult = { ...result, activeSpeciesIndex: index, exampleImages: null, fishProfile: null, chatHistory: [] };
+      const updatedResult = { ...result, activeSpeciesIndex: index, exampleImages: null, fishProfile: null, chatHistory: [], diseaseDetected: null, diseaseInfo: null };
       setResult(updatedResult);
       setLatestScan(updatedResult);
   }
@@ -159,6 +159,25 @@ export function ResultsDisplay() {
 
     setIsAnalyzingHealth(false);
   };
+  
+    const handleIncorrectDisease = () => {
+        if (!result) return;
+        const updatedResult: ScanResult = {
+            ...result,
+            diseaseDetected: null,
+            diseaseInfo: null,
+            resetDisease: true, // Mark that user has reset this
+        };
+        setResult(updatedResult);
+        setLatestScan(updatedResult);
+        if (isSaved) {
+            saveScanToHistory(updatedResult);
+        }
+        toast({
+            title: 'Diagnosis Cleared',
+            description: 'The AI diagnosis has been dismissed.',
+        });
+    };
 
   const navigateHistory = (direction: 'next' | 'prev') => {
     if (history.length === 0 || currentIndex === -1) return;
@@ -484,7 +503,7 @@ export function ResultsDisplay() {
                             <h3 className="font-semibold flex items-center gap-2 text-lg"><Stethoscope className="h-5 w-5" /> Health Status</h3>
                              {result.diseaseDetected === null && (
                                 <div className="pt-2 space-y-2">
-                                     {result.healthCheckRecommended && !result.isSearchResult && (
+                                     {result.healthCheckRecommended && !result.isSearchResult && !result.resetDisease && (
                                         <Alert variant="default" className="bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200">
                                             <ShieldAlert className="h-4 w-4 !text-amber-600 dark:!text-amber-400" />
                                             <AlertTitle className="font-semibold text-amber-800 dark:text-amber-300">Health Check Recommended</AlertTitle>
@@ -517,7 +536,7 @@ export function ResultsDisplay() {
                               )}
                               {result.diseaseDetected === true && result.diseaseInfo && (
                                 <div>
-                                  <div className="flex justify-between items-center mb-4">
+                                  <div className="flex justify-between items-center mb-2">
                                      <p className="font-bold text-lg">{result.diseaseInfo.name}</p>
                                      <Badge variant={result.diseaseInfo.severity === 'Serious Issue' ? "destructive" : "secondary"}>
                                         <span className={severityColor}>{result.diseaseInfo.severity}</span>
@@ -537,6 +556,9 @@ export function ResultsDisplay() {
                                         </ul>
                                       </div>
                                   </div>
+                                   <Button variant="link" size="sm" className="h-auto p-0 mt-3 text-xs" onClick={handleIncorrectDisease}>
+                                        <ShieldX className="mr-1 h-3 w-3"/> Not correct?
+                                   </Button>
                                 </div>
                               )}
                               {result.diseaseDetected === false && (
@@ -799,3 +821,5 @@ export function ResultsDisplay() {
     </div>
   );
 }
+
+    

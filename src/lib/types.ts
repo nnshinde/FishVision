@@ -43,6 +43,7 @@ export interface ScanResult {
   fishProfile: FishProfile | null;
   exampleImages: string[] | null;
   isSearchResult?: boolean;
+  resetDisease?: boolean;
 }
 
 export interface CompatibilityResult {
@@ -51,3 +52,5 @@ export interface CompatibilityResult {
   compatibility: 'Compatible' | 'Caution' | 'Incompatible';
   reason: string;
 }
+
+    
