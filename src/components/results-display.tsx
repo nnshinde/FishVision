@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -19,7 +20,7 @@ import { performChat, performHealthAnalysis, performTextToSpeech, performGetFish
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
+import { Tooltip, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 import Link from 'next/link';
 
 // Speech Recognition setup
@@ -179,6 +180,58 @@ export function ResultsDisplay() {
         });
     };
 
+    const handleIncorrectIdentification = (indexToRemove: number) => {
+        if (!result) return;
+
+        const updatedGuesses = result.speciesGuesses.filter((_, index) => index !== indexToRemove);
+
+        if (updatedGuesses.length === 0) {
+            setResult(null); 
+            setLatestScan(null); 
+            toast({
+                title: 'Identification Cleared',
+                description: 'All identifications have been dismissed. Please try a new scan or search.',
+            });
+            // Don't save an empty result to history, effectively removing it if it was there
+            const newHistory = history.filter(item => item.id !== result.id);
+            saveScanToHistory(newHistory.length > 0 ? newHistory[0] : null); // Bit of a hack to update history
+            if (newHistory.length === 0) window.localStorage.removeItem('fishvision_history');
+
+            return;
+        }
+
+        const newActiveIndex = Math.max(0, indexToRemove -1);
+        
+        const updatedResult: ScanResult = {
+            ...result,
+            speciesGuesses: updatedGuesses,
+            activeSpeciesIndex: newActiveIndex,
+            // Reset downstream data since the fish changed
+            diseaseDetected: null,
+            diseaseInfo: null,
+            fishProfile: null,
+            exampleImages: null,
+            chatHistory: [],
+        };
+        
+        setResult(updatedResult);
+        setLatestScan(updatedResult);
+        if (isSaved) {
+            saveScanToHistory(updatedResult);
+        }
+
+        toast({
+            title: 'Identification Dismissed',
+            description: 'Showing next best guess.',
+        });
+        
+        // Need to manually re-initialize the carousel
+        if (carouselApi) {
+          carouselApi.reInit();
+          carouselApi.scrollTo(newActiveIndex, true);
+        }
+    };
+
   const navigateHistory = (direction: 'next' | 'prev') => {
     if (history.length === 0 || currentIndex === -1) return;
 
@@ -197,7 +250,7 @@ export function ResultsDisplay() {
   };
 
   const submitQuestion = async (question: string) => {
-    if (!question.trim() || !result || !result.speciesGuesses) return;
+    if (!question.trim() || !result || !result.speciesGuesses || result.speciesGuesses.length === 0) return;
   
     const activeFish = result.speciesGuesses[result.activeSpeciesIndex];
     setIsChatting(true);
@@ -328,7 +381,7 @@ export function ResultsDisplay() {
   };
 
     const handleGetProfile = async () => {
-        if (!result || !result.speciesGuesses || isFetchingProfile) return;
+        if (!result || !result.speciesGuesses || isFetchingProfile || result.speciesGuesses.length === 0) return;
         setIsFetchingProfile(true);
         const activeFish = result.speciesGuesses[result.activeSpeciesIndex];
 
@@ -353,7 +406,7 @@ export function ResultsDisplay() {
     };
 
     const handleGetExampleImages = async () => {
-        if (!result || !result.speciesGuesses || isFetchingExamples) return;
+        if (!result || !result.speciesGuesses || isFetchingExamples || result.speciesGuesses.length === 0) return;
         setIsFetchingExamples(true);
         const activeFish = result.speciesGuesses[result.activeSpeciesIndex];
 
@@ -490,6 +543,11 @@ export function ResultsDisplay() {
                                </div>
                                <p className="text-muted-foreground italic">{guess.scientificName}</p>
                              </div>
+                             {!result.isSearchResult && (
+                                <Button variant="link" size="sm" className="h-auto p-0 text-xs text-muted-foreground" onClick={() => handleIncorrectIdentification(index)}>
+                                    <ShieldX className="mr-1 h-3 w-3"/> Not this fish?
+                                </Button>
+                             )}
                            </div>
                            {!result.isSearchResult && (
                             <Badge variant={'default'} className="bg-primary/20 text-primary-foreground border border-primary/30 hover:bg-primary/30">
@@ -821,6 +879,8 @@ export function ResultsDisplay() {
     </div>
   );
 }
+
+    
 
     
 
