@@ -430,7 +430,7 @@ export function ResultsDisplay() {
   }
 
   const canNavigate = history.length > 1 && currentIndex !== -1 && !result.isSearchResult;
-  const severityColor = result.diseaseInfo?.severity === 'Serious Issue' ? 'text-destructive' : result.diseaseInfo?.severity === 'Mild Concern' ? 'text-amber-600' : 'text-muted-foreground';
+  const severityColor = result.diseaseInfo?.severity === 'Mild Concern' ? 'text-amber-600' : 'text-muted-foreground';
 
   return (
     <div className="space-y-6">
@@ -539,7 +539,7 @@ export function ResultsDisplay() {
                                   <div className="flex justify-between items-center mb-2">
                                      <p className="font-bold text-lg">{result.diseaseInfo.name}</p>
                                      <Badge variant={result.diseaseInfo.severity === 'Serious Issue' ? "destructive" : "secondary"}>
-                                        <span className={severityColor}>{result.diseaseInfo.severity}</span>
+                                        <span className={result.diseaseInfo.severity === 'Mild Concern' ? severityColor : ''}>{result.diseaseInfo.severity}</span>
                                      </Badge>
                                   </div>
                                   <div className="space-y-3 text-sm">
@@ -821,5 +821,7 @@ export function ResultsDisplay() {
     </div>
   );
 }
+
+    
 
     
