@@ -1,71 +1,68 @@
-
-'use server';
-
-/**
- * @fileOverview Generates example images of a given fish species.
- *
- * - getExampleFishImages - A function that handles generating example fish images.
- * - GetExampleFishImagesInput - The input type for the function.
- * - GetExampleFishImagesOutput - The return type for the function.
- */
-
-import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-
-const GetExampleFishImagesInputSchema = z.object({
-  speciesName: z.string().describe('The common name of the fish.'),
-});
-export type GetExampleFishImagesInput = z.infer<typeof GetExampleFishImagesInputSchema>;
-
-const GetExampleFishImagesOutputSchema = z.object({
-  imageUrls: z.array(z.string()).describe('An array of 3 data URIs for the generated images.'),
-});
-export type GetExampleFishImagesOutput = z.infer<typeof GetExampleFishImagesOutputSchema>;
-
-export async function getExampleFishImages(input: GetExampleFishImagesInput): Promise<GetExampleFishImagesOutput> {
-  return getExampleFishImagesFlow(input);
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
 }
 
-const getExampleFishImagesFlow = ai.defineFlow(
-  {
-    name: 'getExampleFishImagesFlow',
-    inputSchema: GetExampleFishImagesInputSchema,
-    outputSchema: GetExampleFishImagesOutputSchema,
-  },
-  async ({speciesName}) => {
-    
-    // Generate 3 images in parallel
-    const imagePromises = Array(3).fill(null).map((_, index) => {
-        let prompt;
-        switch(index) {
-            case 0:
-                prompt = `A photorealistic, high-resolution image of a healthy ${speciesName} fish in a clear, well-lit aquarium. Side view.`;
-                break;
-            case 1:
-                prompt = `A vibrant, detailed photo of a ${speciesName} swimming near aquarium plants.`;
-                break;
-            case 2:
-                prompt = `A close-up photograph showing the distinct patterns and colors of a ${speciesName}.`;
-                break;
-            default:
-                prompt = `A beautiful photo of a ${speciesName}.`;
-        }
-        return ai.generate({
-            model: 'googleai/imagen-4.0-fast-generate-001',
-            prompt: prompt,
-        });
-    });
+export interface SpeciesGuess {
+  commonName: string;
+  scientificName: string;
+  alternativeNames: string[];
+  confidenceLevel: number;
+  interestingFacts: string[];
+}
 
-    const results = await Promise.all(imagePromises);
-    
-    const imageUrls = results.map(result => {
-        const media = result.media
-        if (!media || !media.url) {
-            throw new Error('Image generation failed to return a valid URL.');
-        }
-        return media.url;
-    });
+export interface DiseaseInfo {
+  name: string;
+  severity: 'Mild Concern' | 'Serious Issue' | 'Unknown';
+  causes: string[];
+  recommendations: string[];
+}
 
-    return { imageUrls };
-  }
-);
+export interface FishProfile {
+    careLevel: 'Beginner' | 'Intermediate' | 'Expert' | 'Unknown';
+    temperament: 'Peaceful' | 'Semi-aggressive' | 'Aggressive' | 'Unknown';
+    diet: string;
+    minTankSize: string;
+    temperatureRange: string;
+    phRange: string;
+    tankMates: string[];
+    summary: string;
+}
+
+export interface ScanResult {
+  id: string;
+  photoDataUri: string;
+  speciesGuesses: SpeciesGuess[];
+  healthCheckRecommended: boolean;
+  diseaseDetected: boolean | null; 
+  diseaseInfo: DiseaseInfo | null;
+  timestamp: string;
+  chatHistory: ChatMessage[];
+  activeSpeciesIndex: number;
+  fishProfile: FishProfile | null;
+  isSearchResult?: boolean;
+  resetDisease?: boolean;
+}
+
+export interface CompatibilityResult {
+  fish1: string;
+  fish2: string;
+  compatibility: 'Compatible' | 'Caution' | 'Incompatible';
+  reason: string;
+}
+
+export interface FishSearchResult {
+  originalQuery: string;
+  commonName: string;
+  scientificName: string;
+  imageUrl: string;
+  status: 'found' | 'not_found';
+}
+
+export interface TankStockingResult {
+  totalVolume: number;
+  stockingLevelPercent: number;
+  stockingLevel: 'Understocked' | 'Good' | 'Slightly Overstocked' | 'Overstocked' | 'N/A';
+  summary: string;
+  recommendations: string[];
+}

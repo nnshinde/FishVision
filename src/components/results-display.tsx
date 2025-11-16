@@ -16,7 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X, Images, ExternalLink, Search, ShieldX } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
-import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile, performGetExampleImages } from '@/app/scan/actions';
+import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile } from '@/app/scan/actions';
 import { cn } from '@/lib/utils';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
@@ -40,7 +40,6 @@ export function ResultsDisplay() {
   const [audioCache, setAudioCache] = useState<Record<string, string>>({});
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
   const [isFetchingProfile, setIsFetchingProfile] = useState(false);
-  const [isFetchingExamples, setIsFetchingExamples] = useState(false);
   
 
   const [carouselApi, setCarouselApi] = React.useState<CarouselApi>()
@@ -110,7 +109,7 @@ export function ResultsDisplay() {
 
   const handleFishChange = (index: number) => {
       if (!result) return;
-      const updatedResult = { ...result, activeSpeciesIndex: index, exampleImages: null, fishProfile: null, chatHistory: [], diseaseDetected: null, diseaseInfo: null };
+      const updatedResult = { ...result, activeSpeciesIndex: index, fishProfile: null, chatHistory: [], diseaseDetected: null, diseaseInfo: null };
       setResult(updatedResult);
       setLatestScan(updatedResult);
   }
@@ -210,7 +209,6 @@ export function ResultsDisplay() {
             diseaseDetected: null,
             diseaseInfo: null,
             fishProfile: null,
-            exampleImages: null,
             chatHistory: [],
         };
         
@@ -404,30 +402,6 @@ export function ResultsDisplay() {
 
         setIsFetchingProfile(false);
     };
-
-    const handleGetExampleImages = async () => {
-        if (!result || !result.speciesGuesses || isFetchingExamples || result.speciesGuesses.length === 0) return;
-        setIsFetchingExamples(true);
-        const activeFish = result.speciesGuesses[result.activeSpeciesIndex];
-
-        const examplesResult = await performGetExampleImages({ speciesName: activeFish.commonName });
-
-        if (examplesResult.success && examplesResult.imageUrls) {
-            const updatedResult = { ...result, exampleImages: examplesResult.imageUrls };
-            setResult(updatedResult);
-            setLatestScan(updatedResult);
-            if (isSaved) {
-                saveScanToHistory(updatedResult);
-            }
-        } else {
-            toast({
-                variant: 'destructive',
-                title: 'Failed to get examples',
-                description: examplesResult.error || 'Could not fetch example images.',
-            });
-        }
-        setIsFetchingExamples(false);
-    }
 
   if (loading) {
     return (
@@ -809,73 +783,25 @@ export function ResultsDisplay() {
       </Card>
 
 
-      {result.isSearchResult && (
-        <Card className="w-full shadow-lg animate-in fade-in-50 delay-100 backdrop-blur-lg">
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Search /> Find Out More</CardTitle>
-                <CardDescription>Use Google to find detailed care guides, videos, and articles about the {activeFish.commonName}.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <a 
-                  href={`https://www.google.com/search?q=${encodeURIComponent(activeFish.commonName)}`} 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="inline-block w-full"
-                >
-                    <Button className="w-full" size="lg">
-                        <Search className="mr-2 h-4 w-4" />
-                        Search for "{activeFish.commonName}" on Google
-                        <ExternalLink className="ml-2 h-4 w-4" />
-                    </Button>
-                </a>
-            </CardContent>
-        </Card>
-      )}
-
-      {!result.isSearchResult && (isFetchingExamples ? (
-          <Card className="w-full shadow-lg animate-in fade-in-50 delay-200 backdrop-blur-lg">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Images /> Example Images</CardTitle>
-              <CardDescription>AI-generated examples of a healthy {activeFish.commonName}.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <Skeleton className="aspect-video w-full rounded-lg" />
-              <Skeleton className="aspect-video w-full rounded-lg" />
-              <Skeleton className="aspect-video w-full rounded-lg" />
-            </CardContent>
-          </Card>
-      ) : result.exampleImages ? (
-          <Card className="w-full shadow-lg animate-in fade-in-50 delay-200 backdrop-blur-lg">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Images /> Example Images</CardTitle>
-              <CardDescription>AI-generated examples of a healthy {activeFish.commonName}.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {result.exampleImages.map((imgSrc, i) => (
-                <div key={i} className="aspect-video relative w-full rounded-lg overflow-hidden border">
-                  <Image src={imgSrc} alt={`Example of ${activeFish.commonName} ${i+1}`} layout="fill" objectFit="cover" />
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-      ) : (
-        <Card className="w-full shadow-lg animate-in fade-in-50 delay-200 backdrop-blur-lg">
+      <Card className="w-full shadow-lg animate-in fade-in-50 delay-200 backdrop-blur-lg">
           <CardContent className="p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
              <div>
                 <h3 className="font-semibold">Want to see more photos?</h3>
-                <p className="text-sm text-muted-foreground">Generate AI images of a healthy {activeFish.commonName} for reference.</p>
+                <p className="text-sm text-muted-foreground">Search Google Images for more examples of the {activeFish.commonName}.</p>
              </div>
-             <Button onClick={handleGetExampleImages} disabled={isFetchingExamples} variant="outline">
-                {isFetchingExamples ? (
-                    <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Generating...</>
-                ) : (
-                    <><Images className="mr-2 h-4 w-4" />See More Examples</>
-                )}
-             </Button>
+             <a
+              href={`https://www.google.com/search?q=${encodeURIComponent(activeFish.commonName)}&tbm=isch`}
+              target="_blank"
+              rel="noopener noreferrer"
+             >
+                <Button variant="outline">
+                    <Images className="mr-2 h-4 w-4" />
+                    See More Examples
+                    <ExternalLink className="ml-2 h-4 w-4" />
+                </Button>
+            </a>
           </CardContent>
         </Card>
-      ))}
-
     </div>
   );
 }

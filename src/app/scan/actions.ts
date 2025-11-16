@@ -6,15 +6,15 @@ import { detectFishDiseases } from '@/ai/flows/detect-fish-diseases';
 import { chatAboutFish } from '@/ai/flows/chat-about-fish';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { getFishProfile } from '@/ai/flows/get-fish-profile';
-import { getExampleFishImages } from '@/ai/flows/get-example-fish-images';
 import { checkFishCompatibility } from '@/ai/flows/check-fish-compatibility';
-import type { ScanResult, DiseaseInfo, FishProfile, SpeciesGuess, CompatibilityResult, FishSearchResult } from '@/lib/types';
+import { calculateTankStocking } from '@/ai/flows/calculate-tank-stocking';
+import type { ScanResult, DiseaseInfo, FishProfile, SpeciesGuess, CompatibilityResult, TankStockingResult } from '@/lib/types';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
 import type { DetectFishDiseasesInput } from '@/ai/flows/detect-fish-diseases';
 import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
 import type { GetFishProfileInput } from '@/ai/flows/get-fish-profile';
-import type { GetExampleFishImagesInput } from '@/ai/flows/get-example-fish-images';
 import type { CheckFishCompatibilityInput } from '@/ai/flows/check-fish-compatibility';
+import type { CalculateTankStockingInput } from '@/ai/flows/calculate-tank-stocking';
 
 
 export async function performSpeciesIdentification(
@@ -43,7 +43,7 @@ export async function performSpeciesIdentification(
       chatHistory: [],
       activeSpeciesIndex: 0,
       fishProfile: null,
-      exampleImages: null,
+      isSearchResult: false,
     };
 
     return { success: true, data: result };
@@ -123,25 +123,6 @@ export async function performGetFishProfile(
   }
 }
 
-export async function performGetExampleImages(
-  input: GetExampleFishImagesInput
-): Promise<{ success: boolean; imageUrls?: string[]; error?: string }> {
-    if (!input.speciesName) {
-        return { success: false, error: 'Missing species name for image generation.' };
-    }
-
-    try {
-        const { imageUrls } = await getExampleFishImages(input);
-        return { success: true, imageUrls };
-    } catch (e) {
-        console.error('Get Example Images Error:', e);
-        const errorMessage =
-            e instanceof Error ? e.message : 'An unknown error occurred during image generation.';
-        return { success: false, error: errorMessage };
-    }
-}
-
-
 export async function searchFishByName(
   speciesName: string
 ): Promise<{ success: boolean; data?: ScanResult; error?: string }> {
@@ -170,7 +151,6 @@ export async function searchFishByName(
       chatHistory: [],
       activeSpeciesIndex: 0,
       fishProfile: null,
-      exampleImages: null,
       isSearchResult: true, // Flag this result as a search result
     };
 
@@ -197,6 +177,24 @@ export async function performCompatibilityCheck(
   } catch (e) {
     console.error('Compatibility Check Error:', e);
     const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred during compatibility check.';
+    return { success: false, error: errorMessage };
+  }
+}
+
+export async function performStockingCalculation(
+  input: CalculateTankStockingInput
+): Promise<{ success: boolean; data?: TankStockingResult; error?: string }> {
+  const { length, width, height } = input.tankDetails;
+    if (!length || !width || !height) {
+      return { success: false, error: 'Please enter all tank dimensions.' };
+    }
+  
+  try {
+    const result = await calculateTankStocking(input);
+    return { success: true, data: result };
+  } catch (e) {
+    console.error('Tank Stocking Calculation Error:', e);
+    const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred during calculation.';
     return { success: false, error: errorMessage };
   }
 }

@@ -41,7 +41,6 @@ export interface ScanResult {
   chatHistory: ChatMessage[];
   activeSpeciesIndex: number;
   fishProfile: FishProfile | null;
-  exampleImages: string[] | null;
   isSearchResult?: boolean;
   resetDisease?: boolean;
 }
@@ -59,4 +58,12 @@ export interface FishSearchResult {
   scientificName: string;
   imageUrl: string;
   status: 'found' | 'not_found';
+}
+
+export interface TankStockingResult {
+  totalVolume: number;
+  stockingLevelPercent: number;
+  stockingLevel: 'Understocked' | 'Good' | 'Slightly Overstocked' | 'Overstocked' | 'N/A';
+  summary: string;
+  recommendations: string[];
 }
