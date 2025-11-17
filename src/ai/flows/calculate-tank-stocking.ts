@@ -6,7 +6,7 @@
  *
  * - calculateTankStocking - A function that handles the stocking calculation.
  * - CalculateTankStockingInput - The input type for the function.
- * - CalculateTankStockingOutput - The return type for the function.
+ * - TankStockingResult - The return type for the function.
  */
 
 import { ai } from '@/ai/genkit';
@@ -38,49 +38,48 @@ const CalculateTankStockingOutputSchema = z.object({
 export type TankStockingResult = z.infer<typeof CalculateTankStockingOutputSchema>;
 
 export async function calculateTankStocking(input: CalculateTankStockingInput): Promise<TankStockingResult> {
+  const calculateTankStockingFlow = ai.defineFlow(
+    {
+      name: 'calculateTankStockingFlow',
+      inputSchema: CalculateTankStockingInputSchema,
+      outputSchema: CalculateTankStockingOutputSchema,
+    },
+    async (input) => {
+      const prompt = ai.definePrompt({
+        name: 'calculateTankStockingPrompt',
+        input: { schema: CalculateTankStockingInputSchema },
+        output: { schema: CalculateTankStockingOutputSchema },
+        prompt: `You are an expert aquarist and mathematician. Your task is to calculate an aquarium's stocking level.
+
+      First, calculate the tank volume in US gallons. The volume in cubic inches is (length * width * height), and 1 US gallon is 231 cubic inches.
+      If the provided unit is 'cm', first convert the dimensions to inches by dividing each dimension by 2.54.
+
+      If the fish list is empty:
+      - Calculate the totalVolume in gallons.
+      - Set stockingLevelPercent to 0.
+      - Set stockingLevel to 'N/A'.
+      - Set the summary to "Tank volume calculated. No fish were added for stocking analysis."
+      - Provide a recommendation like "You can now add fish to see the stocking level."
+
+      If the fish list is NOT empty:
+      - Analyze the provided fish list and their quantities.
+      - Based on the adult size, bioload, and activity level of each species, calculate a total stocking percentage for the calculated tank volume. Use the general rule of "one inch of fish per gallon" as a baseline, but apply your expert knowledge for more nuanced calculations (e.g., slim-bodied vs. deep-bodied fish, territorial needs, bioload differences).
+      - Below 80% is 'Understocked'.
+      - 80-100% is 'Good'.
+      - 101-120% is 'Slightly Overstocked'.
+      - Above 120% is 'Overstocked'.
+      - Provide a concise summary and actionable recommendations if the tank is overstocked (e.g., "Consider rehoming the Oscar or upgrading to a larger tank"). If stocking is good or understocked, provide a positive confirmation.
+
+      The totalVolume output must always be in gallons.
+
+      Tank Details: {{{json tankDetails}}}
+      Fish List: {{{json fish}}}
+      `,
+      });
+
+      const { output } = await prompt(input);
+      return output!;
+    }
+  );
   return calculateTankStockingFlow(input);
 }
-
-const calculateTankStockingFlow = ai.defineFlow(
-  {
-    name: 'calculateTankStockingFlow',
-    inputSchema: CalculateTankStockingInputSchema,
-    outputSchema: CalculateTankStockingOutputSchema,
-  },
-  async (input) => {
-    const prompt = ai.definePrompt({
-      name: 'calculateTankStockingPrompt',
-      input: { schema: CalculateTankStockingInputSchema },
-      output: { schema: CalculateTankStockingOutputSchema },
-      prompt: `You are an expert aquarist and mathematician. Your task is to calculate an aquarium's stocking level.
-
-    First, calculate the tank volume in US gallons. The volume in cubic inches is (length * width * height), and 1 US gallon is 231 cubic inches.
-    If the provided unit is 'cm', first convert the dimensions to inches by dividing each dimension by 2.54.
-
-    If the fish list is empty:
-    - Calculate the totalVolume in gallons.
-    - Set stockingLevelPercent to 0.
-    - Set stockingLevel to 'N/A'.
-    - Set the summary to "Tank volume calculated. No fish were added for stocking analysis."
-    - Provide a recommendation like "You can now add fish to see the stocking level."
-
-    If the fish list is NOT empty:
-    - Analyze the provided fish list and their quantities.
-    - Based on the adult size, bioload, and activity level of each species, calculate a total stocking percentage for the calculated tank volume. Use the general rule of "one inch of fish per gallon" as a baseline, but apply your expert knowledge for more nuanced calculations (e.g., slim-bodied vs. deep-bodied fish, territorial needs, bioload differences).
-    - Below 80% is 'Understocked'.
-    - 80-100% is 'Good'.
-    - 101-120% is 'Slightly Overstocked'.
-    - Above 120% is 'Overstocked'.
-    - Provide a concise summary and actionable recommendations if the tank is overstocked (e.g., "Consider rehoming the Oscar or upgrading to a larger tank"). If stocking is good or understocked, provide a positive confirmation.
-
-    The totalVolume output must always be in gallons.
-
-    Tank Details: {{{json tankDetails}}}
-    Fish List: {{{json fish}}}
-    `,
-    });
-
-    const { output } = await prompt(input);
-    return output!;
-  }
-);

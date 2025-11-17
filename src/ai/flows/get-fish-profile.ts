@@ -30,21 +30,18 @@ const GetFishProfileOutputSchema = z.object({
 export type GetFishProfileOutput = z.infer<typeof GetFishProfileOutputSchema>;
 
 export async function getFishProfile(input: GetFishProfileInput): Promise<GetFishProfileOutput> {
-  return getFishProfileFlow(input);
-}
-
-const getFishProfileFlow = ai.defineFlow(
-  {
-    name: 'getFishProfileFlow',
-    inputSchema: GetFishProfileInputSchema,
-    outputSchema: GetFishProfileOutputSchema,
-  },
-  async input => {
-    const prompt = ai.definePrompt({
-      name: 'getFishProfilePrompt',
-      input: {schema: GetFishProfileInputSchema},
-      output: {schema: GetFishProfileOutputSchema},
-      prompt: `You are a helpful assistant and an expert aquarist.
+  const getFishProfileFlow = ai.defineFlow(
+    {
+      name: 'getFishProfileFlow',
+      inputSchema: GetFishProfileInputSchema,
+      outputSchema: GetFishProfileOutputSchema,
+    },
+    async input => {
+      const prompt = ai.definePrompt({
+        name: 'getFishProfilePrompt',
+        input: {schema: GetFishProfileInputSchema},
+        output: {schema: GetFishProfileOutputSchema},
+        prompt: `You are a helpful assistant and an expert aquarist.
       
     Generate a detailed care and information profile for the following fish species: {{{speciesName}}}.
 
@@ -52,9 +49,11 @@ const getFishProfileFlow = ai.defineFlow(
 
     Provide all other information in a structured format. Be concise and use standard units (gallons, Fahrenheit).
     `,
-    });
-    
-    const {output} = await prompt(input);
-    return output!;
-  }
-);
+      });
+      
+      const {output} = await prompt(input);
+      return output!;
+    }
+  );
+  return getFishProfileFlow(input);
+}

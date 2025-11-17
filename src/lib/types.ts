@@ -52,6 +52,11 @@ export interface CompatibilityResult {
   reason: string;
 }
 
+export interface CompatibilitySummary {
+  compatibilityResults: CompatibilityResult[];
+  overallCompatibilitySummary: string;
+}
+
 export interface FishSearchResult {
   originalQuery: string;
   commonName: string;

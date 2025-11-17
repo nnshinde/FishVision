@@ -36,22 +36,19 @@ const IdentifyFishSpeciesOutputSchema = z.object({
 export type IdentifyFishSpeciesOutput = z.infer<typeof IdentifyFishSpeciesOutputSchema>;
 
 export async function identifyFishSpecies(input: IdentifyFishSpeciesInput): Promise<IdentifyFishSpeciesOutput> {
-  return identifyFishSpeciesFlow(input);
-}
-
-const identifyFishSpeciesFlow = ai.defineFlow(
-  {
-    name: 'identifyFishSpeciesFlow',
-    inputSchema: IdentifyFishSpeciesInputSchema,
-    outputSchema: IdentifyFishSpeciesOutputSchema,
-  },
-  async input => {
-    
-    const prompt = ai.definePrompt({
-      name: 'identifyFishSpeciesPrompt',
-      input: {schema: IdentifyFishSpeciesInputSchema},
-      output: {schema: IdentifyFishSpeciesOutputSchema},
-      prompt: `You are an expert marine biologist specializing in identifying fish species. The fish in the photo may be in an aquarium, out of water (e.g., at a market, after being caught), or in a natural habitat. The fish could be alive, or it could be dead.
+  const identifyFishSpeciesFlow = ai.defineFlow(
+    {
+      name: 'identifyFishSpeciesFlow',
+      inputSchema: IdentifyFishSpeciesInputSchema,
+      outputSchema: IdentifyFishSpeciesOutputSchema,
+    },
+    async input => {
+      
+      const prompt = ai.definePrompt({
+        name: 'identifyFishSpeciesPrompt',
+        input: {schema: IdentifyFishSpeciesInputSchema},
+        output: {schema: IdentifyFishSpeciesOutputSchema},
+        prompt: `You are an expert marine biologist specializing in identifying fish species. The fish in the photo may be in an aquarium, out of water (e.g., at a market, after being caught), or in a natural habitat. The fish could be alive, or it could be dead.
 
 You will use this information to identify all distinct fish species from the provided photo. You will also do a quick preliminary check for any obvious signs of disease (like white spots, damaged fins, or unusual growths) on any of the fish.
 
@@ -70,9 +67,11 @@ Photo: {{media url=photoDataUri}}
 
 Ensure the output is structured according to the IdentifyFishSpeciesOutputSchema.
 `,
-    });
+      });
 
-    const {output} = await prompt(input);
-    return output!;
-  }
-);
+      const {output} = await prompt(input);
+      return output!;
+    }
+  );
+  return identifyFishSpeciesFlow(input);
+}

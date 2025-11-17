@@ -24,42 +24,41 @@ const TextToSpeechOutputSchema = z.object({
 export type TextToSpeechOutput = z.infer<typeof TextToSpeechOutputSchema>;
 
 export async function textToSpeech(input: TextToSpeechInput): Promise<TextToSpeechOutput> {
-  return textToSpeechFlow(input);
-}
-
-const textToSpeechFlow = ai.defineFlow(
-  {
-    name: 'textToSpeechFlow',
-    inputSchema: TextToSpeechInputSchema,
-    outputSchema: TextToSpeechOutputSchema,
-  },
-  async ({ text }) => {
-    const { media } = await ai.generate({
-      model: 'googleai/gemini-2.5-flash-preview-tts',
-      config: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Algenib' },
+  const textToSpeechFlow = ai.defineFlow(
+    {
+      name: 'textToSpeechFlow',
+      inputSchema: TextToSpeechInputSchema,
+      outputSchema: TextToSpeechOutputSchema,
+    },
+    async ({ text }) => {
+      const { media } = await ai.generate({
+        model: 'googleai/gemini-2.5-flash-preview-tts',
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Algenib' },
+            },
           },
         },
-      },
-      prompt: text,
-    });
-    
-    if (!media || !media.url) {
-      throw new Error('No audio media was generated.');
-    }
-    
-    // The model returns raw PCM data, so we need to convert it to a WAV file
-    // for it to be playable in the browser.
-    const pcmData = Buffer.from(media.url.substring(media.url.indexOf(',') + 1), 'base64');
-    const wavData = await toWav(pcmData);
-    const audioDataUri = 'data:audio/wav;base64,' + wavData;
+        prompt: text,
+      });
+      
+      if (!media || !media.url) {
+        throw new Error('No audio media was generated.');
+      }
+      
+      // The model returns raw PCM data, so we need to convert it to a WAV file
+      // for it to be playable in the browser.
+      const pcmData = Buffer.from(media.url.substring(media.url.indexOf(',') + 1), 'base64');
+      const wavData = await toWav(pcmData);
+      const audioDataUri = 'data:audio/wav;base64,' + wavData;
 
-    return { audioDataUri };
-  }
-);
+      return { audioDataUri };
+    }
+  );
+  return textToSpeechFlow(input);
+}
 
 
 /**

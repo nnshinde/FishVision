@@ -6,10 +6,11 @@ import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { X, LoaderCircle, Check, AlertTriangle, Users, GitCompareArrows } from 'lucide-react';
 import { performCompatibilityCheck } from '@/app/scan/actions';
-import type { CompatibilityResult } from '@/lib/types';
+import type { CompatibilityResult, CompatibilitySummary } from '@/lib/types';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { FishSearch } from './fish-search';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 
 interface CompatibilityCheckerProps {
   fishList: string[];
@@ -17,7 +18,7 @@ interface CompatibilityCheckerProps {
 }
 
 export function CompatibilityChecker({ fishList, setFishList }: CompatibilityCheckerProps) {
-  const [results, setResults] = useState<CompatibilityResult[]>([]);
+  const [result, setResult] = useState<CompatibilitySummary | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,7 +30,7 @@ export function CompatibilityChecker({ fishList, setFishList }: CompatibilityChe
 
   const handleRemoveFish = (fishToRemove: string) => {
     setFishList(fishList.filter(fish => fish !== fishToRemove));
-    setResults([]);
+    setResult(null);
   };
 
   const handleCheckCompatibility = async () => {
@@ -39,10 +40,10 @@ export function CompatibilityChecker({ fishList, setFishList }: CompatibilityChe
       return;
     }
     setIsLoading(true);
-    setResults([]);
+    setResult(null);
     const res = await performCompatibilityCheck({ species: fishList });
     if (res.success && res.data) {
-      setResults(res.data);
+      setResult(res.data);
     } else {
       setError(res.error || 'An unknown error occurred.');
     }
@@ -61,6 +62,19 @@ export function CompatibilityChecker({ fishList, setFishList }: CompatibilityChe
         return null;
     }
   };
+
+  const getCompatibilityRowClass = (level: CompatibilityResult['compatibility']) => {
+    switch (level) {
+      case 'Compatible':
+        return 'bg-green-500/10';
+      case 'Caution':
+        return 'bg-yellow-500/10';
+      case 'Incompatible':
+        return 'bg-red-500/10';
+      default:
+        return '';
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -101,22 +115,41 @@ export function CompatibilityChecker({ fishList, setFishList }: CompatibilityChe
 
       {error && <Alert variant="destructive"><AlertTitle>Error</AlertTitle><AlertDescription>{error}</AlertDescription></Alert>}
 
-      {results.length > 0 && (
-        <div className="space-y-4 pt-4">
+      {result && (
+        <div className="space-y-4 pt-4 animate-in fade-in-50">
             <h3 className="text-xl font-semibold text-center">Compatibility Results</h3>
-            <div className="space-y-3">
-            {results.map((result, index) => (
-                <Card key={index} className="shadow-sm">
-                    <CardContent className="p-4 flex items-start gap-4">
-                        <div className="pt-1">{getCompatibilityIcon(result.compatibility)}</div>
-                        <div className="flex-grow">
-                            <p className="font-bold">{result.fish1} & {result.fish2}</p>
-                            <p className="text-sm"><strong className="capitalize">{result.compatibility}:</strong> {result.reason}</p>
-                        </div>
-                    </CardContent>
-                </Card>
-            ))}
-            </div>
+            {result.overallCompatibilitySummary && (
+                <Alert>
+                    <AlertTitle>Overall Summary</AlertTitle>
+                    <AlertDescription>{result.overallCompatibilitySummary}</AlertDescription>
+                </Alert>
+            )}
+            <Card>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Pair</TableHead>
+                            <TableHead>Compatibility</TableHead>
+                            <TableHead className='hidden md:table-cell'>Reason</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                    {result.compatibilityResults.map((res, index) => (
+                        <TableRow key={index} className={getCompatibilityRowClass(res.compatibility)}>
+                            <TableCell className="font-medium">{res.fish1} & {res.fish2}</TableCell>
+                            <TableCell>
+                                <div className='flex items-center gap-2'>
+                                    {getCompatibilityIcon(res.compatibility)}
+                                    <span className="font-semibold">{res.compatibility}</span>
+                                </div>
+                                <p className='text-sm text-muted-foreground md:hidden mt-1'>{res.reason}</p>
+                            </TableCell>
+                            <TableCell className='hidden md:table-cell'>{res.reason}</TableCell>
+                        </TableRow>
+                    ))}
+                    </TableBody>
+                </Table>
+            </Card>
         </div>
       )}
     </div>

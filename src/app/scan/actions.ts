@@ -1,14 +1,14 @@
 
 'use server';
 
-import { identifyFishSpecies } from '@/ai/flows/identify-fish-species';
+import { identifyFishSpecies, type IdentifyFishSpeciesOutput } from '@/ai/flows/identify-fish-species';
 import { detectFishDiseases } from '@/ai/flows/detect-fish-diseases';
 import { chatAboutFish } from '@/ai/flows/chat-about-fish';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { getFishProfile } from '@/ai/flows/get-fish-profile';
-import { checkFishCompatibility } from '@/ai/flows/check-fish-compatibility';
+import { checkFishCompatibility, type CheckFishCompatibilityOutput } from '@/ai/flows/check-fish-compatibility';
 import { calculateTankStocking } from '@/ai/flows/calculate-tank-stocking';
-import type { ScanResult, DiseaseInfo, FishProfile, SpeciesGuess, CompatibilityResult, TankStockingResult } from '@/lib/types';
+import type { ScanResult, DiseaseInfo, FishProfile, SpeciesGuess, CompatibilityResult, TankStockingResult, CompatibilitySummary } from '@/lib/types';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
 import type { DetectFishDiseasesInput } from '@/ai/flows/detect-fish-diseases';
 import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
@@ -26,7 +26,7 @@ export async function performSpeciesIdentification(
   }
 
   try {
-    const speciesResult = await identifyFishSpecies({ photoDataUri });
+    const speciesResult: IdentifyFishSpeciesOutput = await identifyFishSpecies({ photoDataUri });
     
     if (!speciesResult.speciesGuesses || speciesResult.speciesGuesses.length === 0) {
       return { success: false, error: 'Could not identify any fish in the photo.' };
@@ -166,14 +166,14 @@ export async function searchFishByName(
 
 export async function performCompatibilityCheck(
   input: CheckFishCompatibilityInput
-): Promise<{ success: boolean; data?: CompatibilityResult[]; error?: string }> {
+): Promise<{ success: boolean; data?: CompatibilitySummary; error?: string }> {
   if (!input.species || input.species.length < 2) {
     return { success: false, error: 'Please select at least two fish to check compatibility.' };
   }
 
   try {
     const result = await checkFishCompatibility(input);
-    return { success: true, data: result.compatibilityResults };
+    return { success: true, data: result };
   } catch (e) {
     console.error('Compatibility Check Error:', e);
     const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred during compatibility check.';
