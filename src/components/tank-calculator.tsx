@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -39,6 +39,12 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
   const [result, setResult] = useState<TankStockingResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isCalculationDisabled, setIsCalculationDisabled] = useState(true);
+
+  useEffect(() => {
+    const { length, width, height } = tankDimensions;
+    setIsCalculationDisabled(!length || !width || !height || isLoading);
+  }, [tankDimensions, isLoading]);
 
   const handleAddFish = (fish: string) => {
     if (fish && !fishList.includes(fish)) {
@@ -67,7 +73,9 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
 
   const handleDimensionChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setTankDimensions(prev => ({ ...prev, [name]: value }));
+    // Allow only numbers and a single decimal point
+    const sanitizedValue = value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
+    setTankDimensions(prev => ({ ...prev, [name]: sanitizedValue }));
     setResult(null); // Reset result when dimensions change
   };
 
@@ -81,8 +89,8 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
   const handleCalculate = async () => {
     setError(null);
     const { length, width, height } = tankDimensions;
-    if (!length || !width || !height) {
-      setError('Please enter all tank dimensions.');
+    if (!length || !width || !height || parseFloat(length) <= 0 || parseFloat(width) <= 0 || parseFloat(height) <= 0) {
+      setError('Please enter valid, positive numbers for all tank dimensions.');
       return;
     }
     
@@ -118,8 +126,6 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
       return 'bg-primary';
   }
   
-  const isCalculationDisabled = !tankDimensions.length || !tankDimensions.width || !tankDimensions.height || isLoading;
-
   return (
     <div className="space-y-6">
       <div className="text-center">
@@ -140,15 +146,15 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
             <div className="grid grid-cols-3 gap-2">
                 <div>
                 <Label htmlFor="length">Length</Label>
-                <Input id="length" name="length" type="number" placeholder="e.g., 36" value={tankDimensions.length} onChange={handleDimensionChange} />
+                <Input id="length" name="length" type="text" inputMode='decimal' placeholder="e.g., 36" value={tankDimensions.length} onChange={handleDimensionChange} />
                 </div>
                 <div>
                 <Label htmlFor="width">Width</Label>
-                <Input id="width" name="width" type="number" placeholder="e.g., 12" value={tankDimensions.width} onChange={handleDimensionChange} />
+                <Input id="width" name="width" type="text" inputMode='decimal' placeholder="e.g., 12" value={tankDimensions.width} onChange={handleDimensionChange} />
                 </div>
                 <div>
                 <Label htmlFor="height">Height</Label>
-                <Input id="height" name="height" type="number" placeholder="e.g., 16" value={tankDimensions.height} onChange={handleDimensionChange} />
+                <Input id="height" name="height" type="text" inputMode='decimal' placeholder="e.g., 16" value={tankDimensions.height} onChange={handleDimensionChange} />
                 </div>
             </div>
         </div>
@@ -187,7 +193,7 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
         </div>
       </div>
       
-      <Button onClick={handleCalculate} disabled={!tankDimensions.length || !tankDimensions.width || !tankDimensions.height || isLoading} className="w-full h-10 sm:h-12 text-base">
+      <Button onClick={handleCalculate} disabled={isCalculationDisabled} className="w-full h-10 sm:h-12 text-base">
         {isLoading ? (
           <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> Calculating...</>
         ) : (
