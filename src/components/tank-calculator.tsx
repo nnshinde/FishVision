@@ -39,12 +39,8 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
   const [result, setResult] = useState<TankStockingResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isCalculationDisabled, setIsCalculationDisabled] = useState(true);
 
-  useEffect(() => {
-    const { length, width, height } = tankDimensions;
-    setIsCalculationDisabled(!length || !width || !height || isLoading);
-  }, [tankDimensions, isLoading]);
+  const isCalculationDisabled = !tankDimensions.length || !tankDimensions.width || !tankDimensions.height || isLoading;
 
   const handleAddFish = (fish: string) => {
     if (fish && !fishList.includes(fish)) {
@@ -245,3 +241,5 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
     </div>
   );
 }
+
+    

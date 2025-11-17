@@ -414,7 +414,7 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
                     />
                     {preview && mode === 'upload' ? (
                       <>
-                        <Image src={preview} alt="Fish preview" layout="fill" objectFit="contain" className="rounded-lg p-2" data-ai-hint="fish underwater" />
+                        <Image src={preview} alt="Fish preview" fill style={{ objectFit: 'contain' }} className="rounded-lg p-2" data-ai-hint="fish underwater" />
                         <Button onClick={resetSelection} variant="destructive" size="icon" className="absolute top-2 right-2 z-10 h-7 w-7">
                           <XCircle className="h-4 w-4" />
                         </Button>
@@ -436,7 +436,7 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
                   <div className="relative w-full aspect-video bg-muted rounded-lg flex items-center justify-center overflow-hidden">
                     {preview && mode === 'camera' ? (
                         <>
-                          <Image src={preview} alt="Captured fish" layout="fill" objectFit="cover" className="rounded-lg border" data-ai-hint="fish underwater"/>
+                          <Image src={preview} alt="Captured fish" fill style={{ objectFit: 'cover' }} className="rounded-lg border" data-ai-hint="fish underwater"/>
                           <Button onClick={resetSelection} variant="destructive" size="icon" className="absolute top-2 right-2 z-10 h-7 w-7">
                               <XCircle className="h-4 w-4" />
                           </Button>
@@ -499,3 +499,5 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
     </div>
   );
 }
+
+    
