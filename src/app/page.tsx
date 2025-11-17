@@ -32,7 +32,7 @@ export default function Home() {
     <div className="flex-1 page-background">
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col items-center text-center mb-8">
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-glass">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-glass drop-shadow-lg">
             AI Aquarist Toolkit
           </h1>
           <p className="text-lg sm:text-xl text-teal-100/90 max-w-2xl mt-2">
