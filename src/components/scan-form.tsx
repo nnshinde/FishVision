@@ -8,12 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { getAppSettings, setLatestScan } from '@/lib/history';
-import { performSpeciesIdentification, searchFishByName } from '@/app/scan/actions';
+import { performSpeciesIdentification } from '@/app/scan/actions';
 import { useToast } from '@/hooks/use-toast';
-import { UploadCloud, LoaderCircle, AlertCircle, Camera, RefreshCcw, XCircle, Fish, Info, Video, Search, ScanLine } from 'lucide-react';
+import { UploadCloud, LoaderCircle, AlertCircle, Camera, XCircle, Fish, Info, ScanLine } from 'lucide-react';
 import { Progress } from './ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from '@/lib/utils';
 import { FishSilhouette } from './fish-silhouette';
 
 const MAX_IMAGE_DIMENSION = 1024; // Max width/height for the resized image
@@ -59,6 +58,13 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
     let isCancelled = false;
   
     const getCameraPermission = async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (!isCancelled) {
+          setHasCameraPermission(false);
+          setError("Camera not supported on this browser.");
+        }
+        return;
+      }
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
         if (!isCancelled && videoRef.current) {
@@ -147,7 +153,7 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
   }, [isLoading]);
 
     const handlePaste = (event: ClipboardEvent) => {
-        if (mode !== 'upload') return;
+        if (isLoading || mode !== 'upload') return;
 
         const items = event.clipboardData?.items;
         if (!items) return;
@@ -174,7 +180,7 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
     return () => {
         window.removeEventListener('paste', handlePaste);
     };
-  }, [toast, mode]);
+  }, [toast, mode, isLoading]);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -338,12 +344,12 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
 
       if (result.success && result.data) {
         setLatestScan(result.data);
-        if (onScanComplete) {
+        if (onScanComplete && result.data.speciesGuesses.length > 0) {
             const fishNames = result.data.speciesGuesses.map(g => g.commonName);
             onScanComplete(fishNames);
         }
-        toast({ title: "Identification Complete!", description: "Fish identified. You can now check compatibility or go to results." });
-        router.push('/results'); // Still navigate to results page
+        toast({ title: "Identification Complete!", description: "View the results to learn more about your fish." });
+        router.push('/results');
       } else {
         setError(result.error || 'An unexpected error occurred.');
         toast({ variant: "destructive", title: "Analysis Failed", description: result.error || 'Please try again.' });
@@ -357,7 +363,7 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
     }
   };
 
-  const isScanDisabled = (mode === 'upload' && !file && !preview) || (mode === 'camera' && !preview) || isLoading;
+  const isScanDisabled = (!preview && !file) || isLoading;
   
   const handleTabChange = (value: string) => {
     setMode(value as 'upload' | 'camera');
@@ -370,7 +376,7 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
     <div className="flex flex-col gap-6">
        {isLoading ? (
         <div className="flex flex-col items-center justify-center h-96 text-center">
-            <FishSilhouette className="h-24 w-auto text-primary mb-4" />
+            <FishSilhouette className="h-24 w-auto text-primary animate-pulse mb-4" />
             <p className="text-xl font-semibold mb-2">Identifying...</p>
             <p className="text-muted-foreground max-w-xs">Our AI is analyzing your photo. This may take a moment.</p>
             <div className='w-full max-w-sm mt-4'>
@@ -384,11 +390,11 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
       ) : (
       <>
         <Tabs value={mode} onValueChange={handleTabChange} className="w-full">
-          <TabsList className="grid w-full grid-cols-2 bg-transparent p-0 border-b rounded-none">
-              <TabsTrigger value="upload" disabled={isLoading} className="bg-transparent data-[state=active]:bg-transparent shadow-none border-b-2 border-transparent rounded-none data-[state=active]:border-primary data-[state=active]:shadow-none text-foreground/60 data-[state=active]:text-foreground font-semibold">
+          <TabsList className="grid w-full grid-cols-2 h-11">
+              <TabsTrigger value="upload" disabled={isLoading} className="h-full">
                   <UploadCloud className="mr-2 h-4 w-4" /> Upload
               </TabsTrigger>
-              <TabsTrigger value="camera" disabled={isLoading} className="bg-transparent data-[state=active]:bg-transparent shadow-none border-b-2 border-transparent rounded-none data-[state=active]:border-primary data-[state=active]:shadow-none text-foreground/60 data-[state=active]:text-foreground font-semibold">
+              <TabsTrigger value="camera" disabled={isLoading} className="h-full">
                   <Camera className="mr-2 h-4 w-4" /> Camera
               </TabsTrigger>
           </TabsList>
@@ -396,7 +402,7 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
               <div className="space-y-4">
                 <div
                     className="relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors"
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={() => !preview && fileInputRef.current?.click()}
                 >
                     <Input
                     ref={fileInputRef}
@@ -407,12 +413,17 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
                     disabled={isLoading}
                     />
                     {preview && mode === 'upload' ? (
-                    <Image src={preview} alt="Fish preview" layout="fill" objectFit="contain" className="rounded-lg p-2" data-ai-hint="fish underwater" />
+                      <>
+                        <Image src={preview} alt="Fish preview" layout="fill" objectFit="contain" className="rounded-lg p-2" data-ai-hint="fish underwater" />
+                        <Button onClick={resetSelection} variant="destructive" size="icon" className="absolute top-2 right-2 z-10 h-7 w-7">
+                          <XCircle className="h-4 w-4" />
+                        </Button>
+                      </>
                     ) : (
                     <div className="text-center text-muted-foreground p-4">
                         <UploadCloud className="mx-auto h-12 w-12 mb-2" />
                         <p className="font-semibold">Click to upload or drag & drop</p>
-                        <p className="text-sm mt-1">Or paste from clipboard</p>
+                        <p className="text-sm mt-1">Or paste an image from clipboard</p>
                         <p className="text-xs mt-2">PNG, JPG, or WEBP</p>
                     </div>
                     )}
@@ -420,34 +431,46 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
               </div>
           </TabsContent>
           <TabsContent value="camera" className="mt-4">
-              <div className="relative w-full h-auto space-y-2">
+              <div className="relative w-full h-auto space-y-4">
                   <canvas ref={canvasRef} className="hidden" />
-                  {preview && mode === 'camera' ? (
-                      <div className="relative w-full aspect-video">
+                  <div className="relative w-full aspect-video bg-muted rounded-lg flex items-center justify-center overflow-hidden">
+                    {preview && mode === 'camera' ? (
+                        <>
                           <Image src={preview} alt="Captured fish" layout="fill" objectFit="cover" className="rounded-lg border" data-ai-hint="fish underwater"/>
-                      </div>
-                  ) : (
-                      <div className="relative w-full aspect-video bg-muted rounded-lg flex items-center justify-center overflow-hidden">
-                          <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
-                           {hasCameraPermission && (
-                             <div className='absolute bottom-2 left-2 right-2 bg-black/50 p-2 rounded-md text-white text-xs text-center flex items-center justify-center gap-2 z-10'>
-                               <Info className="h-4 w-4 flex-shrink-0" />
-                               <span>For best results, ensure the fish is centered and the aquarium is well-lit.</span>
-                             </div>
-                           )}
-                          {hasCameraPermission === false && (
-                              <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-muted">
-                                <AlertCircle className="h-8 w-8 text-destructive mb-2"/>
-                                <p className="font-semibold text-destructive">Camera permission denied.</p>
-                                <p className="text-xs text-muted-foreground">Please enable camera access in your browser settings to use this feature.</p>
+                          <Button onClick={resetSelection} variant="destructive" size="icon" className="absolute top-2 right-2 z-10 h-7 w-7">
+                              <XCircle className="h-4 w-4" />
+                          </Button>
+                        </>
+                    ) : (
+                      <>
+                        <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                          {hasCameraPermission && (
+                            <div className='absolute bottom-2 left-2 right-2 bg-black/50 p-2 rounded-md text-white text-xs text-center flex items-center justify-center gap-2 z-10'>
+                              <Info className="h-4 w-4 flex-shrink-0" />
+                              <span>For best results, ensure the fish is centered and well-lit.</span>
                             </div>
                           )}
-                          {hasCameraPermission === null && (
-                              <div className="absolute inset-0 flex items-center justify-center">
-                                  <LoaderCircle className="h-8 w-8 animate-spin text-muted-foreground" />
-                              </div>
-                          )}
-                      </div>
+                        {hasCameraPermission === false && (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-muted">
+                              <AlertCircle className="h-8 w-8 text-destructive mb-2"/>
+                              <p className="font-semibold text-destructive">Camera permission denied.</p>
+                              <p className="text-xs text-muted-foreground">Please enable camera access in your browser settings.</p>
+                          </div>
+                        )}
+                        {hasCameraPermission === null && (
+                            <div className="absolute inset-0 flex items-center justify-center">
+                                <LoaderCircle className="h-8 w-8 animate-spin text-muted-foreground" />
+                            </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+
+                  {mode === 'camera' && !preview && (
+                      <Button onClick={handleCapture} disabled={isLoading || !hasCameraPermission} size="lg" className="w-full">
+                          <Camera className="mr-2 h-5 w-5" />
+                          Capture Photo
+                      </Button>
                   )}
               </div>
           </TabsContent>
@@ -461,25 +484,15 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
           </Alert>
         )}
 
-        <div className="flex flex-col sm:flex-row gap-2 mt-4">
-             {preview && (mode === 'upload' || mode === 'camera') && (
-                 <Button onClick={resetSelection} disabled={isLoading} className="w-full sm:w-auto" variant="secondary">
-                     <XCircle className="mr-2 h-5 w-5" />
-                     {mode === 'camera' ? 'Retake' : 'Clear Image'}
-                 </Button>
-             )}
-             {mode === 'camera' && !preview && (
-                 <Button onClick={handleCapture} disabled={isLoading || !hasCameraPermission} className="w-full flex-1 h-10 sm:h-12 text-base bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-md hover:shadow-lg transition-all">
-                     <Camera className="mr-2 h-5 w-5" />
-                     Capture Photo
-                 </Button>
-             )}
-             {(mode === 'upload' || (mode ==='camera' && preview)) && (
-                <Button onClick={handleScan} disabled={isScanDisabled} className="w-full flex-1 h-10 sm:h-12 text-base bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-md hover:shadow-lg transition-all">
-                    <ScanLine className="mr-2 h-5 w-5" />
-                    Analyze & Identify
-                </Button>
-             )}
+        <div className="mt-6">
+            <Button onClick={handleScan} disabled={isScanDisabled} size="lg" className="w-full h-12 text-base font-semibold transition-transform hover:scale-105 active:scale-100">
+                {isLoading ? (
+                  <LoaderCircle className="mr-2 h-5 w-5 animate-spin" />
+                ) : (
+                  <ScanLine className="mr-2 h-5 w-5" />
+                )}
+                Analyze & Identify
+            </Button>
         </div>
       </>
     )}
