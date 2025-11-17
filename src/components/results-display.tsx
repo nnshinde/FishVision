@@ -22,6 +22,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from './ui/tooltip';
 import Link from 'next/link';
+import { Separator } from './ui/separator';
 
 // Speech Recognition setup
 const SpeechRecognition =
@@ -463,7 +464,7 @@ export function ResultsDisplay() {
     <div className="space-y-6">
        <audio ref={audioRef} className="hidden" />
       <Card className="w-full overflow-hidden shadow-lg animate-in fade-in-50 backdrop-blur-lg">
-        <CardHeader className="flex flex-col sm:flex-row items-start justify-between gap-4">
+        <CardHeader className="flex flex-col sm:flex-row items-start justify-between gap-4 p-4 md:p-6">
           <div>
             <CardTitle className="text-xl sm:text-3xl font-bold">{result.isSearchResult ? 'Search Result' : 'Analysis Results'}</CardTitle>
             <CardDescription className="mt-1 sm:mt-2">{result.isSearchResult ? `Showing results for "${activeFish.commonName}"` : `Scan from ${new Date(result.timestamp).toLocaleString()}`}</CardDescription>
@@ -485,182 +486,170 @@ export function ResultsDisplay() {
               </Button>
           </div>
         </CardHeader>
-        <CardContent className="grid lg:grid-cols-2 gap-x-6 gap-y-4">
-          <div className="lg:col-span-1 space-y-4">
-            {!result.isSearchResult && (
-              <div className="aspect-video relative w-full rounded-lg overflow-hidden border">
-                  <Image src={result.photoDataUri} alt={`Scanned fish: ${activeFish.commonName}`} layout="fill" objectFit="cover" data-ai-hint={'fish underwater'} />
-              </div>
-            )}
-
-            {result.speciesGuesses.length > 1 && !result.isSearchResult && (
-                <div className="text-center">
-                    <p className="text-sm text-muted-foreground">
-                        Fish {currentSlide + 1} of {result.speciesGuesses.length}
-                    </p>
+        <CardContent className="p-4 md:p-6 space-y-6">
+          <div className="grid lg:grid-cols-2 gap-x-6 gap-y-4">
+            <div className="lg:col-span-1 space-y-4">
+              {!result.isSearchResult && (
+                <div className="aspect-video relative w-full rounded-lg overflow-hidden border">
+                    <Image src={result.photoDataUri} alt={`Scanned fish: ${activeFish.commonName}`} layout="fill" objectFit="cover" data-ai-hint={'fish underwater'} />
                 </div>
-            )}
-          </div>
-          <div className={cn("lg:col-span-1 space-y-4", result.isSearchResult && "lg:col-span-2")}>
-           <Carousel setApi={setCarouselApi} className="w-full" opts={{
-             align: "start",
-             startIndex: result.activeSpeciesIndex || 0,
-           }}>
-              <CarouselContent>
-                  {result.speciesGuesses.map((guess, index) => (
-                      <CarouselItem key={index} className="space-y-4">
-                        <div className="space-y-1.5">
-                           <div className="flex items-start justify-between gap-2">
-                             <div>
-                               <div className="flex items-center gap-2">
-                                    <h2 className="text-2xl font-bold">{guess.commonName}</h2>
-                               </div>
-                               <p className="text-muted-foreground italic">{guess.scientificName}</p>
-                             </div>
-                             {!result.isSearchResult && (
-                                <Button variant="link" size="sm" className="h-auto p-0 text-xs text-muted-foreground" onClick={() => handleIncorrectIdentification(index)}>
-                                    <ShieldX className="mr-1 h-3 w-3"/> Not this fish?
-                                </Button>
-                             )}
-                           </div>
-                           {!result.isSearchResult && (
-                            <Badge variant={'default'} className="bg-primary/20 text-primary-foreground border border-primary/30 hover:bg-primary/30">
-                                Confidence: {`${(guess.confidenceLevel * 100).toFixed(0)}%`}
-                            </Badge>
-                           )}
-                        </div>
-                        
-                        <div className="border-t border-b py-4 space-y-4">
-                          <div id="health-analysis-section" className="space-y-2">
-                            <h3 className="font-semibold flex items-center gap-2 text-lg"><Stethoscope className="h-5 w-5" /> Health Status</h3>
-                             {result.diseaseDetected === null && (
-                                <div className="pt-2 space-y-2">
-                                     {result.healthCheckRecommended && !result.isSearchResult && !result.resetDisease && (
-                                        <Alert variant="default" className="bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200">
-                                            <ShieldAlert className="h-4 w-4 !text-amber-600 dark:!text-amber-400" />
-                                            <AlertTitle className="font-semibold text-amber-800 dark:text-amber-300">Health Check Recommended</AlertTitle>
-                                            <AlertDescription>
-                                                Our AI noticed potential signs of a health issue.
-                                            </AlertDescription>
-                                        </Alert>
-                                    )}
-                                    <TooltipProvider>
-                                      <Tooltip>
-                                        <TooltipTrigger asChild>
-                                          <div className="inline-block">
-                                            <Button onClick={handleHealthAnalysis} disabled={isAnalyzingHealth || result.isSearchResult} className={cn(result.healthCheckRecommended && 'bg-amber-600 hover:bg-amber-700')}>
-                                                {isAnalyzingHealth ? (
-                                                    <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Analyzing...</>
-                                                ) : (
-                                                    <><Stethoscope className="mr-2 h-4 w-4" />Analyze Health for this Fish</>
-                                                )}
-                                            </Button>
-                                          </div>
-                                        </TooltipTrigger>
-                                        {result.isSearchResult && (
-                                          <TooltipContent>
-                                            <p>Health analysis requires an image. Please use the scan feature.</p>
-                                          </TooltipContent>
-                                        )}
-                                      </Tooltip>
-                                    </TooltipProvider>
-                                </div>
-                              )}
-                              {result.diseaseDetected === true && result.diseaseInfo && (
-                                <div>
-                                  <div className="flex justify-between items-center mb-2">
-                                     <p className="font-bold text-lg">{result.diseaseInfo.name}</p>
-                                     <Badge variant={result.diseaseInfo.severity === 'Serious Issue' ? "destructive" : "secondary"} className={cn(result.diseaseInfo.severity === 'Mild Concern' && 'bg-amber-500 hover:bg-amber-600 text-white')}>
-                                        {result.diseaseInfo.severity}
-                                     </Badge>
-                                  </div>
-                                  <div className="space-y-3 text-sm">
-                                      <div>
-                                        <h4 className="font-semibold flex items-center gap-1.5"><Lightbulb className="h-4 w-4" /> Likely Causes</h4>
-                                        <ul className="list-disc list-inside pl-2 text-muted-foreground">
-                                          {result.diseaseInfo.causes.map((cause, i) => <li key={i}>{cause}</li>)}
-                                        </ul>
-                                      </div>
-                                      <div>
-                                        <h4 className="font-semibold flex items-center gap-1.5"><TestTube className="h-4 w-4" /> Recommendations</h4>
-                                         <ul className="list-disc list-inside pl-2 text-muted-foreground">
-                                          {result.diseaseInfo.recommendations.map((rec, i) => <li key={i}>{rec}</li>)}
-                                        </ul>
-                                      </div>
-                                  </div>
-                                   <Button variant="link" size="sm" className="h-auto p-0 mt-3 text-xs" onClick={handleIncorrectDisease}>
-                                        <ShieldX className="mr-1 h-3 w-3"/> Not correct?
-                                   </Button>
-                                </div>
-                              )}
-                              {result.diseaseDetected === false && (
-                                <div className="flex items-center gap-2 text-green-700 font-medium">
-                                  <CheckCircle className="h-5 w-5"/>
-                                  <p>No visible diseases or abnormalities detected.</p>
-                                </div>
-                              )}
-                          </div>
-                        </div>
-
-                        <div className="space-y-2">
-                           {guess.alternativeNames && guess.alternativeNames.length > 0 && (
-                                <div className="pt-2">
-                                     <h4 className="font-semibold flex items-center gap-1.5 text-sm mb-1"><Tags className="h-4 w-4"/> Also Known As</h4>
-                                    <div className="flex flex-wrap gap-1">
-                                        {guess.alternativeNames.map(name => (
-                                            <Badge key={name} variant="outline" className="text-xs">{name}</Badge>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-
-                          {guess.interestingFacts && guess.interestingFacts.length > 0 && (
-                            <div className="pt-2">
-                                <h4 className="font-semibold flex items-center gap-2"><Lightbulb className="h-5 w-5"/> Fun Facts</h4>
-                                <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground mt-2">
-                                    {guess.interestingFacts.map((fact, i) => (
-                                        <li key={i}>{fact}</li>
-                                    ))}
-                                </ul>
-                            </div>
-                          )}
-                        </div>
-
-                      </CarouselItem>
-                  ))}
-              </CarouselContent>
-              {result.speciesGuesses.length > 1 && !result.isSearchResult && (
-                  <>
-                      <CarouselPrevious className="absolute left-[-20px] top-1/2 -translate-y-1/2" />
-                      <CarouselNext className="absolute right-[-20px] top-1/2 -translate-y-1/2" />
-                  </>
               )}
-           </Carousel>
+
+              {result.speciesGuesses.length > 1 && !result.isSearchResult && (
+                  <div className="text-center">
+                      <p className="text-sm text-muted-foreground">
+                          Fish {currentSlide + 1} of {result.speciesGuesses.length}
+                      </p>
+                  </div>
+              )}
+            </div>
+            <div className={cn("lg:col-span-1 space-y-4", result.isSearchResult && "lg:col-span-2")}>
+            <Carousel setApi={setCarouselApi} className="w-full" opts={{
+              align: "start",
+              startIndex: result.activeSpeciesIndex || 0,
+            }}>
+                <CarouselContent>
+                    {result.speciesGuesses.map((guess, index) => (
+                        <CarouselItem key={index} className="space-y-4">
+                          <div className="space-y-1.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <div className="flex items-center gap-2">
+                                      <h2 className="text-2xl font-bold">{guess.commonName}</h2>
+                                </div>
+                                <p className="text-muted-foreground italic">{guess.scientificName}</p>
+                              </div>
+                              {!result.isSearchResult && (
+                                  <Button variant="link" size="sm" className="h-auto p-0 text-xs text-muted-foreground" onClick={() => handleIncorrectIdentification(index)}>
+                                      <ShieldX className="mr-1 h-3 w-3"/> Not this fish?
+                                  </Button>
+                              )}
+                            </div>
+                            {!result.isSearchResult && (
+                              <Badge variant={'default'} className="bg-primary/20 text-primary-foreground border border-primary/30 hover:bg-primary/30">
+                                  Confidence: {`${(guess.confidenceLevel * 100).toFixed(0)}%`}
+                              </Badge>
+                            )}
+                          </div>
+                          
+                          <div className="border-t border-b py-4 space-y-4">
+                            <div id="health-analysis-section" className="space-y-2">
+                              <h3 className="font-semibold flex items-center gap-2 text-lg"><Stethoscope className="h-5 w-5" /> Health Status</h3>
+                              {result.diseaseDetected === null && (
+                                  <div className="pt-2 space-y-2">
+                                      {result.healthCheckRecommended && !result.isSearchResult && !result.resetDisease && (
+                                          <Alert variant="default" className="bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200">
+                                              <ShieldAlert className="h-4 w-4 !text-amber-600 dark:!text-amber-400" />
+                                              <AlertTitle className="font-semibold text-amber-800 dark:text-amber-300">Health Check Recommended</AlertTitle>
+                                              <AlertDescription>
+                                                  Our AI noticed potential signs of a health issue.
+                                              </AlertDescription>
+                                          </Alert>
+                                      )}
+                                      <TooltipProvider>
+                                        <Tooltip>
+                                          <TooltipTrigger asChild>
+                                            <div className="inline-block">
+                                              <Button onClick={handleHealthAnalysis} disabled={isAnalyzingHealth || result.isSearchResult} className={cn(result.healthCheckRecommended && 'bg-amber-600 hover:bg-amber-700')}>
+                                                  {isAnalyzingHealth ? (
+                                                      <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Analyzing...</>
+                                                  ) : (
+                                                      <><Stethoscope className="mr-2 h-4 w-4" />Analyze Health for this Fish</>
+                                                  )}
+                                              </Button>
+                                            </div>
+                                          </TooltipTrigger>
+                                          {result.isSearchResult && (
+                                            <TooltipContent>
+                                              <p>Health analysis requires an image. Please use the scan feature.</p>
+                                            </TooltipContent>
+                                          )}
+                                        </Tooltip>
+                                      </TooltipProvider>
+                                  </div>
+                                )}
+                                {result.diseaseDetected === true && result.diseaseInfo && (
+                                  <div>
+                                    <div className="flex justify-between items-center mb-2">
+                                      <p className="font-bold text-lg">{result.diseaseInfo.name}</p>
+                                      <Badge variant={result.diseaseInfo.severity === 'Serious Issue' ? "destructive" : "secondary"} className={cn(result.diseaseInfo.severity === 'Mild Concern' && 'bg-amber-500 hover:bg-amber-600 text-white')}>
+                                          {result.diseaseInfo.severity}
+                                      </Badge>
+                                    </div>
+                                    <div className="space-y-3 text-sm">
+                                        <div>
+                                          <h4 className="font-semibold flex items-center gap-1.5"><Lightbulb className="h-4 w-4" /> Likely Causes</h4>
+                                          <ul className="list-disc list-inside pl-2 text-muted-foreground">
+                                            {result.diseaseInfo.causes.map((cause, i) => <li key={i}>{cause}</li>)}
+                                          </ul>
+                                        </div>
+                                        <div>
+                                          <h4 className="font-semibold flex items-center gap-1.5"><TestTube className="h-4 w-4" /> Recommendations</h4>
+                                          <ul className="list-disc list-inside pl-2 text-muted-foreground">
+                                            {result.diseaseInfo.recommendations.map((rec, i) => <li key={i}>{rec}</li>)}
+                                          </ul>
+                                        </div>
+                                    </div>
+                                    <Button variant="link" size="sm" className="h-auto p-0 mt-3 text-xs" onClick={handleIncorrectDisease}>
+                                          <ShieldX className="mr-1 h-3 w-3"/> Not correct?
+                                    </Button>
+                                  </div>
+                                )}
+                                {result.diseaseDetected === false && (
+                                  <div className="flex items-center gap-2 text-green-700 font-medium">
+                                    <CheckCircle className="h-5 w-5"/>
+                                    <p>No visible diseases or abnormalities detected.</p>
+                                  </div>
+                                )}
+                            </div>
+                          </div>
+
+                          <div className="space-y-2">
+                            {guess.alternativeNames && guess.alternativeNames.length > 0 && (
+                                  <div className="pt-2">
+                                      <h4 className="font-semibold flex items-center gap-1.5 text-sm mb-1"><Tags className="h-4 w-4"/> Also Known As</h4>
+                                      <div className="flex flex-wrap gap-1">
+                                          {guess.alternativeNames.map(name => (
+                                              <Badge key={name} variant="outline" className="text-xs">{name}</Badge>
+                                          ))}
+                                      </div>
+                                  </div>
+                              )}
+
+                            {guess.interestingFacts && guess.interestingFacts.length > 0 && (
+                              <div className="pt-2">
+                                  <h4 className="font-semibold flex items-center gap-2"><Lightbulb className="h-5 w-5"/> Fun Facts</h4>
+                                  <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground mt-2">
+                                      {guess.interestingFacts.map((fact, i) => (
+                                          <li key={i}>{fact}</li>
+                                      ))}
+                                  </ul>
+                              </div>
+                            )}
+                          </div>
+
+                        </CarouselItem>
+                    ))}
+                </CarouselContent>
+                {result.speciesGuesses.length > 1 && !result.isSearchResult && (
+                    <>
+                        <CarouselPrevious className="absolute left-[-20px] top-1/2 -translate-y-1/2" />
+                        <CarouselNext className="absolute right-[-20px] top-1/2 -translate-y-1/2" />
+                    </>
+                )}
+            </Carousel>
+            </div>
           </div>
-        </CardContent>
-         <CardFooter className="flex-col sm:flex-row items-center justify-between gap-4 bg-muted/50 p-4">
-             <Link href="/disclaimer" className="text-xs text-muted-foreground hover:text-foreground underline">
-                Read Disclaimer
-             </Link>
-             {!result.isSearchResult && (
-                <div className="flex gap-2">
-                    <Button onClick={handleSaveToHistory} disabled={isSaved} variant="outline" className="w-full sm:w-auto">
-                    <Save className="mr-2 h-4 w-4" />
-                    {isSaved ? 'Saved' : 'Save Result'}
-                    </Button>
-                </div>
-            )}
-        </CardFooter>
-      </Card>
-      
-      <Card className="w-full overflow-hidden shadow-lg animate-in fade-in-50 delay-100 backdrop-blur-lg">
-        <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-                <Sparkles className="text-primary h-6 w-6"/>
-                Ask about the {activeFish.commonName}
-            </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
+
+          <Separator className="my-4" />
+
+          <div className="p-4 md:p-6 space-y-4">
+            <CardHeader className='p-0'>
+                <CardTitle className="flex items-center gap-2">
+                    <Sparkles className="text-primary h-6 w-6"/>
+                    Ask about the {activeFish.commonName}
+                </CardTitle>
+            </CardHeader>
             <Accordion type="single" collapsible className="w-full">
                 <AccordionItem value="item-1">
                     <AccordionTrigger>
@@ -750,7 +739,7 @@ export function ResultsDisplay() {
                 )}
             </div>
 
-             <div className="space-y-3">
+            <div className="space-y-3">
                 <div className="flex flex-wrap gap-2">
                     {suggestions.map((q, i) => (
                         <Button
@@ -788,29 +777,46 @@ export function ResultsDisplay() {
                 </Button>
                 </form>
             </div>
-        </CardContent>
-      </Card>
+          </div>
 
+          <Separator className="my-4" />
 
-      <Card className="w-full shadow-lg animate-in fade-in-50 delay-200 backdrop-blur-lg">
-          <CardContent className="p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-             <div>
+          <div className="p-4 md:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div>
                 <h3 className="font-semibold">Want to see more photos?</h3>
                 <p className="text-sm text-muted-foreground">Search Google Images for more examples of the {activeFish.commonName}.</p>
-             </div>
-             <a
+              </div>
+              <a
               href={`https://www.google.com/search?q=${encodeURIComponent(activeFish.commonName)}&tbm=isch`}
               target="_blank"
               rel="noopener noreferrer"
-             >
+              >
                 <Button variant="outline">
                     <Images className="mr-2 h-4 w-4" />
                     See More Examples
                     <ExternalLink className="ml-2 h-4 w-4" />
                 </Button>
             </a>
-          </CardContent>
-        </Card>
+          </div>
+
+
+        </CardContent>
+         <CardFooter className="flex-col sm:flex-row items-center justify-between gap-4 bg-muted/50 p-4">
+             <Link href="/disclaimer" className="text-xs text-muted-foreground hover:text-foreground underline">
+                Read Disclaimer
+             </Link>
+             {!result.isSearchResult && (
+                <div className="flex gap-2">
+                    <Button onClick={handleSaveToHistory} disabled={isSaved} variant="outline" className="w-full sm:w-auto">
+                    <Save className="mr-2 h-4 w-4" />
+                    {isSaved ? 'Saved' : 'Save Result'}
+                    </Button>
+                </div>
+            )}
+        </CardFooter>
+      </Card>
     </div>
   );
 }
+
+    
