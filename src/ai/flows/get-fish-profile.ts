@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -32,20 +33,6 @@ export async function getFishProfile(input: GetFishProfileInput): Promise<GetFis
   return getFishProfileFlow(input);
 }
 
-const prompt = ai.definePrompt({
-  name: 'getFishProfilePrompt',
-  input: {schema: GetFishProfileInputSchema},
-  output: {schema: GetFishProfileOutputSchema},
-  prompt: `You are a helpful assistant and an expert aquarist.
-  
-Generate a detailed care and information profile for the following fish species: {{{speciesName}}}.
-
-Provide a list of 3-5 suitable tank mates.
-
-Provide all other information in a structured format. Be concise and use standard units (gallons, Fahrenheit).
-`,
-});
-
 const getFishProfileFlow = ai.defineFlow(
   {
     name: 'getFishProfileFlow',
@@ -53,6 +40,20 @@ const getFishProfileFlow = ai.defineFlow(
     outputSchema: GetFishProfileOutputSchema,
   },
   async input => {
+    const prompt = ai.definePrompt({
+      name: 'getFishProfilePrompt',
+      input: {schema: GetFishProfileInputSchema},
+      output: {schema: GetFishProfileOutputSchema},
+      prompt: `You are a helpful assistant and an expert aquarist.
+      
+    Generate a detailed care and information profile for the following fish species: {{{speciesName}}}.
+
+    Provide a list of 3-5 suitable tank mates.
+
+    Provide all other information in a structured format. Be concise and use standard units (gallons, Fahrenheit).
+    `,
+    });
+    
     const {output} = await prompt(input);
     return output!;
   }

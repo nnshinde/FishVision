@@ -33,23 +33,6 @@ export async function checkFishCompatibility(input: CheckFishCompatibilityInput)
   return checkFishCompatibilityFlow(input);
 }
 
-const prompt = ai.definePrompt({
-  name: 'checkFishCompatibilityPrompt',
-  input: { schema: CheckFishCompatibilityInputSchema },
-  output: { schema: CheckFishCompatibilityOutputSchema },
-  prompt: `You are an expert aquarist specializing in fish compatibility.
-
-Analyze the compatibility for every unique pair of fish in the following list: {{{json species}}}.
-
-For each pair, determine the compatibility and provide a concise reason. The possible compatibility levels are:
-- 'Compatible': The fish can live together peacefully.
-- 'Caution': The fish might be compatible, but specific conditions must be met (e.g., large tank, specific gender ratios). Note any potential issues.
-- 'Incompatible': The fish should not be kept together due to aggression, differing water parameter needs, or predator-prey relationships.
-
-Return the results as an array of compatibility checks.
-`,
-});
-
 const checkFishCompatibilityFlow = ai.defineFlow(
   {
     name: 'checkFishCompatibilityFlow',
@@ -57,6 +40,23 @@ const checkFishCompatibilityFlow = ai.defineFlow(
     outputSchema: CheckFishCompatibilityOutputSchema,
   },
   async (input) => {
+    const prompt = ai.definePrompt({
+      name: 'checkFishCompatibilityPrompt',
+      input: { schema: CheckFishCompatibilityInputSchema },
+      output: { schema: CheckFishCompatibilityOutputSchema },
+      prompt: `You are an expert aquarist specializing in fish compatibility.
+
+    Analyze the compatibility for every unique pair of fish in the following list: {{{json species}}}.
+
+    For each pair, determine the compatibility and provide a concise reason. The possible compatibility levels are:
+    - 'Compatible': The fish can live together peacefully.
+    - 'Caution': The fish might be compatible, but specific conditions must be met (e.g., large tank, specific gender ratios). Note any potential issues.
+    - 'Incompatible': The fish should not be kept together due to aggression, differing water parameter needs, or predator-prey relationships.
+
+    Return the results as an array of compatibility checks.
+    `,
+    });
+
     const { output } = await prompt(input);
     return output!;
   }

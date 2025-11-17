@@ -37,11 +37,19 @@ export async function detectFishDiseases(input: DetectFishDiseasesInput): Promis
   return detectFishDiseasesFlow(input);
 }
 
-const prompt = ai.definePrompt({
-  name: 'detectFishDiseasesPrompt',
-  input: {schema: DetectFishDiseasesInputSchema},
-  output: {schema: DetectFishDiseasesOutputSchema},
-  prompt: `You are an expert veterinarian specializing in fish diseases.
+const detectFishDiseasesFlow = ai.defineFlow(
+  {
+    name: 'detectFishDiseasesFlow',
+    inputSchema: DetectFishDiseasesInputSchema,
+    outputSchema: DetectFishDiseasesOutputSchema,
+  },
+  async input => {
+    
+    const prompt = ai.definePrompt({
+      name: 'detectFishDiseasesPrompt',
+      input: {schema: DetectFishDiseasesInputSchema},
+      output: {schema: DetectFishDiseasesOutputSchema},
+      prompt: `You are an expert veterinarian specializing in fish diseases.
 
 You will use this information to detect diseases or abnormalities on the fish in the photo, such as white spots or fin rot.
 
@@ -57,15 +65,8 @@ If no disease is detected, set diseaseDetected to false and diseaseInfo to null.
 Species: {{{fishSpecies}}}
 Photo: {{media url=photoDataUri}}
 `,
-});
+    });
 
-const detectFishDiseasesFlow = ai.defineFlow(
-  {
-    name: 'detectFishDiseasesFlow',
-    inputSchema: DetectFishDiseasesInputSchema,
-    outputSchema: DetectFishDiseasesOutputSchema,
-  },
-  async input => {
     const {output} = await prompt(input);
     return output!;
   }
