@@ -9,6 +9,7 @@ import { ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getAppSettings } from '@/lib/history';
 import { useEffect, useState } from 'react';
+import { OnboardingModal } from '@/components/onboarding-modal';
 
 // Metadata cannot be dynamic in client components, so we move it to a static export.
 // For this to work, you would need a layout.js (not .tsx) if you wanted to keep things separate.
@@ -53,6 +54,7 @@ export default function RootLayout({
             </div>
           </footer>
           <Toaster />
+          <OnboardingModal />
         </div>
       </body>
     </html>
