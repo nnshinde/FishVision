@@ -18,13 +18,12 @@ import {
   type CarouselApi,
 } from '@/components/ui/carousel';
 import { Button } from '@/components/ui/button';
-import { FishkeepersClubLogo } from './logo';
-import { ScanLine, Users, Ruler, X } from 'lucide-react';
+import { ScanLine, Users, Ruler, X, Fish } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const onboardingSlides = [
   {
-    icon: FishkeepersClubLogo,
+    icon: Fish,
     title: 'Welcome to the FishkeepersClub AI Toolkit!',
     description: "Your all-in-one assistant for a thriving aquarium. Let's take a quick tour of the features.",
   },

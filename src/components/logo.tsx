@@ -1,24 +1,137 @@
+'use client';
 
-import * as React from "react"
+import * as React from 'react';
+import { useState, useEffect } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogClose,
+} from '@/components/ui/dialog';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  type CarouselApi,
+} from '@/components/ui/carousel';
+import { Button } from '@/components/ui/button';
+import { ScanLine, Users, Ruler, X, Fish } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
-export const FishkeepersClubLogo = (props: React.SVGProps<SVGSVGElement>) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 200 32"
-    aria-label="FishkeepersClub Logo"
-    {...props}
-  >
-    <g fill="currentColor">
-      {/* Fish Icon */}
-      <path d="M22.2,16.4c-0.3,1.6-1.1,3-2.3,4.2c-0.8,0.8-1.8,1.4-2.8,1.7c-1.3,0.4-2.7,0.4-4,0c-1-0.3-1.9-0.8-2.7-1.5 c-1.2-1-2.1-2.4-2.5-3.9c-0.3-1.1-0.3-2.2,0-3.3c0.4-1.5,1.2-2.8,2.4-3.9c0.8-0.7,1.8-1.2,2.8-1.5C15,7.8,16.2,7.7,17.4,8 c1.3,0.3,2.5,1,3.4,2c1.2,1.3,2,2.9,2.2,4.6c0.1,0.6,0.1,1.2,0,1.8H22.2z M10,16c0,1.9,0.8,3.7,2.2,5.1c1,1,2.3,1.6,3.8,1.6 c1.5,0,2.8-0.6,3.8-1.6C21.2,19.7,22,17.9,22,16c0-1.9-0.8-3.7-2.2-5.1c-1-1-2.3-1.6-3.8-1.6c-1.5,0-2.8,0.6-3.8,1.6 C10.8,12.3,10,14.1,10,16z" />
-      <path d="M16,13.5c-1.4,0-2.5,1.1-2.5,2.5s1.1,2.5,2.5,2.5s2.5-1.1,2.5-2.5S17.4,13.5,16,13.5z" />
-      <path d="M4,10.4V21c0,0.4,0.3,0.6,0.6,0.6h1.2c0.3,0,0.6-0.3,0.6-0.6V10.4c0-0.4-0.3-0.6-0.6-0.6H4.6 C4.2,9.8,4,10.1,4,10.4z" />
-      <path d="M30.6,15.2L26,10.5c-0.2-0.2-0.5-0.2-0.8,0l0,0c-0.2,0.2-0.2,0.5,0,0.8l3.3,3.3H18.8c-0.3,0-0.5,0.2-0.5,0.5v1 c0,0.3,0.2,0.5,0.5,0.5h10.4l-3.3,3.3c-0.2,0.2-0.2,0.5,0,0.8l0,0c0.2,0.2,0.5,0.2,0.8,0l4.7-4.7C30.8,15.7,30.8,15.4,30.6,15.2z" />
-      
-      {/* Text: FishkeepersClub */}
-      <text x="40" y="22" fontFamily="Arial, sans-serif" fontSize="18" fontWeight="bold">
-        FishkeepersClub
-      </text>
-    </g>
-  </svg>
-)
+const onboardingSlides = [
+  {
+    icon: Fish,
+    title: 'Welcome to the FishkeepersClub AI Toolkit!',
+    description: "Your all-in-one assistant for a thriving aquarium. Let's take a quick tour of the features.",
+  },
+  {
+    icon: ScanLine,
+    title: 'Identify Any Fish with a Photo',
+    description: 'Use your camera or upload an image. Our AI will identify the species and even check for common diseases.',
+  },
+  {
+    icon: Users,
+    title: 'Check Tank Compatibility',
+    description: 'Before you bring a new fish home, check if it will get along with your existing tank mates.',
+  },
+  {
+    icon: Ruler,
+    title: 'Plan Your Perfect Aquarium',
+    description: 'Use the tank calculator to determine if your aquarium is the right size for your fish and avoid overstocking.',
+  },
+];
+
+export function OnboardingModal() {
+  const [open, setOpen] = useState(false);
+  const [api, setApi] = useState<CarouselApi>();
+  const [current, setCurrent] = useState(0);
+
+  useEffect(() => {
+    const hasSeenOnboarding = localStorage.getItem('hasSeenOnboarding');
+    if (hasSeenOnboarding !== 'true') {
+      // Use a timeout to prevent hydration issues and layout shift
+      setTimeout(() => setOpen(true), 50);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!api) {
+      return;
+    }
+    setCurrent(api.selectedScrollSnap());
+    api.on('select', () => {
+      setCurrent(api.selectedScrollSnap());
+    });
+  }, [api]);
+
+  const handleClose = () => {
+    localStorage.setItem('hasSeenOnboarding', 'true');
+    setOpen(false);
+  };
+
+  const handleNext = () => {
+    if (current === onboardingSlides.length - 1) {
+      handleClose();
+    } else {
+      api?.scrollNext();
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="sm:max-w-md p-0 overflow-hidden" onEscapeKeyDown={handleClose}>
+        <Carousel setApi={setApi} className="w-full">
+          <CarouselContent>
+            {onboardingSlides.map((slide, index) => {
+              const Icon = slide.icon;
+              return (
+                <CarouselItem key={index}>
+                  <div className="flex flex-col items-center justify-center text-center p-6 sm:p-8 min-h-[320px] sm:min-h-[350px]">
+                    <div className="mb-6 text-primary">
+                        <Icon className="h-16 w-16 sm:h-20 sm:w-20" />
+                    </div>
+                    <DialogHeader>
+                      <DialogTitle className="text-lg sm:text-xl font-bold">{slide.title}</DialogTitle>
+                      <DialogDescription className="mt-2 text-muted-foreground text-sm sm:text-base">
+                        {slide.description}
+                      </DialogDescription>
+                    </DialogHeader>
+                  </div>
+                </CarouselItem>
+              );
+            })}
+          </CarouselContent>
+          <div className="absolute top-2 right-2 sm:top-4 sm:right-4">
+            <DialogClose asChild>
+                <Button variant="ghost" size="icon" onClick={handleClose}>
+                    <X className="h-4 w-4" />
+                    <span className="sr-only">Close</span>
+                </Button>
+            </DialogClose>
+          </div>
+
+          <div className="p-4 sm:p-6 bg-muted/50 flex items-center justify-between">
+            <Button variant="ghost" onClick={handleClose}>
+              Skip
+            </Button>
+            <div className="flex items-center gap-2">
+                {onboardingSlides.map((_, index) => (
+                    <div
+                        key={index}
+                        className={cn('h-2 w-2 rounded-full transition-colors',
+                            index === current ? 'bg-primary' : 'bg-muted-foreground/30'
+                        )}
+                    />
+                ))}
+            </div>
+            <Button onClick={handleNext}>
+              {current === onboardingSlides.length - 1 ? 'Get Started' : 'Next'}
+            </Button>
+          </div>
+        </Carousel>
+      </DialogContent>
+    </Dialog>
+  );
+}
