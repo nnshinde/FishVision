@@ -56,7 +56,7 @@ export function ResultsDisplay() {
     if (chatHistoryRef.current) {
       chatHistoryRef.current.scrollTop = chatHistoryRef.current.scrollHeight;
     }
-  }, [result?.chatHistory]);
+  }, [result?.chatHistory, isChatting]);
 
   useEffect(() => {
     const data = getLatestScan();
@@ -289,13 +289,13 @@ export function ResultsDisplay() {
       };
     }
   
+    setIsChatting(false);
     setResult(finalResult);
     setLatestScan(finalResult);
     if (isSaved) {
       saveScanToHistory(finalResult);
     }
   
-    setIsChatting(false);
   };
 
   const handleChatSubmit = async (e: React.FormEvent) => {
@@ -711,7 +711,7 @@ export function ResultsDisplay() {
             </Accordion>
             
             <div ref={chatHistoryRef} className="space-y-4 h-full max-h-96 overflow-y-auto p-4 bg-muted/50 rounded-lg">
-                {(result.chatHistory || []).length > 0 ? (
+                {(result.chatHistory || []).length > 0 && (
                     result.chatHistory?.map((msg, index) => {
                     const messageId = `${result.id}-chat-${index}`;
                     return (
@@ -732,7 +732,16 @@ export function ResultsDisplay() {
                         </div>
                     </div>
                     )})
-                ) : (
+                )}
+                 {isChatting && (
+                    <div className={cn('flex items-end gap-2', 'justify-start')}>
+                        <div className={cn('max-w-[85%] p-2.5 rounded-lg flex items-center gap-2', 'bg-background/80')}>
+                            <LoaderCircle className="h-4 w-4 animate-spin" />
+                            <p className="text-sm text-muted-foreground italic">Thinking...</p>
+                        </div>
+                    </div>
+                )}
+                {!isChatting && (result.chatHistory || []).length === 0 && (
                     <div className="flex flex-col items-center justify-center h-full text-muted-foreground text-center p-4">
                         <Sparkles className="h-8 w-8 mb-2" />
                         <p className="font-semibold">Chat with an AI Expert</p>
