@@ -20,6 +20,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { ScanLine, Users, Ruler, X, Fish } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ScrollArea } from './ui/scroll-area';
 
 const onboardingSlides = [
   {
@@ -52,7 +53,6 @@ export function OnboardingModal() {
   useEffect(() => {
     const hasSeenOnboarding = localStorage.getItem('hasSeenOnboarding');
     if (hasSeenOnboarding !== 'true') {
-      // Use a timeout to prevent hydration issues and layout shift
       setTimeout(() => setOpen(true), 50);
     }
   }, []);
@@ -82,56 +82,59 @@ export function OnboardingModal() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="sm:max-w-md p-0 overflow-hidden" onEscapeKeyDown={handleClose}>
-        <Carousel setApi={setApi} className="w-full">
-          <CarouselContent>
-            {onboardingSlides.map((slide, index) => {
-              const Icon = slide.icon;
-              return (
-                <CarouselItem key={index}>
-                  <div className="flex flex-col items-center justify-center text-center p-6 pt-10 sm:p-8">
-                    <div className="mb-4 sm:mb-6 text-primary">
-                        <Icon className="h-16 w-16 sm:h-20 sm:w-20" />
+      <DialogContent className="sm:max-w-md p-0 flex flex-col max-h-[90vh]" onEscapeKeyDown={handleClose}>
+        <Carousel setApi={setApi} className="w-full overflow-hidden">
+            <CarouselContent>
+              {onboardingSlides.map((slide, index) => {
+                const Icon = slide.icon;
+                return (
+                  <CarouselItem key={index}>
+                    <div className="flex flex-col items-center justify-center text-center p-6 pt-10 sm:p-8">
+                      <div className="mb-4 sm:mb-6 text-primary">
+                          <Icon className="h-16 w-16 sm:h-20 sm:w-20" />
+                      </div>
+                      <DialogHeader>
+                        <DialogTitle className="text-xl sm:text-2xl font-bold">{slide.title}</DialogTitle>
+                        <DialogDescription className="mt-2 text-muted-foreground text-sm sm:text-base px-2">
+                          {slide.description}
+                        </DialogDescription>
+                      </DialogHeader>
                     </div>
-                    <DialogHeader>
-                      <DialogTitle className="text-xl sm:text-2xl font-bold">{slide.title}</DialogTitle>
-                      <DialogDescription className="mt-2 text-muted-foreground text-sm sm:text-base px-2">
-                        {slide.description}
-                      </DialogDescription>
-                    </DialogHeader>
-                  </div>
-                </CarouselItem>
-              );
-            })}
-          </CarouselContent>
-          <div className="absolute top-2 right-2 sm:top-4 sm:right-4">
-            <DialogClose asChild>
-                <Button variant="ghost" size="icon" onClick={handleClose}>
-                    <X className="h-4 w-4" />
-                    <span className="sr-only">Close</span>
-                </Button>
-            </DialogClose>
-          </div>
-
-          <div className="p-4 sm:p-6 bg-muted/50 flex items-center justify-between">
-            <Button variant="ghost" onClick={handleClose}>
-              Skip
-            </Button>
-            <div className="flex items-center gap-2">
-                {onboardingSlides.map((_, index) => (
-                    <div
-                        key={index}
-                        className={cn('h-2 w-2 rounded-full transition-colors',
-                            index === current ? 'bg-primary' : 'bg-muted-foreground/30'
-                        )}
-                    />
-                ))}
-            </div>
-            <Button onClick={handleNext}>
-              {current === onboardingSlides.length - 1 ? 'Get Started' : 'Next'}
-            </Button>
-          </div>
+                  </CarouselItem>
+                );
+              })}
+            </CarouselContent>
         </Carousel>
+        
+        <div className="mt-auto">
+            <div className="absolute top-2 right-2 sm:top-4 sm:right-4">
+              <DialogClose asChild>
+                  <Button variant="ghost" size="icon" onClick={handleClose}>
+                      <X className="h-4 w-4" />
+                      <span className="sr-only">Close</span>
+                  </Button>
+              </DialogClose>
+            </div>
+
+            <div className="p-4 sm:p-6 bg-muted/50 flex items-center justify-between">
+              <Button variant="ghost" onClick={handleClose}>
+                Skip
+              </Button>
+              <div className="flex items-center gap-2">
+                  {onboardingSlides.map((_, index) => (
+                      <div
+                          key={index}
+                          className={cn('h-2 w-2 rounded-full transition-colors',
+                              index === current ? 'bg-primary' : 'bg-muted-foreground/30'
+                          )}
+                      />
+                  ))}
+              </div>
+              <Button onClick={handleNext}>
+                {current === onboardingSlides.length - 1 ? 'Get Started' : 'Next'}
+              </Button>
+            </div>
+        </div>
       </DialogContent>
     </Dialog>
   );
