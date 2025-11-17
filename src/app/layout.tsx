@@ -10,6 +10,9 @@ import { cn } from '@/lib/utils';
 import { getAppSettings } from '@/lib/history';
 import { useEffect, useState } from 'react';
 import { OnboardingModal } from '@/components/onboarding-modal';
+import { Inter } from 'next/font/google';
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
 // Metadata cannot be dynamic in client components, so we move it to a static export.
 // For this to work, you would need a layout.js (not .tsx) if you wanted to keep things separate.
@@ -26,12 +29,9 @@ export default function RootLayout({
       <head>
         <title>FishkeepersClub AI</title>
         <meta name="description" content="AI-powered fish species identification and disease detection from FishkeepersClub.com" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
-      <body className="antialiased">
-        <div className={cn("flex min-h-screen w-full flex-col page-background", "font-body")}>
+      <body className={cn("antialiased font-sans", inter.variable)}>
+        <div className={cn("flex min-h-screen w-full flex-col page-background")}>
           <AppHeader />
           <main className="flex flex-1 flex-col">
             {children}

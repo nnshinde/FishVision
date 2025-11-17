@@ -520,9 +520,18 @@ export function ResultsDisplay() {
                                 <p className="text-muted-foreground italic">{guess.scientificName}</p>
                               </div>
                               {!result.isSearchResult && (
-                                  <Button variant="link" size="sm" className="h-auto p-0 text-xs text-muted-foreground" onClick={() => handleIncorrectIdentification(index)}>
-                                      <ShieldX className="mr-1 h-3 w-3"/> Not this fish?
-                                  </Button>
+                                <TooltipProvider>
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" onClick={() => handleIncorrectIdentification(index)}>
+                                          <ShieldX className="h-4 w-4"/>
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      <p>Not this fish? Remove identification.</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
                               )}
                             </div>
                             {!result.isSearchResult && (
@@ -590,9 +599,18 @@ export function ResultsDisplay() {
                                           </ul>
                                         </div>
                                     </div>
-                                    <Button variant="link" size="sm" className="h-auto p-0 mt-3 text-xs" onClick={handleIncorrectDisease}>
-                                          <ShieldX className="mr-1 h-3 w-3"/> Not correct?
-                                    </Button>
+                                     <TooltipProvider>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <Button variant="link" size="sm" className="h-auto p-0 mt-3 text-xs" onClick={handleIncorrectDisease}>
+                                                    <ShieldX className="mr-1 h-3 w-3"/> Not correct?
+                                                </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                <p>Dismiss this diagnosis.</p>
+                                            </TooltipContent>
+                                        </Tooltip>
+                                     </TooltipProvider>
                                   </div>
                                 )}
                                 {result.diseaseDetected === false && (

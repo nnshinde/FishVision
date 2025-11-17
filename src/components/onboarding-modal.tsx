@@ -9,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogClose,
 } from '@/components/ui/dialog';
 import {
   Carousel,
@@ -82,7 +81,7 @@ export function OnboardingModal() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="sm:max-w-md p-0 flex flex-col max-h-[90vh]" onEscapeKeyDown={handleClose}>
+      <DialogContent className="sm:max-w-md p-0 flex flex-col max-h-[90vh] overflow-hidden" onEscapeKeyDown={handleClose}>
         <ScrollArea className="w-full">
             <Carousel setApi={setApi} className="w-full">
                 <CarouselContent>
@@ -90,7 +89,7 @@ export function OnboardingModal() {
                     const Icon = slide.icon;
                     return (
                       <CarouselItem key={index}>
-                        <div className="flex flex-col items-center justify-center text-center p-6 pt-12 sm:p-8">
+                        <div className="flex flex-col items-center justify-center text-center p-6 pt-12 sm:p-8 min-h-[300px]">
                           <div className="mb-4 sm:mb-6 text-primary">
                               <Icon className="h-16 w-16 sm:h-20 sm:w-20" />
                           </div>
