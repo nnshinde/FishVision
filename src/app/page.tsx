@@ -4,10 +4,12 @@
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ScanLine, Users, Search } from 'lucide-react';
+import { ScanLine, Users, Search, Calculator } from 'lucide-react';
 import { ScanForm } from '@/components/scan-form';
 import { CompatibilityChecker } from '@/components/compatibility-checker';
 import { ManualSearch } from '@/components/manual-search';
+import { TankCalculator } from '@/components/tank-calculator';
+
 
 export default function Home() {
   const [fishList, setFishList] = useState<string[]>([]);
@@ -34,12 +36,12 @@ export default function Home() {
             AI Aquarist Toolkit
           </h1>
           <p className="text-lg sm:text-xl text-teal-100/90 max-w-2xl mt-2">
-            Identify fish, check their compatibility, and research species—all in one place.
+            Identify fish, check compatibility, and plan your tank—all in one place.
           </p>
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full max-w-4xl mx-auto">
-          <TabsList className="grid w-full grid-cols-3 h-12 sm:h-14">
+          <TabsList className="grid w-full grid-cols-4 h-12 sm:h-14">
             <TabsTrigger value="scan" className="h-full text-sm sm:text-base">
               <ScanLine className="mr-2 h-5 w-5" /> Scan
             </TabsTrigger>
@@ -48,6 +50,9 @@ export default function Home() {
             </TabsTrigger>
             <TabsTrigger value="compatibility" className="h-full text-sm sm:text-base">
               <Users className="mr-2 h-5 w-5" /> Compatibility
+            </TabsTrigger>
+             <TabsTrigger value="calculator" className="h-full text-sm sm:text-base">
+              <Calculator className="mr-2 h-5 w-5" /> Calculator
             </TabsTrigger>
           </TabsList>
           
@@ -61,6 +66,9 @@ export default function Home() {
               </TabsContent>
               <TabsContent value="compatibility">
                 <CompatibilityChecker fishList={fishList} setFishList={setFishList} />
+              </TabsContent>
+              <TabsContent value="calculator">
+                <TankCalculator fishList={fishList} setFishList={setFishList} />
               </TabsContent>
             </CardContent>
           </Card>
