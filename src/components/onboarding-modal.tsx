@@ -15,8 +15,6 @@ import {
   Carousel,
   CarouselContent,
   CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
   type CarouselApi,
 } from '@/components/ui/carousel';
 import { Button } from '@/components/ui/button';
@@ -55,7 +53,8 @@ export function OnboardingModal() {
   useEffect(() => {
     const hasSeenOnboarding = localStorage.getItem('hasSeenOnboarding');
     if (hasSeenOnboarding !== 'true') {
-      setOpen(true);
+      // Use a timeout to prevent hydration issues and layout shift
+      setTimeout(() => setOpen(true), 50);
     }
   }, []);
 
@@ -91,13 +90,13 @@ export function OnboardingModal() {
               const Icon = slide.icon;
               return (
                 <CarouselItem key={index}>
-                  <div className="flex flex-col items-center justify-center text-center p-8 min-h-[350px]">
+                  <div className="flex flex-col items-center justify-center text-center p-6 sm:p-8 min-h-[320px] sm:min-h-[350px]">
                     <div className="mb-6 text-primary">
-                        <Icon className="h-20 w-20" />
+                        <Icon className="h-16 w-16 sm:h-20 sm:w-20" />
                     </div>
                     <DialogHeader>
-                      <DialogTitle className="text-xl font-bold">{slide.title}</DialogTitle>
-                      <DialogDescription className="mt-2 text-muted-foreground">
+                      <DialogTitle className="text-lg sm:text-xl font-bold">{slide.title}</DialogTitle>
+                      <DialogDescription className="mt-2 text-muted-foreground text-sm sm:text-base">
                         {slide.description}
                       </DialogDescription>
                     </DialogHeader>
@@ -106,7 +105,7 @@ export function OnboardingModal() {
               );
             })}
           </CarouselContent>
-          <div className="absolute top-4 right-4">
+          <div className="absolute top-2 right-2 sm:top-4 sm:right-4">
             <DialogClose asChild>
                 <Button variant="ghost" size="icon" onClick={handleClose}>
                     <X className="h-4 w-4" />
@@ -115,7 +114,7 @@ export function OnboardingModal() {
             </DialogClose>
           </div>
 
-          <div className="p-6 bg-muted/50 flex items-center justify-between">
+          <div className="p-4 sm:p-6 bg-muted/50 flex items-center justify-between">
             <Button variant="ghost" onClick={handleClose}>
               Skip
             </Button>
