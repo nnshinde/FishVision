@@ -13,7 +13,7 @@ import { FishSearch } from './fish-search';
 import { Card, CardContent } from './ui/card';
 import { Progress } from './ui/progress';
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Tooltip, TooltipProvider, TooltipTrigger } from './ui/tooltip';
+import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from './ui/tooltip';
 
 interface FishStock {
   species: string;
@@ -187,7 +187,7 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
         </div>
       </div>
       
-      <Button onClick={handleCalculate} disabled={isCalculationDisabled} className="w-full h-10 sm:h-12 text-base">
+      <Button onClick={handleCalculate} disabled={!tankDimensions.length || !tankDimensions.width || !tankDimensions.height || isLoading} className="w-full h-10 sm:h-12 text-base">
         {isLoading ? (
           <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> Calculating...</>
         ) : (
