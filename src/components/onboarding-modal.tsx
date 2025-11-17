@@ -89,13 +89,13 @@ export function OnboardingModal() {
               const Icon = slide.icon;
               return (
                 <CarouselItem key={index}>
-                  <div className="flex flex-col items-center justify-center text-center p-6 sm:p-8 min-h-[320px] sm:min-h-[350px]">
-                    <div className="mb-6 text-primary">
+                  <div className="flex flex-col items-center justify-center text-center p-6 pt-10 sm:p-8">
+                    <div className="mb-4 sm:mb-6 text-primary">
                         <Icon className="h-16 w-16 sm:h-20 sm:w-20" />
                     </div>
                     <DialogHeader>
-                      <DialogTitle className="text-lg sm:text-xl font-bold">{slide.title}</DialogTitle>
-                      <DialogDescription className="mt-2 text-muted-foreground text-sm sm:text-base">
+                      <DialogTitle className="text-xl sm:text-2xl font-bold">{slide.title}</DialogTitle>
+                      <DialogDescription className="mt-2 text-muted-foreground text-sm sm:text-base px-2">
                         {slide.description}
                       </DialogDescription>
                     </DialogHeader>
