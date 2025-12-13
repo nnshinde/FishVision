@@ -6,9 +6,9 @@ import { detectFishDiseases } from '@/ai/flows/detect-fish-diseases';
 import { chatAboutFish } from '@/ai/flows/chat-about-fish';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { getFishProfile } from '@/ai/flows/get-fish-profile';
-import { checkFishCompatibility, type CheckFishCompatibilityOutput } from '@/ai/flows/check-fish-compatibility';
+import { checkFishCompatibility } from '@/ai/flows/check-fish-compatibility';
 import { calculateTankStocking } from '@/ai/flows/calculate-tank-stocking';
-import type { ScanResult, DiseaseInfo, FishProfile, SpeciesGuess, CompatibilityResult, TankStockingResult, CompatibilitySummary } from '@/lib/types';
+import type { ScanResult, DiseaseInfo, FishProfile, SpeciesGuess, CompatibilitySummary, TankStockingResult } from '@/lib/types';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
 import type { DetectFishDiseasesInput } from '@/ai/flows/detect-fish-diseases';
 import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
@@ -184,10 +184,6 @@ export async function performCompatibilityCheck(
 export async function performStockingCalculation(
   input: CalculateTankStockingInput
 ): Promise<{ success: boolean; data?: TankStockingResult; error?: string }> {
-  const { length, width, height } = input.tankDetails;
-    if (!length || !width || !height) {
-      return { success: false, error: 'Please enter all tank dimensions.' };
-    }
   
   try {
     const result = await calculateTankStocking(input);
