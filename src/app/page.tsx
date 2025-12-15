@@ -41,18 +41,18 @@ export default function Home() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full max-w-4xl mx-auto">
-          <TabsList className="grid w-full grid-cols-4 h-12 sm:h-14">
-            <TabsTrigger value="scan" className="h-full text-sm sm:text-base">
-              <ScanLine className="mr-2 h-5 w-5" /> Scan
+          <TabsList className="grid w-full grid-cols-4 h-14 sm:h-16">
+            <TabsTrigger value="scan" className="h-full text-xs sm:text-base flex-col sm:flex-row gap-1">
+              <ScanLine className="mr-0 sm:mr-2 h-5 w-5" /> Scan
             </TabsTrigger>
-            <TabsTrigger value="search" className="h-full text-sm sm:text-base">
-              <Search className="mr-2 h-5 w-5" /> Search
+            <TabsTrigger value="search" className="h-full text-xs sm:text-base flex-col sm:flex-row gap-1">
+              <Search className="mr-0 sm:mr-2 h-5 w-5" /> Search
             </TabsTrigger>
-            <TabsTrigger value="compatibility" className="h-full text-sm sm:text-base">
-              <Users className="mr-2 h-5 w-5" /> Compatibility
+            <TabsTrigger value="compatibility" className="h-full text-xs sm:text-base flex-col sm:flex-row gap-1">
+              <Users className="mr-0 sm:mr-2 h-5 w-5" /> Compatibility
             </TabsTrigger>
-             <TabsTrigger value="calculator" className="h-full text-sm sm:text-base">
-              <Calculator className="mr-2 h-5 w-5" /> Calculator
+             <TabsTrigger value="calculator" className="h-full text-xs sm:text-base flex-col sm:flex-row gap-1">
+              <Calculator className="mr-0 sm:mr-2 h-5 w-5" /> Calculator
             </TabsTrigger>
           </TabsList>
           
