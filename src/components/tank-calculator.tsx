@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Progress } from './ui/progress';
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from './ui/tooltip';
+import { Separator } from './ui/separator';
 
 interface FishStock {
   species: string;
@@ -147,76 +148,84 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
       </div>
 
       <ToggleGroup type="single" value={mode} onValueChange={handleModeChange} className="w-full grid grid-cols-2">
-        <ToggleGroupItem value="calculateStocking" className="h-auto py-2 flex-col gap-1">
-          <Ruler className="h-5 w-5" />
-          <span className="text-xs sm:text-sm">Calculate Stocking</span>
+        <ToggleGroupItem value="calculateStocking" className="h-auto py-2 flex-col gap-1 text-xs sm:text-sm">
+          <Ruler className="h-5 w-5 mb-1" />
+          <span>Calculate Stocking Level</span>
         </ToggleGroupItem>
-        <ToggleGroupItem value="suggestTankSize" className="h-auto py-2 flex-col gap-1">
-          <Fish className="h-5 w-5" />
-          <span className="text-xs sm:text-sm">Suggest Tank Size</span>
+        <ToggleGroupItem value="suggestTankSize" className="h-auto py-2 flex-col gap-1 text-xs sm:text-sm">
+          <Fish className="h-5 w-5 mb-1" />
+          <span>Suggest a Tank Size</span>
         </ToggleGroupItem>
       </ToggleGroup>
       
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="space-y-6 rounded-lg border p-4 sm:p-6">
+        {/* Step 1 */}
         <div className="space-y-4">
-          <h3 className="font-semibold text-lg">{mode === 'calculateStocking' ? '1. Tank Dimensions' : '1. Your Fish'}</h3>
-          {mode === 'calculateStocking' ? (
-              <div className="space-y-4">
-                <div className='flex justify-end items-center'>
-                    <ToggleGroup type="single" value={unit} onValueChange={handleUnitChange} aria-label="Units">
-                        <ToggleGroupItem value="inches" aria-label="Inches">in</ToggleGroupItem>
-                        <ToggleGroupItem value="cm" aria-label="Centimeters">cm</ToggleGroupItem>
-                    </ToggleGroup>
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                    <div>
-                    <Label htmlFor="length">Length</Label>
-                    <Input id="length" name="length" type="text" inputMode='decimal' placeholder="e.g., 36" value={tankDimensions.length} onChange={handleDimensionChange} />
+            <h3 className="font-semibold text-lg flex items-center gap-2"><span className="flex items-center justify-center h-6 w-6 rounded-full bg-primary text-primary-foreground text-sm font-bold">1</span> {mode === 'calculateStocking' ? 'Define Your Tank' : 'Choose Your Fish'}</h3>
+            {mode === 'calculateStocking' ? (
+                <div className="space-y-4 pl-8 border-l-2 border-primary/20 ml-3">
+                    <div className='flex justify-end items-center'>
+                        <ToggleGroup type="single" value={unit} onValueChange={handleUnitChange} aria-label="Units">
+                            <ToggleGroupItem value="inches" aria-label="Inches">in</ToggleGroupItem>
+                            <ToggleGroupItem value="cm" aria-label="Centimeters">cm</ToggleGroupItem>
+                        </ToggleGroup>
                     </div>
-                    <div>
-                    <Label htmlFor="width">Width</Label>
-                    <Input id="width" name="width" type="text" inputMode='decimal' placeholder="e.g., 12" value={tankDimensions.width} onChange={handleDimensionChange} />
-                    </div>
-                    <div>
-                    <Label htmlFor="height">Height</Label>
-                    <Input id="height" name="height" type="text" inputMode='decimal' placeholder="e.g., 16" value={tankDimensions.height} onChange={handleDimensionChange} />
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <Label htmlFor="length">Length</Label>
+                            <Input id="length" name="length" type="text" inputMode='decimal' placeholder="e.g., 36" value={tankDimensions.length} onChange={handleDimensionChange} />
+                        </div>
+                        <div>
+                            <Label htmlFor="width">Width</Label>
+                            <Input id="width" name="width" type="text" inputMode='decimal' placeholder="e.g., 12" value={tankDimensions.width} onChange={handleDimensionChange} />
+                        </div>
+                        <div>
+                            <Label htmlFor="height">Height</Label>
+                            <Input id="height" name="height" type="text" inputMode='decimal' placeholder="e.g., 16" value={tankDimensions.height} onChange={handleDimensionChange} />
+                        </div>
                     </div>
                 </div>
-              </div>
-          ) : (
-            <FishSearch onAddFish={handleAddFish} />
-          )}
-        </div>
-
-        <div className="space-y-4">
-          <h3 className="font-semibold text-lg">{mode === 'calculateStocking' ? '2. Your Fish' : '2. Fish Quantities'}</h3>
-          {mode === 'calculateStocking' && <FishSearch onAddFish={handleAddFish} />}
-
-          <div className="p-2 sm:p-4 bg-muted/50 rounded-lg min-h-[120px] space-y-3 max-h-64 overflow-y-auto">
-            {fishList.length > 0 ? (
-              fishList.map(fish => (
-                <div key={fish} className="flex justify-between items-center bg-background p-2 rounded-md shadow-sm">
-                  <span className="font-medium flex-1 truncate pr-2">{fish}</span>
-                  <div className="flex items-center gap-1 sm:gap-2">
-                    <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => handleQuantityChange(fish, -1)}>
-                      <Minus className="h-4 w-4" />
-                    </Button>
-                    <span className="w-8 text-center font-bold">{fishQuantities[fish] || 1}</span>
-                    <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => handleQuantityChange(fish, 1)}>
-                      <Plus className="h-4 w-4" />
-                    </Button>
-                    <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => handleRemoveFish(fish)}>
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              ))
             ) : (
-              <div className="flex items-center justify-center h-full py-8">
-                  <p className="text-center text-muted-foreground text-sm">Add some fish to get started.</p>
-              </div>
+                <div className="pl-8 border-l-2 border-primary/20 ml-3">
+                    <FishSearch onAddFish={handleAddFish} />
+                </div>
             )}
-          </div>
+        </div>
+        
+        <Separator />
+
+        {/* Step 2 */}
+        <div className="space-y-4">
+            <h3 className="font-semibold text-lg flex items-center gap-2"><span className="flex items-center justify-center h-6 w-6 rounded-full bg-primary text-primary-foreground text-sm font-bold">2</span> {mode === 'calculateStocking' ? 'Add Your Fish' : 'Set Quantities'}</h3>
+            <div className="pl-8 border-l-2 border-primary/20 ml-3 space-y-4">
+                {mode === 'calculateStocking' && <FishSearch onAddFish={handleAddFish} />}
+
+                <div className="p-2 sm:p-4 bg-muted/50 rounded-lg min-h-[120px] space-y-3 max-h-64 overflow-y-auto">
+                    {fishList.length > 0 ? (
+                    fishList.map(fish => (
+                        <div key={fish} className="flex justify-between items-center bg-background p-2 rounded-md shadow-sm">
+                        <span className="font-medium flex-1 truncate pr-2">{fish}</span>
+                        <div className="flex items-center gap-1 sm:gap-2">
+                            <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => handleQuantityChange(fish, -1)}>
+                            <Minus className="h-4 w-4" />
+                            </Button>
+                            <span className="w-8 text-center font-bold">{fishQuantities[fish] || 1}</span>
+                            <Button size="icon" variant="outline" className="h-7 w-7" onClick={() => handleQuantityChange(fish, 1)}>
+                            <Plus className="h-4 w-4" />
+                            </Button>
+                            <Button size="icon" variant="ghost" className="h-7 w-7 text-muted-foreground hover:text-destructive" onClick={() => handleRemoveFish(fish)}>
+                            <X className="h-4 w-4" />
+                            </Button>
+                        </div>
+                        </div>
+                    ))
+                    ) : (
+                    <div className="flex items-center justify-center h-full py-8">
+                        <p className="text-center text-muted-foreground text-sm">Your selected fish will appear here.</p>
+                    </div>
+                    )}
+                </div>
+            </div>
         </div>
       </div>
       
@@ -281,3 +290,5 @@ export function TankCalculator({ fishList, setFishList }: TankCalculatorProps) {
     </div>
   );
 }
+
+    
