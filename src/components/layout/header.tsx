@@ -28,9 +28,14 @@ export function AppHeader() {
       <div className="container flex h-16 items-center px-4 md:px-6">
         <Link href="/" className="mr-6 flex items-center space-x-2">
           <Fish className="h-6 w-6 text-primary" />
-          <span className="font-bold sm:inline-block text-lg text-glass">
-            FishkeepersClub
-          </span>
+          <div className="flex flex-col">
+            <span className="font-bold sm:inline-block text-lg text-glass leading-tight">
+              FishkeepersClub
+            </span>
+            <span className="text-xs text-glass/80 leading-tight hidden sm:inline-block">
+              - by Nilesh S.
+            </span>
+          </div>
         </Link>
         <nav className="flex flex-1 items-center justify-end space-x-2">
           {navLinks.map(({ href, icon: Icon, label }) => {
