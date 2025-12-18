@@ -1,19 +1,18 @@
 
-
 'use client';
 
 import * as React from 'react';
 import { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { getLatestScan, saveScanToHistory, getHistory, setLatestScan, getAppSettings } from '@/lib/history';
-import type { ScanResult, ChatMessage, SpeciesGuess, FishProfile } from '@/lib/types';
+import { getLatestScan, saveScanToHistory, getHistory, setLatestScan } from '@/lib/history';
+import type { ScanResult, ChatMessage, SpeciesGuess } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, ListChecks, TestTube, Lightbulb, UserCheck, ScanLine, Stethoscope, Check, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, BookOpen, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X, Images, ExternalLink, Search, ShieldX } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, BookOpen, Stethoscope, Mic, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X, Images, ExternalLink, Search, ShieldX } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile } from '@/app/scan/actions';
@@ -42,7 +41,6 @@ export function ResultsDisplay() {
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
   const [isFetchingProfile, setIsFetchingProfile] = useState(false);
   
-
   const [carouselApi, setCarouselApi] = React.useState<CarouselApi>()
   const [currentSlide, setCurrentSlide] = React.useState(0)
 
@@ -458,13 +456,12 @@ export function ResultsDisplay() {
   }
 
   const canNavigate = history.length > 1 && currentIndex !== -1 && !result.isSearchResult;
-  const severityColor = result.diseaseInfo?.severity === 'Mild Concern' ? 'text-amber-600 dark:text-amber-400' : 'text-destructive-foreground';
 
   return (
     <div className="space-y-6">
        <audio ref={audioRef} className="hidden" />
-      <Card className="w-full overflow-hidden shadow-lg animate-in fade-in-50 backdrop-blur-lg">
-        <CardHeader className="flex flex-col sm:flex-row items-start justify-between gap-4 p-4 md:p-6">
+      <div className="w-full animate-in fade-in-50">
+        <div className="flex flex-col sm:flex-row items-start justify-between gap-4 mb-4">
           <div>
             <CardTitle className="text-xl sm:text-3xl font-bold">{result.isSearchResult ? 'Search Result' : 'Analysis Results'}</CardTitle>
             <CardDescription className="mt-1 sm:mt-2">{result.isSearchResult ? `Showing results for "${activeFish.commonName}"` : `Scan from ${new Date(result.timestamp).toLocaleString()}`}</CardDescription>
@@ -480,359 +477,318 @@ export function ResultsDisplay() {
                       </Button>
                   </>
               )}
-              <Button onClick={() => router.push('/')} className="flex-1 sm:w-auto">
+              <Button onClick={() => router.push('/')} variant="outline" className="flex-1 sm:w-auto">
                   {result.isSearchResult ? <Search className="mr-2 h-4 w-4" /> : <ScanLine className="mr-2 h-4 w-4" />}
                   {result.isSearchResult ? 'New Search' : 'New Scan'}
               </Button>
           </div>
-        </CardHeader>
-        <CardContent className="p-4 md:p-6 space-y-6">
-          <div className="grid lg:grid-cols-2 gap-x-6 gap-y-4">
-            <div className="lg:col-span-1 space-y-4">
-              {!result.isSearchResult && (
-                <div className="aspect-video relative w-full rounded-lg overflow-hidden border">
-                    <Image src={result.photoDataUri} alt={`Scanned fish: ${activeFish.commonName}`} layout="fill" objectFit="cover" data-ai-hint={'fish underwater'} />
-                </div>
-              )}
+        </div>
 
-              {result.speciesGuesses.length > 1 && !result.isSearchResult && (
-                  <div className="text-center">
-                      <p className="text-sm text-muted-foreground">
-                          Fish {currentSlide + 1} of {result.speciesGuesses.length}
-                      </p>
-                  </div>
-              )}
-            </div>
-            <div className={cn("lg:col-span-1 space-y-4", result.isSearchResult && "lg:col-span-2")}>
-            <Carousel setApi={setCarouselApi} className="w-full" opts={{
-              align: "start",
-              startIndex: result.activeSpeciesIndex || 0,
-            }}>
-                <CarouselContent>
-                    {result.speciesGuesses.map((guess, index) => (
-                        <CarouselItem key={index} className="space-y-4">
-                          <div className="space-y-1.5">
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <div className="flex items-center gap-2">
-                                      <h2 className="text-2xl font-bold">{guess.commonName}</h2>
-                                </div>
-                                <p className="text-muted-foreground italic">{guess.scientificName}</p>
-                              </div>
-                              {!result.isSearchResult && (
-                                <TooltipProvider>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" onClick={() => handleIncorrectIdentification(index)}>
-                                          <ShieldX className="h-4 w-4"/>
-                                      </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                      <p>Not this fish? Remove identification.</p>
-                                    </TooltipContent>
-                                  </Tooltip>
-                                </TooltipProvider>
-                              )}
-                            </div>
-                            {!result.isSearchResult && (
-                              <Badge variant={'default'} className="bg-primary/20 text-primary-foreground border border-primary/30 hover:bg-primary/30">
-                                  Confidence: {`${(guess.confidenceLevel * 100).toFixed(0)}%`}
-                              </Badge>
-                            )}
-                          </div>
-                          
-                          <div className="border-t border-b py-4 space-y-4">
-                            <div id="health-analysis-section" className="space-y-2">
-                              <h3 className="font-semibold flex items-center gap-2 text-lg"><Stethoscope className="h-5 w-5" /> Health Status</h3>
-                              {result.diseaseDetected === null && (
-                                  <div className="pt-2 space-y-2">
-                                      {result.healthCheckRecommended && !result.isSearchResult && !result.resetDisease && (
-                                          <Alert variant="default" className="bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200">
-                                              <ShieldAlert className="h-4 w-4 !text-amber-600 dark:!text-amber-400" />
-                                              <AlertTitle className="font-semibold text-amber-800 dark:text-amber-300">Health Check Recommended</AlertTitle>
-                                              <AlertDescription>
-                                                  Our AI noticed potential signs of a health issue.
-                                              </AlertDescription>
-                                          </Alert>
-                                      )}
-                                      <TooltipProvider>
-                                        <Tooltip>
-                                          <TooltipTrigger asChild>
-                                            <div className="inline-block">
-                                              <Button onClick={handleHealthAnalysis} disabled={isAnalyzingHealth || result.isSearchResult} className={cn(result.healthCheckRecommended && 'bg-amber-600 hover:bg-amber-700')}>
-                                                  {isAnalyzingHealth ? (
-                                                      <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Analyzing...</>
-                                                  ) : (
-                                                      <><Stethoscope className="mr-2 h-4 w-4" />Analyze Health for this Fish</>
-                                                  )}
-                                              </Button>
-                                            </div>
-                                          </TooltipTrigger>
-                                          {result.isSearchResult && (
-                                            <TooltipContent>
-                                              <p>Health analysis requires an image. Please use the scan feature.</p>
-                                            </TooltipContent>
-                                          )}
-                                        </Tooltip>
-                                      </TooltipProvider>
-                                  </div>
-                                )}
-                                {result.diseaseDetected === true && result.diseaseInfo && (
-                                  <div>
-                                    <div className="flex justify-between items-center mb-2">
-                                      <p className="font-bold text-lg">{result.diseaseInfo.name}</p>
-                                      <Badge variant={result.diseaseInfo.severity === 'Serious Issue' ? "destructive" : "secondary"} className={cn(result.diseaseInfo.severity === 'Mild Concern' && 'bg-amber-500 hover:bg-amber-600 text-white')}>
-                                          {result.diseaseInfo.severity}
-                                      </Badge>
-                                    </div>
-                                    <div className="space-y-3 text-sm">
-                                        <div>
-                                          <h4 className="font-semibold flex items-center gap-1.5"><Lightbulb className="h-4 w-4" /> Likely Causes</h4>
-                                          <ul className="list-disc list-inside pl-2 text-muted-foreground">
-                                            {result.diseaseInfo.causes.map((cause, i) => <li key={i}>{cause}</li>)}
-                                          </ul>
-                                        </div>
-                                        <div>
-                                          <h4 className="font-semibold flex items-center gap-1.5"><TestTube className="h-4 w-4" /> Recommendations</h4>
-                                          <ul className="list-disc list-inside pl-2 text-muted-foreground">
-                                            {result.diseaseInfo.recommendations.map((rec, i) => <li key={i}>{rec}</li>)}
-                                          </ul>
-                                        </div>
-                                    </div>
-                                     <TooltipProvider>
-                                        <Tooltip>
-                                            <TooltipTrigger asChild>
-                                                <Button variant="link" size="sm" className="h-auto p-0 mt-3 text-xs" onClick={handleIncorrectDisease}>
-                                                    <ShieldX className="mr-1 h-3 w-3"/> Not correct?
-                                                </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                                <p>Dismiss this diagnosis.</p>
-                                            </TooltipContent>
-                                        </Tooltip>
-                                     </TooltipProvider>
-                                  </div>
-                                )}
-                                {result.diseaseDetected === false && (
-                                  <div className="flex items-center gap-2 text-green-700 font-medium">
-                                    <CheckCircle className="h-5 w-5"/>
-                                    <p>No visible diseases or abnormalities detected.</p>
-                                  </div>
-                                )}
-                            </div>
-                          </div>
+        <div className="grid lg:grid-cols-5 gap-6">
+          <div className="lg:col-span-2 space-y-4">
+            <Card className="shadow-lg">
+                {!result.isSearchResult && (
+                  <CardContent className="p-2">
+                    <div className="aspect-video relative w-full rounded-md overflow-hidden border">
+                        <Image src={result.photoDataUri} alt={`Scanned fish: ${activeFish.commonName}`} layout="fill" objectFit="cover" data-ai-hint={'fish underwater'} />
+                    </div>
+                  </CardContent>
+                )}
 
-                          <div className="space-y-2">
-                            {guess.alternativeNames && guess.alternativeNames.length > 0 && (
-                                  <div className="pt-2">
-                                      <h4 className="font-semibold flex items-center gap-1.5 text-sm mb-1"><Tags className="h-4 w-4"/> Also Known As</h4>
-                                      <div className="flex flex-wrap gap-1">
-                                          {guess.alternativeNames.map(name => (
-                                              <Badge key={name} variant="outline" className="text-xs">{name}</Badge>
-                                          ))}
-                                      </div>
-                                  </div>
-                              )}
-
-                            {guess.interestingFacts && guess.interestingFacts.length > 0 && (
-                              <div className="pt-2">
-                                  <h4 className="font-semibold flex items-center gap-2"><Lightbulb className="h-5 w-5"/> Fun Facts</h4>
-                                  <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground mt-2">
-                                      {guess.interestingFacts.map((fact, i) => (
-                                          <li key={i}>{fact}</li>
-                                      ))}
-                                  </ul>
-                              </div>
-                            )}
-                          </div>
-
-                        </CarouselItem>
-                    ))}
-                </CarouselContent>
                 {result.speciesGuesses.length > 1 && !result.isSearchResult && (
-                    <>
-                        <CarouselPrevious className="absolute left-[-20px] top-1/2 -translate-y-1/2" />
-                        <CarouselNext className="absolute right-[-20px] top-1/2 -translate-y-1/2" />
-                    </>
+                  <CardFooter className="p-2 justify-center text-sm text-muted-foreground">
+                    Fish {currentSlide + 1} of {result.speciesGuesses.length}
+                  </CardFooter>
                 )}
-            </Carousel>
-            </div>
-          </div>
-
-          <Separator className="my-4" />
-
-          <div className="p-4 md:p-6 space-y-4">
-            <CardHeader className='p-0'>
-                <CardTitle className="flex items-center gap-2">
-                    <Sparkles className="text-primary h-6 w-6"/>
-                    Ask about the {activeFish.commonName}
-                </CardTitle>
-            </CardHeader>
-            <Accordion type="single" collapsible className="w-full">
-                <AccordionItem value="item-1">
-                    <AccordionTrigger>
-                        <span className='flex items-center gap-2 font-semibold'><BookOpen className="h-5 w-5"/> View {activeFish.commonName} Profile</span>
-                    </AccordionTrigger>
-                    <AccordionContent>
-                        {result.fishProfile ? (
-                            <div className="p-2 text-sm space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-                                <div className="flex items-start gap-2"><GraduationCap className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Care Level:</strong> {result.fishProfile.careLevel}</div></div>
-                                <div className="flex items-start gap-2"><FishIconLucide className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperament:</strong> {result.fishProfile.temperament}</div></div>
-                                <div className="flex items-start gap-2"><Ruler className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Min. Tank Size:</strong> {result.fishProfile.minTankSize}</div></div>
-                                <div className="flex items-start gap-2"><Thermometer className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperature:</strong> {result.fishProfile.temperatureRange}</div></div>
-                                <div className="flex items-start gap-2"><Droplet className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>pH Range:</strong> {result.fishProfile.phRange}</div></div>
-                            </div>
-                            <div>
-                                <h4 className="font-semibold flex items-center gap-2 mb-1">Diet</h4>
-                                <p className="text-muted-foreground">{result.fishProfile.diet}</p>
-                            </div>
-                            <div>
-                                <h4 className="font-semibold flex items-center gap-2 mb-1">Summary</h4>
-                                <p className="text-muted-foreground">{result.fishProfile.summary}</p>
-                            </div>
-                            {result.fishProfile.tankMates && result.fishProfile.tankMates.length > 0 && (
-                                <div>
-                                    <h4 className="font-semibold flex items-center gap-2 mb-1"><Users className="h-4 w-4" /> Suitable Tank Mates</h4>
-                                    <div className="flex flex-wrap gap-2">
-                                        {result.fishProfile.tankMates.map((mate, i) => 
-                                            <Badge key={i} variant="outline">{mate}</Badge>
-                                        )}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                        ) : (
-                            <div className="flex items-center justify-center p-4">
-                                <Button onClick={handleGetProfile} disabled={isFetchingProfile} variant="outline" className="w-full">
-                                    {isFetchingProfile ? (
-                                        <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Fetching Profile...</>
-                                    ) : (
-                                        <><BookOpen className="mr-2 h-4 w-4" />Generate Full Profile for the {activeFish.commonName}</>
-                                    )}
-                                </Button>
-                            </div>
-                        )}
-                    </AccordionContent>
-                </AccordionItem>
-            </Accordion>
-            
-            <div ref={chatHistoryRef} className="space-y-4 h-full max-h-96 overflow-y-auto p-4 bg-muted/50 rounded-lg">
-                {(result.chatHistory || []).length > 0 && (
-                    result.chatHistory?.map((msg, index) => {
-                    const messageId = `${result.id}-chat-${index}`;
-                    return (
-                    <div key={index} className={cn('flex items-end gap-2', msg.role === 'user' ? 'justify-end' : 'justify-start')}>
-                        {msg.role === 'assistant' && (
-                            <Button
-                                size="icon"
-                                variant="ghost"
-                                className="h-7 w-7 flex-shrink-0"
-                                onClick={() => handlePlayAudio(msg.content, messageId)}
-                                disabled={!msg.content || msg.content.startsWith('Error:')}
-                            >
-                                {playingAudio === messageId ? <Waves className="h-4 w-4 animate-pulse" /> : <Volume2 className="h-4 w-4" />}
-                            </Button>
-                        )}
-                        <div className={cn('max-w-[85%] p-2.5 rounded-lg prose prose-sm dark:prose-invert', msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-background/80')}>
-                        <p className="whitespace-pre-wrap">{msg.content}</p>
-                        </div>
-                    </div>
-                    )})
-                )}
-                 {isChatting && (
-                    <div className={cn('flex items-end gap-2', 'justify-start')}>
-                        <div className={cn('max-w-[85%] p-2.5 rounded-lg flex items-center gap-2', 'bg-background/80')}>
-                            <LoaderCircle className="h-4 w-4 animate-spin" />
-                            <p className="text-sm text-muted-foreground italic">Thinking...</p>
-                        </div>
-                    </div>
-                )}
-                {!isChatting && (result.chatHistory || []).length === 0 && (
-                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground text-center p-4">
-                        <Sparkles className="h-8 w-8 mb-2" />
-                        <p className="font-semibold">Chat with an AI Expert</p>
-                        <p className="text-sm">Ask a question or try one of the suggestions below!</p>
-                    </div>
-                )}
-            </div>
-
-            <div className="space-y-3">
-                <div className="flex flex-wrap gap-2">
-                    {suggestions.map((q, i) => (
-                        <Button
-                        key={i}
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleSuggestionClick(q)}
-                        disabled={isChatting}
-                        className="text-xs h-auto py-1.5 px-2.5"
-                        >
-                        {q}
-                        </Button>
-                    ))}
-                </div>
-                <form onSubmit={handleChatSubmit} className="flex gap-2">
-                {SpeechRecognition && (
-                    <Button type="button" variant={isListening ? 'destructive' : 'outline'} size="icon" onClick={toggleListen} disabled={isChatting}>
-                        {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                        <span className="sr-only">Toggle voice input</span>
-                    </Button>
-                )}
-                <Input
-                    value={chatInput}
-                    onChange={(e) => setChatInput(e.target.value)}
-                    placeholder={isListening ? "Listening..." : "Ask another question..."}
-                    disabled={isChatting || isListening}
-                />
-                <Button type="submit" disabled={isChatting || !chatInput.trim()}>
-                    {isChatting ? (
-                    <LoaderCircle className="h-4 w-4 animate-spin" />
-                    ) : (
-                    <Send className="h-4 w-4" />
-                    )}
-                    <span className="sr-only">Send</span>
-                </Button>
-                </form>
-            </div>
-          </div>
-
-          <Separator className="my-4" />
-
-          <div className="p-4 md:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div>
-                <h3 className="font-semibold">Want to see more photos?</h3>
-                <p className="text-sm text-muted-foreground">Search Google Images for more examples of the {activeFish.commonName}.</p>
-              </div>
-              <a
+            </Card>
+             {!result.isSearchResult && (
+              <Button onClick={handleSaveToHistory} disabled={isSaved} variant="outline" className="w-full">
+                <Save className="mr-2 h-4 w-4" />
+                {isSaved ? 'Saved to History' : 'Save to History'}
+              </Button>
+            )}
+             <a
               href={`https://www.google.com/search?q=${encodeURIComponent(activeFish.commonName)}&tbm=isch`}
               target="_blank"
               rel="noopener noreferrer"
-              >
-                <Button variant="outline">
+              className='w-full'
+            >
+                <Button variant="outline" className='w-full'>
                     <Images className="mr-2 h-4 w-4" />
-                    See More Examples
-                    <ExternalLink className="ml-2 h-4 w-4" />
+                    Search Google Images
+                    <ExternalLink className="ml-auto h-4 w-4" />
                 </Button>
             </a>
           </div>
 
+          <div className="lg:col-span-3 space-y-4">
+            <Accordion type="single" collapsible defaultValue="item-1" className="w-full">
+              <AccordionItem value="item-1">
+                <AccordionTrigger className='text-lg font-semibold'>
+                  <span className='flex items-center gap-2'><FishIconLucide className="h-5 w-5" /> Identification</span>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <Card className="bg-transparent border-0 shadow-none -mt-4">
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <CardTitle className="text-2xl">{activeFish.commonName}</CardTitle>
+                          <CardDescription className="italic">{activeFish.scientificName}</CardDescription>
+                        </div>
+                         {!result.isSearchResult && (
+                          <Button variant="outline" size="sm" className="h-8" onClick={() => handleIncorrectIdentification(result.activeSpeciesIndex)}>
+                              <ShieldX className="mr-2 h-4 w-4"/> Not this fish?
+                          </Button>
+                         )}
+                      </div>
+                       {!result.isSearchResult && (
+                        <Badge variant={'default'} className="bg-primary/20 text-primary-foreground border border-primary/30 hover:bg-primary/30 w-fit">
+                            Confidence: {`${(activeFish.confidenceLevel * 100).toFixed(0)}%`}
+                        </Badge>
+                      )}
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                       {activeFish.alternativeNames && activeFish.alternativeNames.length > 0 && (
+                          <div>
+                              <h4 className="font-semibold flex items-center gap-1.5 text-sm mb-1"><Tags className="h-4 w-4"/> Also Known As</h4>
+                              <div className="flex flex-wrap gap-1">
+                                  {activeFish.alternativeNames.map(name => (
+                                      <Badge key={name} variant="outline" className="text-xs">{name}</Badge>
+                                  ))}
+                              </div>
+                          </div>
+                      )}
 
-        </CardContent>
-         <CardFooter className="flex-col sm:flex-row items-center justify-between gap-4 bg-muted/50 p-4">
-             <Link href="/disclaimer" className="text-xs text-muted-foreground hover:text-foreground underline">
-                Read Disclaimer
-             </Link>
-             {!result.isSearchResult && (
-                <div className="flex gap-2">
-                    <Button onClick={handleSaveToHistory} disabled={isSaved} variant="outline" className="w-full sm:w-auto">
-                    <Save className="mr-2 h-4 w-4" />
-                    {isSaved ? 'Saved' : 'Save Result'}
-                    </Button>
-                </div>
-            )}
-        </CardFooter>
-      </Card>
+                      {activeFish.interestingFacts && activeFish.interestingFacts.length > 0 && (
+                        <div>
+                            <h4 className="font-semibold flex items-center gap-2"><Info className="h-4 w-4"/> Fun Facts</h4>
+                            <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground mt-2">
+                                {activeFish.interestingFacts.map((fact, i) => (
+                                    <li key={i}>{fact}</li>
+                                ))}
+                            </ul>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="item-2">
+                <AccordionTrigger className='text-lg font-semibold'>
+                  <span className='flex items-center gap-2'><Stethoscope className="h-5 w-5" /> Health Analysis</span>
+                </AccordionTrigger>
+                <AccordionContent className="p-4 space-y-4">
+                   {result.diseaseDetected === null && (
+                      <div className="space-y-4 flex flex-col items-center text-center p-4">
+                          {result.healthCheckRecommended && !result.isSearchResult && !result.resetDisease && (
+                              <Alert variant="default" className="bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200">
+                                  <ShieldAlert className="h-4 w-4 !text-amber-600 dark:!text-amber-400" />
+                                  <AlertTitle className="font-semibold text-amber-800 dark:text-amber-300">Health Check Recommended</AlertTitle>
+                                  <AlertDescription>
+                                      Our AI noticed potential signs of a health issue. Run a detailed analysis for more info.
+                                  </AlertDescription>
+                              </Alert>
+                          )}
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="inline-block">
+                                  <Button size="lg" onClick={handleHealthAnalysis} disabled={isAnalyzingHealth || result.isSearchResult} className={cn('w-full', result.healthCheckRecommended && 'bg-amber-600 hover:bg-amber-700')}>
+                                      {isAnalyzingHealth ? (
+                                          <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Analyzing...</>
+                                      ) : (
+                                          <><Stethoscope className="mr-2 h-4 w-4" />Analyze Health for this Fish</>
+                                      )}
+                                  </Button>
+                                </div>
+                              </TooltipTrigger>
+                              {result.isSearchResult && (
+                                <TooltipContent>
+                                  <p>Health analysis requires an image. Please use the scan feature.</p>
+                                </TooltipContent>
+                              )}
+                            </Tooltip>
+                          </TooltipProvider>
+                      </div>
+                    )}
+                    {result.diseaseDetected === true && result.diseaseInfo && (
+                      <div className="p-2 space-y-4">
+                        <div className="flex justify-between items-center mb-2">
+                          <p className="font-bold text-lg">{result.diseaseInfo.name}</p>
+                          <Badge variant={result.diseaseInfo.severity === 'Serious Issue' ? "destructive" : "secondary"} className={cn(result.diseaseInfo.severity === 'Mild Concern' && 'bg-amber-500 hover:bg-amber-600 text-white')}>
+                              {result.diseaseInfo.severity}
+                          </Badge>
+                        </div>
+                        <div className="space-y-3 text-sm">
+                            <div>
+                              <h4 className="font-semibold flex items-center gap-1.5"><Bug className="h-4 w-4" /> Likely Causes</h4>
+                              <ul className="list-disc list-inside pl-2 text-muted-foreground">
+                                {result.diseaseInfo.causes.map((cause, i) => <li key={i}>{cause}</li>)}
+                              </ul>
+                            </div>
+                            <div>
+                              <h4 className="font-semibold flex items-center gap-1.5"><HelpCircle className="h-4 w-4" /> Recommendations</h4>
+                              <ul className="list-disc list-inside pl-2 text-muted-foreground">
+                                {result.diseaseInfo.recommendations.map((rec, i) => <li key={i}>{rec}</li>)}
+                              </ul>
+                            </div>
+                        </div>
+                         <Button variant="outline" size="sm" className="h-8 mt-4" onClick={handleIncorrectDisease}>
+                            <ShieldX className="mr-2 h-3 w-3"/> Dismiss Diagnosis
+                        </Button>
+                      </div>
+                    )}
+                    {result.diseaseDetected === false && (
+                      <div className="flex items-center gap-2 text-green-700 dark:text-green-400 font-medium p-4">
+                        <CheckCircle className="h-5 w-5"/>
+                        <p>No visible diseases or abnormalities were detected.</p>
+                      </div>
+                    )}
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="item-3">
+                <AccordionTrigger className='text-lg font-semibold'>
+                  <span className='flex items-center gap-2'><BookOpen className="h-5 w-5" /> Care Profile</span>
+                </AccordionTrigger>
+                <AccordionContent className="p-4 space-y-4">
+                  {result.fishProfile ? (
+                      <div className="p-2 text-sm space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+                          <div className="flex items-start gap-2"><GraduationCap className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Care Level:</strong> {result.fishProfile.careLevel}</div></div>
+                          <div className="flex items-start gap-2"><FishIconLucide className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperament:</strong> {result.fishProfile.temperament}</div></div>
+                          <div className="flex items-start gap-2"><Ruler className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Min. Tank Size:</strong> {result.fishProfile.minTankSize}</div></div>
+                          <div className="flex items-start gap-2"><Thermometer className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>Temperature:</strong> {result.fishProfile.temperatureRange}</div></div>
+                          <div className="flex items-start gap-2"><Droplet className="h-4 w-4 mt-0.5 text-muted-foreground" /> <div><strong>pH Range:</strong> {result.fishProfile.phRange}</div></div>
+                      </div>
+                      <div>
+                          <h4 className="font-semibold flex items-center gap-2 mb-1">Diet</h4>
+                          <p className="text-muted-foreground">{result.fishProfile.diet}</p>
+                      </div>
+                      <div>
+                          <h4 className="font-semibold flex items-center gap-2 mb-1">Summary</h4>
+                          <p className="text-muted-foreground">{result.fishProfile.summary}</p>
+                      </div>
+                      {result.fishProfile.tankMates && result.fishProfile.tankMates.length > 0 && (
+                          <div>
+                              <h4 className="font-semibold flex items-center gap-2 mb-1"><Users className="h-4 w-4" /> Suitable Tank Mates</h4>
+                              <div className="flex flex-wrap gap-2">
+                                  {result.fishProfile.tankMates.map((mate, i) => 
+                                      <Badge key={i} variant="outline">{mate}</Badge>
+                                  )}
+                              </div>
+                          </div>
+                      )}
+                  </div>
+                  ) : (
+                      <div className="flex items-center justify-center p-4">
+                          <Button onClick={handleGetProfile} disabled={isFetchingProfile} variant="default" size="lg" className="w-full">
+                              {isFetchingProfile ? (
+                                  <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Fetching Profile...</>
+                              ) : (
+                                  <><BookOpen className="mr-2 h-4 w-4" />Generate Full Profile for {activeFish.commonName}</>
+                              )}
+                          </Button>
+                      </div>
+                  )}
+                </AccordionContent>
+              </AccordionItem>
+              
+              <AccordionItem value="item-4">
+                <AccordionTrigger className='text-lg font-semibold'>
+                  <span className='flex items-center gap-2'><Sparkles className="h-5 w-5" /> AI Chat</span>
+                </AccordionTrigger>
+                <AccordionContent className="p-4 space-y-4">
+                  <div ref={chatHistoryRef} className="space-y-4 h-full max-h-96 overflow-y-auto p-4 bg-muted/50 rounded-lg">
+                      {(result.chatHistory || []).length > 0 && (
+                          result.chatHistory?.map((msg, index) => {
+                          const messageId = `${result.id}-chat-${index}`;
+                          return (
+                          <div key={index} className={cn('flex items-end gap-2', msg.role === 'user' ? 'justify-end' : 'justify-start')}>
+                              {msg.role === 'assistant' && (
+                                  <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-7 w-7 flex-shrink-0"
+                                      onClick={() => handlePlayAudio(msg.content, messageId)}
+                                      disabled={!msg.content || msg.content.startsWith('Error:')}
+                                  >
+                                      {playingAudio === messageId ? <Waves className="h-4 w-4 animate-pulse" /> : <Volume2 className="h-4 w-4" />}
+                                  </Button>
+                              )}
+                              <div className={cn('max-w-[85%] p-2.5 rounded-lg prose prose-sm dark:prose-invert', msg.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-background/80')}>
+                              <p className="whitespace-pre-wrap">{msg.content}</p>
+                              </div>
+                          </div>
+                          )})
+                      )}
+                      {isChatting && (
+                          <div className={cn('flex items-end gap-2', 'justify-start')}>
+                              <div className={cn('max-w-[85%] p-2.5 rounded-lg flex items-center gap-2', 'bg-background/80')}>
+                                  <LoaderCircle className="h-4 w-4 animate-spin" />
+                                  <p className="text-sm text-muted-foreground italic">Thinking...</p>
+                              </div>
+                          </div>
+                      )}
+                      {!isChatting && (result.chatHistory || []).length === 0 && (
+                          <div className="flex flex-col items-center justify-center h-full text-muted-foreground text-center p-4">
+                              <Sparkles className="h-8 w-8 mb-2" />
+                              <p className="font-semibold">Ask about the {activeFish.commonName}</p>
+                              <p className="text-sm">Try one of the suggestions below!</p>
+                          </div>
+                      )}
+                  </div>
+
+                  <div className="space-y-3">
+                      <div className="flex flex-wrap gap-2">
+                          {suggestions.map((q, i) => (
+                              <Button
+                              key={i}
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleSuggestionClick(q)}
+                              disabled={isChatting}
+                              className="text-xs h-auto py-1.5 px-2.5"
+                              >
+                              {q}
+                              </Button>
+                          ))}
+                      </div>
+                      <form onSubmit={handleChatSubmit} className="flex gap-2">
+                      {SpeechRecognition && (
+                          <Button type="button" variant={isListening ? 'destructive' : 'outline'} size="icon" onClick={toggleListen} disabled={isChatting}>
+                              {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                              <span className="sr-only">Toggle voice input</span>
+                          </Button>
+                      )}
+                      <Input
+                          value={chatInput}
+                          onChange={(e) => setChatInput(e.target.value)}
+                          placeholder={isListening ? "Listening..." : "Ask another question..."}
+                          disabled={isChatting || isListening}
+                      />
+                      <Button type="submit" disabled={isChatting || !chatInput.trim()}>
+                          {isChatting ? (
+                          <LoaderCircle className="h-4 w-4 animate-spin" />
+                          ) : (
+                          <Send className="h-4 w-4" />
+                          )}
+                          <span className="sr-only">Send</span>
+                      </Button>
+                      </form>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+             <CardFooter className="flex-col sm:flex-row items-center justify-center gap-4 p-0 pt-4">
+                 <Link href="/disclaimer" className="text-xs text-muted-foreground hover:text-foreground underline">
+                    Read Disclaimer
+                 </Link>
+            </CardFooter>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
