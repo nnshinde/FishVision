@@ -5,14 +5,14 @@ import * as React from 'react';
 import { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { getLatestScan, saveScanToHistory, getHistory, setLatestScan } from '@/lib/history';
-import type { ScanResult, ChatMessage, SpeciesGuess } from '@/lib/types';
+import { getLatestScan, saveScanToHistory, setLatestScan, deleteScanFromHistory, useHistory } from '@/lib/history';
+import type { ScanResult, ChatMessage } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, BookOpen, Stethoscope, Mic, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X, Images, ExternalLink, Search, ShieldX } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, BookOpen, Stethoscope, Mic, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X, Images, ExternalLink, Search, ShieldX, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile } from '@/app/scan/actions';
@@ -22,6 +22,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from './ui/tooltip';
 import Link from 'next/link';
 import { Separator } from './ui/separator';
+import { useUser, useFirestore } from '@/firebase';
 
 // Speech Recognition setup
 const SpeechRecognition =
@@ -34,8 +35,12 @@ export function ResultsDisplay() {
   const [chatInput, setChatInput] = useState('');
   const [isChatting, setIsChatting] = useState(false);
   const [isAnalyzingHealth, setIsAnalyzingHealth] = useState(false);
-  const [history, setHistory] = useState<ScanResult[]>([]);
-  const [currentIndex, setCurrentIndex] = useState(-1);
+  
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const { data: history, isLoading: isHistoryLoading } = useHistory();
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const [isListening, setIsListening] = useState(false);
   const [audioCache, setAudioCache] = useState<Record<string, string>>({});
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
@@ -59,15 +64,10 @@ export function ResultsDisplay() {
 
   useEffect(() => {
     const data = getLatestScan();
-    const historyData = getHistory();
-    setHistory(historyData);
 
     if (data) {
       setResult(data);
       setCurrentSlide(data.activeSpeciesIndex || 0);
-      const historyIndex = historyData.findIndex(item => item.id === data.id);
-      setCurrentIndex(historyIndex);
-      setIsSaved(historyIndex !== -1);
     }
     setLoading(false);
 
@@ -95,6 +95,13 @@ export function ResultsDisplay() {
     }
 
   }, []);
+  
+  useEffect(() => {
+      if (result && history) {
+          const saved = history.some(item => item.id === result.id);
+          setIsSaved(saved);
+      }
+  }, [result, history]);
 
   useEffect(() => {
     if (!carouselApi) return;
@@ -113,19 +120,36 @@ export function ResultsDisplay() {
       setLatestScan(updatedResult);
   }
 
-  const handleSaveToHistory = () => {
+  const handleSaveToHistory = async () => {
+    if (!user || !firestore) {
+        toast({
+            variant: 'destructive',
+            title: "Sign In Required",
+            description: "You must be signed in to save your scan history.",
+        });
+        return;
+    }
     if (result && !result.isSearchResult) {
-      saveScanToHistory(result);
+      await saveScanToHistory(user.uid, firestore, result);
       setIsSaved(true);
-      const updatedHistory = getHistory();
-      setHistory(updatedHistory);
-      setCurrentIndex(updatedHistory.findIndex(item => item.id === result.id));
       toast({
         title: "Scan Saved",
         description: "The result has been added to your history.",
       });
     }
   };
+
+  const handleDeleteFromHistory = async () => {
+      if (!user || !firestore || !result) return;
+      setIsDeleting(true);
+      await deleteScanFromHistory(user.uid, firestore, result.id);
+      setIsDeleting(false);
+      setIsSaved(false);
+      toast({
+        title: "Scan Deleted",
+        description: "The result has been removed from your history.",
+      });
+  }
 
   const handleHealthAnalysis = async () => {
     if (!result || !result.speciesGuesses || isAnalyzingHealth || result.isSearchResult) return;
@@ -145,8 +169,8 @@ export function ResultsDisplay() {
       };
       setResult(updatedResult);
       setLatestScan(updatedResult);
-       if (isSaved) {
-        saveScanToHistory(updatedResult);
+       if (isSaved && user && firestore) {
+        await saveScanToHistory(user.uid, firestore, updatedResult);
       }
     } else {
         toast({
@@ -159,7 +183,7 @@ export function ResultsDisplay() {
     setIsAnalyzingHealth(false);
   };
   
-    const handleIncorrectDisease = () => {
+    const handleIncorrectDisease = async () => {
         if (!result) return;
         const updatedResult: ScanResult = {
             ...result,
@@ -169,8 +193,8 @@ export function ResultsDisplay() {
         };
         setResult(updatedResult);
         setLatestScan(updatedResult);
-        if (isSaved) {
-            saveScanToHistory(updatedResult);
+        if (isSaved && user && firestore) {
+            await saveScanToHistory(user.uid, firestore, updatedResult);
         }
         toast({
             title: 'Diagnosis Cleared',
@@ -178,23 +202,23 @@ export function ResultsDisplay() {
         });
     };
 
-    const handleIncorrectIdentification = (indexToRemove: number) => {
-        if (!result) return;
+    const handleIncorrectIdentification = async (indexToRemove: number) => {
+        if (!result || !user || !firestore) return;
 
         const updatedGuesses = result.speciesGuesses.filter((_, index) => index !== indexToRemove);
 
+        // If it was the last guess, delete the whole scan record
         if (updatedGuesses.length === 0) {
+            if (isSaved) {
+               await deleteScanFromHistory(user.uid, firestore, result.id);
+            }
             setResult(null); 
             setLatestScan(null); 
             toast({
                 title: 'Identification Cleared',
                 description: 'All identifications have been dismissed. Please try a new scan or search.',
             });
-            // Don't save an empty result to history, effectively removing it if it was there
-            const newHistory = history.filter(item => item.id !== result.id);
-            saveScanToHistory(newHistory.length > 0 ? newHistory[0] : null); // Bit of a hack to update history
-            if (newHistory.length === 0) window.localStorage.removeItem('fishvision_history');
-
+            router.push('/history');
             return;
         }
 
@@ -214,7 +238,7 @@ export function ResultsDisplay() {
         setResult(updatedResult);
         setLatestScan(updatedResult);
         if (isSaved) {
-            saveScanToHistory(updatedResult);
+            await saveScanToHistory(user.uid, firestore, updatedResult);
         }
 
         toast({
@@ -229,22 +253,6 @@ export function ResultsDisplay() {
         }
     };
 
-  const navigateHistory = (direction: 'next' | 'prev') => {
-    if (history.length === 0 || currentIndex === -1) return;
-
-    let nextIndex;
-    if (direction === 'next') {
-      nextIndex = (currentIndex + 1) % history.length;
-    } else {
-      nextIndex = (currentIndex - 1 + history.length) % history.length;
-    }
-
-    const nextResult = history[nextIndex];
-    if (nextResult) {
-      setLatestScan(nextResult);
-      router.push('/results?q=' + nextResult.id); // Force reload
-    }
-  };
 
   const submitQuestion = async (question: string) => {
     if (!question.trim() || !result || !result.speciesGuesses || result.speciesGuesses.length === 0) return;
@@ -291,8 +299,8 @@ export function ResultsDisplay() {
     setIsChatting(false);
     setResult(finalResult);
     setLatestScan(finalResult);
-    if (isSaved) {
-      saveScanToHistory(finalResult);
+    if (isSaved && user && firestore) {
+      await saveScanToHistory(user.uid, firestore, finalResult);
     }
   
   };
@@ -378,7 +386,7 @@ export function ResultsDisplay() {
   };
 
     const handleGetProfile = async () => {
-        if (!result || !result.speciesGuesses || isFetchingProfile || result.speciesGuesses.length === 0) return;
+        if (!result || !result.speciesGuesses || isFetchingProfile || result.speciesGuesses.length === 0 || !user || !firestore) return;
         setIsFetchingProfile(true);
         const activeFish = result.speciesGuesses[result.activeSpeciesIndex];
 
@@ -389,7 +397,7 @@ export function ResultsDisplay() {
             setResult(updatedResult);
             setLatestScan(updatedResult);
             if (isSaved) {
-                saveScanToHistory(updatedResult);
+                await saveScanToHistory(user.uid, firestore, updatedResult);
             }
         } else {
             toast({
@@ -402,7 +410,7 @@ export function ResultsDisplay() {
         setIsFetchingProfile(false);
     };
 
-  if (loading) {
+  if (loading || isHistoryLoading) {
     return (
        <Card className="w-full overflow-hidden shadow-lg">
           <CardHeader>
@@ -455,8 +463,6 @@ export function ResultsDisplay() {
       suggestions.push(`Treatment for ${result.diseaseInfo.name}?`);
   }
 
-  const canNavigate = history.length > 1 && currentIndex !== -1 && !result.isSearchResult;
-
   return (
     <div className="space-y-6">
        <audio ref={audioRef} className="hidden" />
@@ -467,16 +473,6 @@ export function ResultsDisplay() {
             <CardDescription className="mt-1 sm:mt-2">{result.isSearchResult ? `Showing results for "${activeFish.commonName}"` : `Scan from ${new Date(result.timestamp).toLocaleString()}`}</CardDescription>
           </div>
           <div className="flex w-full sm:w-auto justify-start sm:justify-end gap-2">
-              {canNavigate && (
-                  <>
-                      <Button variant="outline" size="icon" onClick={() => navigateHistory('prev')} aria-label="Previous Scan">
-                          <ArrowLeft className="h-4 w-4" />
-                      </Button>
-                      <Button variant="outline" size="icon" onClick={() => navigateHistory('next')} aria-label="Next Scan">
-                          <ArrowRight className="h-4 w-4" />
-                      </Button>
-                  </>
-              )}
               <Button onClick={() => router.push('/')} variant="outline" className="flex-1 sm:w-auto">
                   {result.isSearchResult ? <Search className="mr-2 h-4 w-4" /> : <ScanLine className="mr-2 h-4 w-4" />}
                   {result.isSearchResult ? 'New Search' : 'New Scan'}
@@ -501,11 +497,18 @@ export function ResultsDisplay() {
                   </CardFooter>
                 )}
             </Card>
-             {!result.isSearchResult && (
-              <Button onClick={handleSaveToHistory} disabled={isSaved} variant="outline" className="w-full">
-                <Save className="mr-2 h-4 w-4" />
-                {isSaved ? 'Saved to History' : 'Save to History'}
-              </Button>
+             {!result.isSearchResult && user && (
+                 isSaved ? (
+                     <Button onClick={handleDeleteFromHistory} disabled={isDeleting} variant="destructive" className="w-full">
+                         {isDeleting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                         Delete from History
+                     </Button>
+                 ) : (
+                    <Button onClick={handleSaveToHistory} variant="outline" className="w-full">
+                        <Save className="mr-2 h-4 w-4" />
+                        Save to History
+                    </Button>
+                 )
             )}
              <a
               href={`https://www.google.com/search?q=${encodeURIComponent(activeFish.commonName)}&tbm=isch`}

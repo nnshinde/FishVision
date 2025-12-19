@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
+import { AuthButton } from "../auth/auth-button";
 
 const navLinks = [
   { href: "/", icon: Home, label: "Home" },
@@ -58,6 +59,8 @@ export function AppHeader() {
               </Link>
             )
           })}
+           <div className="w-px h-6 bg-border mx-2" />
+          <AuthButton />
         </nav>
       </div>
     </header>

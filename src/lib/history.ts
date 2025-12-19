@@ -1,60 +1,123 @@
+
+'use client';
+
+import { useState, useEffect } from 'react';
 import type { ScanResult } from './types';
+import { useUser, useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
+import { collection, doc, setDoc, deleteDoc, serverTimestamp, query, orderBy, limit } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
-const HISTORY_KEY = 'fishvision_history';
+const LATEST_SCAN_KEY = 'fishvision_latest_scan_session';
 const SETTINGS_KEY = 'fishvision_settings';
-const LATEST_SCAN_KEY = 'fishvision_latest_scan';
-const MAX_HISTORY_ITEMS = 10;
 
-// Functions for latest scan
+// --- Local Session State for Latest Scan ---
+
+/**
+ * Gets the most recent scan result from sessionStorage.
+ * This is used to pass data between the scan page and the results page.
+ * It is NOT for long-term storage.
+ */
 export function getLatestScan(): ScanResult | null {
   if (typeof window === 'undefined') return null;
-  const item = window.localStorage.getItem(LATEST_SCAN_KEY);
+  const item = window.sessionStorage.getItem(LATEST_SCAN_KEY);
   try {
     return item ? JSON.parse(item) : null;
   } catch (error) {
-    console.error("Failed to parse latest scan from localStorage", error);
+    console.error("Failed to parse latest scan from sessionStorage", error);
     return null;
   }
 }
 
+/**
+ * Sets the most recent scan result in sessionStorage.
+ */
 export function setLatestScan(result: ScanResult | null) {
   if (typeof window === 'undefined') return;
   if (result) {
-    window.localStorage.setItem(LATEST_SCAN_KEY, JSON.stringify(result));
+    window.sessionStorage.setItem(LATEST_SCAN_KEY, JSON.stringify(result));
   } else {
-    window.localStorage.removeItem(LATEST_SCAN_KEY);
+    window.sessionStorage.removeItem(LATEST_SCAN_KEY);
   }
 }
 
-// Functions for history
-export function getHistory(): ScanResult[] {
-  if (typeof window === 'undefined') return [];
-  const item = window.localStorage.getItem(HISTORY_KEY);
-  try {
-    return item ? JSON.parse(item) : [];
-  } catch (error) {
-    console.error("Failed to parse history from localStorage", error);
-    return [];
-  }
-}
 
-export function saveScanToHistory(result: ScanResult) {
-  if (typeof window === 'undefined') return;
+// --- Firestore-based History Hooks ---
+
+/**
+ * A hook to get the user's scan history from Firestore.
+ * @returns An object with the history data, loading state, and error.
+ */
+export function useHistory() {
+  const { user } = useUser();
+  const firestore = useFirestore();
+
+  const historyCollectionRef = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(
+        collection(firestore, 'users', user.uid, 'scanHistory'),
+        orderBy('timestamp', 'desc'),
+        limit(10)
+    );
+  }, [user, firestore]);
   
-  // Special case to clear history if result is null
-  if (result === null) {
-      window.localStorage.setItem(HISTORY_KEY, JSON.stringify([]));
-      return;
-  }
-
-  const history = getHistory();
-  // Avoid duplicates by filtering out any existing item with the same ID
-  const filteredHistory = history.filter(item => item.id !== result.id);
-  const newHistory = [result, ...filteredHistory].slice(0, MAX_HISTORY_ITEMS);
-  window.localStorage.setItem(HISTORY_KEY, JSON.stringify(newHistory));
+  return useCollection<ScanResult>(historyCollectionRef);
 }
 
-// Functions for settings
+
+/**
+ * Saves or updates a scan result in the current user's Firestore history.
+ * This is a non-blocking "fire-and-forget" operation.
+ * @param result The scan result to save.
+ */
+export async function saveScanToHistory(userId: string, firestore: any, result: ScanResult) {
+  if (!userId || !firestore || !result) return;
+
+  const docRef = doc(firestore, 'users', userId, 'scanHistory', result.id);
+  const dataToSave = {
+    ...result,
+    timestamp: serverTimestamp() // Use server timestamp for consistency
+  };
+  
+  setDoc(docRef, dataToSave, { merge: true }).catch(err => {
+     errorEmitter.emit(
+      'permission-error',
+      new FirestorePermissionError({
+        path: docRef.path,
+        operation: 'write',
+        requestResourceData: dataToSave,
+      })
+    );
+    console.error("Failed to save scan to history:", err);
+  });
+}
+
+/**
+ * Deletes a scan result from the user's history.
+ * @param userId The user's ID.
+ * @param firestore The Firestore instance.
+ * @param scanId The ID of the scan to delete.
+ */
+export async function deleteScanFromHistory(userId: string, firestore: any, scanId: string) {
+    if (!userId || !firestore || !scanId) return;
+
+    const docRef = doc(firestore, 'users', userId, 'scanHistory', scanId);
+    
+    deleteDoc(docRef).catch(err => {
+        errorEmitter.emit(
+        'permission-error',
+        new FirestorePermissionError({
+            path: docRef.path,
+            operation: 'delete',
+        })
+        );
+        console.error("Failed to delete scan from history:", err);
+    });
+}
+
+
+// --- Local Settings Management ---
+
 export interface AppSettings {
   localOnly: boolean;
 }

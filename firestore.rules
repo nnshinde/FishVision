@@ -1,113 +1,26 @@
-/**
- * This ruleset enforces a strict user-ownership model for a fish scanning application.
- *
- * Core Philosophy:
- * The security model is designed around user data isolation. All user-generated
- * content, specifically their scan history, is private and can only be accessed
- * by the user who created it. There are no public or shared collections.
- *
- * Data Structure:
- * All application data is stored in a `scanHistory` subcollection nested under
- * a top-level `users` collection. The structure is `/users/{userId}/scanHistory/{scanHistoryId}`.
- * This path-based nesting allows for simple and performant security rules based
- * on the authenticated user's ID.
- *
- * Key Security Decisions:
- * - Strict Ownership: A user can only read, create, update, or delete their own
- *   scan history documents. Cross-user access is explicitly denied.
- * - No User Document Access: The `/users/{userId}` document itself is not accessible.
- *   It serves only as a container for the `scanHistory` subcollection.
- * - Deny by Default: Any operation not explicitly permitted is rejected.
- *
- * Denormalization for Authorization:
- * To ensure relational integrity and prevent data from being associated with the
- * wrong user, each `scanHistory` document is required to contain a `userId` field
- * that matches the `{userId}` from the document's path. This link is validated
- * on creation and made immutable on update.
- *
- * Structural Segregation:
- * The use of a user-specific subcollection (`/users/{userId}/scanHistory`) provides
- * natural structural segregation. It isolates each user's private data, making
- * it impossible for a query to accidentally leak data from another user.
- */
+
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // =====================================================================
-    // Helper Functions
-    // =====================================================================
-
-    /**
-     * Checks if the user is authenticated. Covers all providers.
-     */
+    
+    // Helper functions
     function isSignedIn() {
       return request.auth != null;
     }
-
-    /**
-     * Checks if the currently signed-in user's ID matches the requested userId.
-     * This is the primary function for enforcing data ownership.
-     */
+    
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+      return request.auth.uid == userId;
     }
-
-    /**
-     * Verifies ownership for an existing document. Used for update and delete
-     * to prevent operations on documents that do not exist.
-     */
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
+    
+    // Match rules for user scan history
+    match /users/{userId}/scanHistory/{scanId} {
+      allow read, write: if isSignedIn() && isOwner(userId);
     }
-
-    /**
-     * Validates that the incoming document on creation contains a `userId`
-     * field that matches the `userId` in the path. This enforces the
-     * denormalized ownership link.
-     */
-    function hasValidUserId(userId) {
-      return request.resource.data.userId == userId;
-    }
-
-    /**
-     * Ensures the `userId` field cannot be changed after the document is created.
-     * This makes the ownership link immutable.
-     */
-    function isImmutableUserId() {
-      return request.resource.data.userId == resource.data.userId;
-    }
-
-    // =====================================================================
-    // Collection Rules
-    // =====================================================================
-
-    /**
-     * @description Enforces strict ownership on a user's scan history. A user can
-     *              only access the scan history within their own data tree.
-     * @path        /users/{userId}/scanHistory/{scanHistoryId}
-     * @allow       (create) An authenticated user with UID 'user123' creating a new
-     *              scan record at '/users/user123/scanHistory/scanABC'.
-     * @deny        (get) An authenticated user with UID 'user456' trying to read
-     *              a record at '/users/user123/scanHistory/scanABC'.
-     * @principle   Restricts access to a user's own data tree.
-     */
+    
+    // Disallow access to the top-level users collection directly
     match /users/{userId} {
-      // The user document itself is not used in this model and should not be
-      // directly accessed. It only serves as a parent for subcollections.
-      allow get: if false;
-      allow list: if false;
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
-
-      match /scanHistory/{scanHistoryId} {
-        allow get: if isOwner(userId);
-        allow list: if isOwner(userId);
-        allow create: if isOwner(userId) && hasValidUserId(userId);
-        allow update: if isExistingOwner(userId) && isImmutableUserId();
-        allow delete: if isExistingOwner(userId);
-      }
+      allow read, write: if false;
     }
   }
 }

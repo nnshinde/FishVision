@@ -2,12 +2,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getAppSettings, setAppSettings, getHistory, saveScanToHistory } from '@/lib/history';
+import { getAppSettings, setAppSettings } from '@/lib/history';
 import type { AppSettings } from '@/lib/history';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { ShieldCheck, Trash2, Languages } from 'lucide-react';
+import { ShieldCheck, Trash2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -21,11 +21,15 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { useUser, useFirestore } from '@/firebase';
+import { collection, getDocs, writeBatch } from 'firebase/firestore';
 
 export function SettingsForm() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const { toast } = useToast();
+  const { user } = useUser();
+  const firestore = useFirestore();
 
   useEffect(() => {
     setSettings(getAppSettings());
@@ -40,16 +44,36 @@ export function SettingsForm() {
     });
   };
   
-  const handleClearHistory = () => {
-    // An empty array effectively clears the history.
-    saveScanToHistory(null as any); 
-    toast({
-        title: "History Cleared",
-        description: "All your scan history has been removed.",
-    });
-    // We can force a re-render or update state if the button's disabled state needs to change instantly.
-    setIsMounted(false);
-    setTimeout(() => setIsMounted(true), 10);
+  const handleClearHistory = async () => {
+    if (!user || !firestore) {
+        toast({
+            title: "Error",
+            description: "You must be signed in to clear your history.",
+            variant: "destructive"
+        });
+        return;
+    }
+
+    const historyCollectionRef = collection(firestore, 'users', user.uid, 'scanHistory');
+    try {
+        const querySnapshot = await getDocs(historyCollectionRef);
+        const batch = writeBatch(firestore);
+        querySnapshot.forEach(doc => {
+            batch.delete(doc.ref);
+        });
+        await batch.commit();
+        toast({
+            title: "History Cleared",
+            description: "All your scan history has been removed from the cloud.",
+        });
+    } catch(e) {
+        console.error("Error clearing history:", e);
+        toast({
+            title: "Error",
+            description: "Could not clear your history. Please try again.",
+            variant: "destructive"
+        });
+    }
   }
 
   // Avoid hydration mismatch by rendering only on the client
@@ -62,10 +86,10 @@ export function SettingsForm() {
         <div className="flex items-center justify-between rounded-lg border p-4">
             <div className="space-y-0.5">
                 <Label htmlFor="local-only-mode" className="text-base font-medium">
-                    Local-only Mode
+                    Local-only Mode (Not Implemented)
                 </Label>
                 <p className="text-sm text-muted-foreground">
-                    If enabled, your images will not be uploaded for analysis.
+                    This feature is disabled when signed in.
                 </p>
             </div>
             <Switch
@@ -73,9 +97,10 @@ export function SettingsForm() {
                 checked={settings.localOnly}
                 onCheckedChange={(checked) => handleSettingChange('localOnly', checked)}
                 aria-label="Toggle local-only mode"
+                disabled={!!user}
             />
         </div>
-        {settings.localOnly && (
+        {settings.localOnly && !user && (
             <Alert>
                 <ShieldCheck className="h-4 w-4" />
                 <AlertTitle>Privacy Mode is Active</AlertTitle>
@@ -97,7 +122,7 @@ export function SettingsForm() {
                 </div>
                  <AlertDialog>
                     <AlertDialogTrigger asChild>
-                        <Button variant="destructive" disabled={getHistory().length === 0}>
+                        <Button variant="destructive" disabled={!user}>
                             <Trash2 className="mr-2 h-4 w-4" />
                             Clear History
                         </Button>
@@ -107,7 +132,7 @@ export function SettingsForm() {
                         <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                         <AlertDialogDescription>
                             This action cannot be undone. This will permanently delete all your scan data
-                            from this device.
+                            from your account.
                         </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

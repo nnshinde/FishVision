@@ -7,10 +7,9 @@ import { Toaster } from "@/components/ui/toaster"
 import Link from 'next/link';
 import { ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getAppSettings } from '@/lib/history';
-import { useEffect, useState } from 'react';
 import { OnboardingModal } from '@/components/onboarding-modal';
 import { Inter } from 'next/font/google';
+import { FirebaseClientProvider } from '@/firebase';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 
@@ -31,31 +30,33 @@ export default function RootLayout({
         <meta name="description" content="AI-powered fish species identification and disease detection from FishkeepersClub.com" />
       </head>
       <body className={cn("antialiased font-sans", inter.variable)}>
-        <div className={cn("flex min-h-screen w-full flex-col page-background")}>
-          <AppHeader />
-          <main className="flex flex-1 flex-col">
-            {children}
-          </main>
-          <footer className="py-4 px-4 md:px-6 border-t bg-card/80 backdrop-blur-sm">
-            <div className="container mx-auto flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
-              <p className="text-sm text-muted-foreground">
-                Created by Nilesh S.
-              </p>
-              <div className="hidden sm:block h-4 w-px bg-border"></div>
-              <a 
-                href="https://fishkeepersclub.com" 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                className="text-sm text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
-              >
-                Learn More at FishkeepersClub.com
-                <ExternalLink className="h-4 w-4" />
-              </a>
-            </div>
-          </footer>
-          <Toaster />
-          <OnboardingModal />
-        </div>
+        <FirebaseClientProvider>
+          <div className={cn("flex min-h-screen w-full flex-col page-background")}>
+            <AppHeader />
+            <main className="flex flex-1 flex-col">
+              {children}
+            </main>
+            <footer className="py-4 px-4 md:px-6 border-t bg-card/80 backdrop-blur-sm">
+              <div className="container mx-auto flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
+                <p className="text-sm text-muted-foreground">
+                  Created by Nilesh S.
+                </p>
+                <div className="hidden sm:block h-4 w-px bg-border"></div>
+                <a 
+                  href="https://fishkeepersclub.com" 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  className="text-sm text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
+                >
+                  Learn More at FishkeepersClub.com
+                  <ExternalLink className="h-4 w-4" />
+                </a>
+              </div>
+            </footer>
+            <Toaster />
+            <OnboardingModal />
+          </div>
+        </FirebaseClientProvider>
       </body>
     </html>
   );
