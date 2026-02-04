@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ArrowLeft, ArrowRight, ShieldAlert, BookOpen, Stethoscope, Mic, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X, Images, ExternalLink, Search, ShieldX, Trash2 } from 'lucide-react';
+import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ShieldAlert, BookOpen, Stethoscope, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X, Images, ExternalLink, Search, ShieldX, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
 import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile } from '@/app/scan/actions';
@@ -474,7 +474,7 @@ export function ResultsDisplay() {
           </div>
           <div className="flex w-full sm:w-auto justify-start sm:justify-end gap-2">
               <Button onClick={() => router.push('/')} variant="outline" className="flex-1 sm:w-auto">
-                  {result.isSearchResult ? <Search className="mr-2 h-4 w-4" /> : <ScanLine className="mr-2 h-4 w-4" />}
+                  {result.isSearchResult ? <Search className="mr-2 h-4 w-4" /> : <Images className="mr-2 h-4 w-4" />}
                   {result.isSearchResult ? 'New Search' : 'New Scan'}
               </Button>
           </div>
@@ -795,3 +795,5 @@ export function ResultsDisplay() {
     </div>
   );
 }
+
+    
