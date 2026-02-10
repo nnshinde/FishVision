@@ -1,3 +1,4 @@
+
 import { genkit } from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
 import { config } from 'dotenv';
@@ -11,5 +12,5 @@ export const ai = genkit({
       apiVersion: 'v1beta',
     }),
   ],
-  model: 'googleai/gemini-1.5-flash-001',
+  model: 'googleai/gemini-1.5-flash-latest',
 });
