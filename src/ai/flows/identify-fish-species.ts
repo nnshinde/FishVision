@@ -46,6 +46,7 @@ export async function identifyFishSpecies(input: IdentifyFishSpeciesInput): Prom
       
       const prompt = ai.definePrompt({
         name: 'identifyFishSpeciesPrompt',
+        model: 'googleai/gemini-pro-vision',
         input: {schema: IdentifyFishSpeciesInputSchema},
         output: {schema: IdentifyFishSpeciesOutputSchema},
         prompt: `You are an expert marine biologist specializing in identifying fish species. The fish in the photo may be in an aquarium, out of water (e.g., at a market, after being caught), or in a natural habitat. The fish could be alive, or it could be dead.
