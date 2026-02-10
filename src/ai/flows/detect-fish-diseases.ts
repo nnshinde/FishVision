@@ -44,6 +44,7 @@ export async function detectFishDiseases(input: DetectFishDiseasesInput): Promis
       
       const prompt = ai.definePrompt({
         name: 'detectFishDiseasesPrompt',
+        model: 'googleai/gemini-pro-vision',
         input: {schema: DetectFishDiseasesInputSchema},
         prompt: `You are an expert veterinarian specializing in fish diseases.
 Your response MUST be only a valid JSON object string. Do not include any other text, markdown, or formatting.
