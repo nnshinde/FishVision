@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fish, History, Settings, Home, HelpCircle } from "lucide-react";
+import { Fish, History, Settings, Home, HelpCircle, KeyRound } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ const navLinks = [
   { href: "/", icon: Home, label: "Home" },
   { href: "/history", icon: History, label: "History" },
   { href: "/help", icon: HelpCircle, label: "Help" },
+  { href: "/test-api", icon: KeyRound, label: "API Test" },
   { href: "/settings", icon: Settings, label: "Settings" },
 ];
 

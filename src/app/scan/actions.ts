@@ -15,6 +15,7 @@ import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
 import type { GetFishProfileInput } from '@/ai/flows/get-fish-profile';
 import type { CheckFishCompatibilityInput } from '@/ai/flows/check-fish-compatibility';
 import type { CalculateTankStockingInput } from '@/ai/flows/calculate-tank-stocking';
+import { testApiKey as testApiKeyFlow } from '@/ai/flows/test-api-key';
 
 
 export async function performSpeciesIdentification(
@@ -193,4 +194,9 @@ export async function performStockingCalculation(
     const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred during calculation.';
     return { success: false, error: errorMessage };
   }
+}
+
+
+export async function performApiKeyTest(): Promise<{ success: boolean; message: string }> {
+    return await testApiKeyFlow();
 }
