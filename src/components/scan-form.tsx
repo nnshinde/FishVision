@@ -10,10 +10,11 @@ import { Input } from '@/components/ui/input';
 import { getAppSettings, setLatestScan } from '@/lib/history';
 import { performSpeciesIdentification } from '@/app/scan/actions';
 import { useToast } from '@/hooks/use-toast';
-import { UploadCloud, LoaderCircle, AlertCircle, Camera, XCircle, Fish, Info, ScanLine } from 'lucide-react';
+import { UploadCloud, LoaderCircle, AlertCircle, Camera, XCircle, Fish, Info, ScanLine, Download } from 'lucide-react';
 import { Progress } from './ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FishSilhouette } from './fish-silhouette';
+import placeholderImages from '@/app/lib/placeholder-images.json';
 
 const MAX_IMAGE_DIMENSION = 1024; // Max width/height for the resized image
 
@@ -44,6 +45,7 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const [currentFact, setCurrentFact] = useState(funFacts[Math.floor(Math.random() * funFacts.length)]);
   const [progress, setProgress] = useState(0);
+  const [isSampleLoading, setIsSampleLoading] = useState(false);
   
   const router = useRouter();
   const { toast } = useToast();
@@ -370,6 +372,30 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
     resetSelection();
     setError(null);
   };
+  
+  const handleLoadSample = async () => {
+    setIsSampleLoading(true);
+    setError(null);
+    try {
+        const response = await fetch(placeholderImages.sampleFish.url);
+        if (!response.ok) throw new Error('Failed to fetch sample image.');
+        const blob = await response.blob();
+        
+        const reader = new FileReader();
+        reader.readAsDataURL(blob);
+        reader.onloadend = () => {
+            const base64data = reader.result as string;
+            setPreview(base64data);
+            setFile(null); // Ensure we use the data URI path
+            toast({ title: 'Sample image loaded', description: 'Click "Analyze & Identify" to proceed.' });
+        };
+    } catch (err) {
+        const errorMessage = err instanceof Error ? err.message : 'Unknown error loading sample.';
+        setError(errorMessage);
+        toast({ variant: 'destructive', title: 'Error', description: errorMessage });
+    }
+    setIsSampleLoading(false);
+  };
 
 
   return (
@@ -401,7 +427,7 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
           <TabsContent value="upload" className="mt-4">
               <div className="space-y-4">
                 <div
-                    className="relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer hover:bg-muted/50 transition-colors"
+                    className="relative flex flex-col items-center justify-center w-full h-64 border-2 border-dashed rounded-lg cursor-pointer bg-card hover:bg-muted/50 transition-colors"
                     onClick={() => !preview && fileInputRef.current?.click()}
                 >
                     <Input
@@ -421,10 +447,21 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
                       </>
                     ) : (
                     <div className="text-center text-muted-foreground p-4">
-                        <UploadCloud className="mx-auto h-12 w-12 mb-2" />
+                        <UploadCloud className="mx-auto h-10 w-10 mb-2" />
                         <p className="font-semibold">Click to upload or drag & drop</p>
                         <p className="text-sm mt-1">Or paste an image from clipboard</p>
-                        <p className="text-xs mt-2">PNG, JPG, or WEBP</p>
+                        <div className="relative my-4">
+                            <div className="absolute inset-0 flex items-center">
+                                <span className="w-full border-t" />
+                            </div>
+                            <div className="relative flex justify-center text-xs uppercase">
+                                <span className="bg-card px-2 text-muted-foreground">Or</span>
+                            </div>
+                        </div>
+                        <Button variant="secondary" onClick={handleLoadSample} disabled={isLoading || isSampleLoading}>
+                            {isSampleLoading ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                            Use a Sample Image
+                        </Button>
                     </div>
                     )}
                 </div>
@@ -499,5 +536,3 @@ export function ScanForm({ onScanComplete }: ScanFormProps) {
     </div>
   );
 }
-
-    
