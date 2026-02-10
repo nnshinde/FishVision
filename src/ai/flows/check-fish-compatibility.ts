@@ -73,7 +73,7 @@ const CheckFishCompatibilityOutputSchema = z.object({
       });
 
       const response = await prompt(input);
-      let jsonString = response.text();
+      let jsonString = response.text;
 
       // Clean the string in case the model wraps it in markdown
       if (jsonString.startsWith('```json')) {

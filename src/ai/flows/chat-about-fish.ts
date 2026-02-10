@@ -87,7 +87,7 @@ Provide a concise and helpful answer to the question based on the context and hi
           historyForPrompt
       });
 
-      let jsonString = response.text();
+      let jsonString = response.text;
 
       // Clean the string in case the model wraps it in markdown
       if (jsonString.startsWith('```json')) {
