@@ -51,12 +51,20 @@ export async function chatAboutFish(input: ChatAboutFishInput): Promise<ChatAbou
               question: z.string(),
               historyForPrompt: z.string().optional(),
           })},
-          output: {schema: ChatAboutFishOutputSchema},
           prompt: `You are a helpful assistant and an expert marine biologist. You are fluent in English and Hindi.
 The user has identified a fish and its potential disease. Analyze their question and respond according to these rules:
 - If the question is primarily in English, respond in English.
 - If the question is in Hinglish (Hindi written with English letters), respond in **Hindi using the Devanagari script**.
 - If the question is in Hindi (Devanagari script), respond in Hindi (Devanagari script).
+
+Your response MUST be only a valid JSON object string. Do not include any other text, markdown, or formatting.
+
+The JSON object must match this Zod schema:
+\`\`\`typescript
+const ChatAboutFishOutputSchema = z.object({
+  answer: z.string().describe("The answer to the user's question."),
+});
+\`\`\`
 
 This is the context of the fish:
 Fish Species: {{{speciesName}}}
@@ -74,12 +82,27 @@ Provide a concise and helpful answer to the question based on the context and hi
 `
       });
       
-      const {output} = await simplifiedPrompt({
+      const response = await simplifiedPrompt({
           ...input,
           historyForPrompt
       });
 
-      return output!;
+      let jsonString = response.text();
+
+      // Clean the string in case the model wraps it in markdown
+      if (jsonString.startsWith('```json')) {
+        jsonString = jsonString.substring(7, jsonString.length - 3).trim();
+      } else if (jsonString.startsWith('```')) {
+        jsonString = jsonString.substring(3, jsonString.length - 3).trim();
+      }
+
+      try {
+        return JSON.parse(jsonString);
+      } catch (e) {
+        console.error("Failed to parse JSON from model:", jsonString, e);
+        // Fallback for simple text response if JSON parsing fails
+        return { answer: jsonString };
+      }
     }
   );
   return chatAboutFishFlow(input);

@@ -47,8 +47,24 @@ export async function identifyFishSpecies(input: IdentifyFishSpeciesInput): Prom
       const prompt = ai.definePrompt({
         name: 'identifyFishSpeciesPrompt',
         input: {schema: IdentifyFishSpeciesInputSchema},
-        output: {schema: IdentifyFishSpeciesOutputSchema},
         prompt: `You are an expert marine biologist specializing in identifying fish species. The fish in the photo may be in an aquarium, out of water (e.g., at a market, after being caught), or in a natural habitat. The fish could be alive, or it could be dead.
+Your response MUST be only a valid JSON object string. Do not include any other text, markdown, or formatting.
+
+The JSON object must match this Zod schema:
+\`\`\`typescript
+const SpeciesGuessSchema = z.object({
+  commonName: z.string().describe('The most common name of the fish.'),
+  scientificName: z.string().describe('The scientific (Latin) name of the fish.'),
+  alternativeNames: z.array(z.string()).describe('A list of alternative or local common names for the fish (e.g., "Sucker Fish" for Pleco, "Fighter Fish" for Betta). Include Indian local names if available.'),
+  confidenceLevel: z.number().describe('The confidence level of the identification (0-1).'),
+  interestingFacts: z.array(z.string()).describe('A short list of 2-3 interesting, brief facts about the identified fish species.'),
+});
+
+const IdentifyFishSpeciesOutputSchema = z.object({
+  speciesGuesses: z.array(SpeciesGuessSchema).describe('An array of all fish species identified in the image.'),
+  healthCheckRecommended: z.boolean().describe('Whether a follow-up health check is recommended for any of the identified fish based on visual indicators.')
+});
+\`\`\`
 
 You will use this information to identify all distinct fish species from the provided photo. You will also do a quick preliminary check for any obvious signs of disease (like white spots, damaged fins, or unusual growths) on any of the fish.
 
@@ -64,13 +80,25 @@ You will use this information to identify all distinct fish species from the pro
 If no fish are found, return an empty array for speciesGuesses.
 
 Photo: {{media url=photoDataUri}}
-
-Ensure the output is structured according to the IdentifyFishSpeciesOutputSchema.
 `,
       });
 
-      const {output} = await prompt(input);
-      return output!;
+      const response = await prompt(input);
+      let jsonString = response.text();
+
+      // Clean the string in case the model wraps it in markdown
+      if (jsonString.startsWith('```json')) {
+        jsonString = jsonString.substring(7, jsonString.length - 3).trim();
+      } else if (jsonString.startsWith('```')) {
+        jsonString = jsonString.substring(3, jsonString.length - 3).trim();
+      }
+
+      try {
+        return JSON.parse(jsonString);
+      } catch (e) {
+        console.error("Failed to parse JSON from model:", jsonString, e);
+        throw new Error("AI returned invalid JSON format.");
+      }
     }
   );
   return identifyFishSpeciesFlow(input);

@@ -45,8 +45,21 @@ export async function detectFishDiseases(input: DetectFishDiseasesInput): Promis
       const prompt = ai.definePrompt({
         name: 'detectFishDiseasesPrompt',
         input: {schema: DetectFishDiseasesInputSchema},
-        output: {schema: DetectFishDiseasesOutputSchema},
         prompt: `You are an expert veterinarian specializing in fish diseases.
+Your response MUST be only a valid JSON object string. Do not include any other text, markdown, or formatting.
+
+The JSON object must match this Zod schema:
+\`\`\`typescript
+const DetectFishDiseasesOutputSchema = z.object({
+  diseaseDetected: z.boolean().describe('Whether or not any disease is detected.'),
+  diseaseInfo: z.object({
+    name: z.string().describe('The common name of the detected disease (e.g., "Fin Rot", "Ich").'),
+    severity: z.enum(['Mild Concern', 'Serious Issue', 'Unknown']).describe('The severity of the detected disease.'),
+    causes: z.array(z.string()).describe('A list of likely causes for the disease.'),
+    recommendations: z.array(z.string()).describe('A list of suggested treatment steps or care improvements.'),
+  }).nullable().describe('Detailed information about the disease if one is detected.'),
+});
+\`\`\`
 
 You will use this information to detect diseases or abnormalities on the fish in the photo, such as white spots or fin rot.
 
@@ -64,8 +77,22 @@ Photo: {{media url=photoDataUri}}
 `,
       });
 
-      const {output} = await prompt(input);
-      return output!;
+      const response = await prompt(input);
+      let jsonString = response.text();
+
+      // Clean the string in case the model wraps it in markdown
+      if (jsonString.startsWith('```json')) {
+        jsonString = jsonString.substring(7, jsonString.length - 3).trim();
+      } else if (jsonString.startsWith('```')) {
+        jsonString = jsonString.substring(3, jsonString.length - 3).trim();
+      }
+
+      try {
+        return JSON.parse(jsonString);
+      } catch (e) {
+        console.error("Failed to parse JSON from model:", jsonString, e);
+        throw new Error("AI returned invalid JSON format.");
+      }
     }
   );
   return detectFishDiseasesFlow(input);
