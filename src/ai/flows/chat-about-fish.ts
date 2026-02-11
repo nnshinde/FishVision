@@ -1,4 +1,3 @@
-
 'use server';
 
 /**
@@ -18,8 +17,11 @@ const ChatMessageSchema = z.object({
 });
 
 const ChatAboutFishInputSchema = z.object({
-  speciesName: z.string().describe('The common name of the fish.'),
-  diseaseDescription: z.string().describe('The description of any detected disease.'),
+  species: z.object({
+      commonName: z.string(),
+      scientificName: z.string(),
+  }).describe("The fish species being discussed."),
+  healthAnalysisJson: z.string().optional().describe("The JSON output from the health analysis flow."),
   question: z.string().describe("The user's current question about the fish."),
   history: z.array(ChatMessageSchema).optional().describe('The previous chat history.'),
 });
@@ -43,46 +45,42 @@ export async function chatAboutFish(input: ChatAboutFishInput): Promise<ChatAbou
           return `Assistant: ${msg.content}`;
       }).join('\n');
 
-      const simplifiedPrompt = ai.definePrompt({
-          name: 'chatAboutFishPromptSimplified',
+      const prompt = ai.definePrompt({
+          name: 'fishChatPrompt',
           input: {schema: z.object({
-              speciesName: z.string(),
-              diseaseDescription: z.string(),
+              species: z.any(),
+              healthAnalysisJson: z.string().optional(),
               question: z.string(),
               historyForPrompt: z.string().optional(),
           })},
-          prompt: `You are a helpful assistant and an expert marine biologist. You are fluent in English and Hindi.
-The user has identified a fish and its potential disease. Analyze their question and respond according to these rules:
-- If the question is primarily in English, respond in English.
-- If the question is in Hinglish (Hindi written with English letters), respond in **Hindi using the Devanagari script**.
-- If the question is in Hindi (Devanagari script), respond in Hindi (Devanagari script).
+          prompt: `You are a friendly aquarium assistant for FishkeepersClub. You know: (1) The fish species (common + scientific name). (2) The latest health analysis JSON.
 
-Your response MUST be only a valid JSON object string. Do not include any other text, markdown, or formatting.
-
-The JSON object must match this Zod schema:
+Your response MUST be only a valid JSON object string that matches this Zod schema:
 \`\`\`typescript
 const ChatAboutFishOutputSchema = z.object({
   answer: z.string().describe("The answer to the user's question."),
 });
 \`\`\`
 
-This is the context of the fish:
-Fish Species: {{{speciesName}}}
-{{#if diseaseDescription}}
-Detected Disease: {{{diseaseDescription}}}
-{{/if}}
+Goals: Answer follow-up questions about care, diet, tank mates, water parameters, and disease management for this specific fish. Support English and Hinglish in both understanding and replies.
 
-This is the conversation history:
+Constraints: Do not contradict the latest health JSON. If user changes the species, respect the updated species. Never claim 100% certainty. For any treatment, mention that this is general guidance and not a veterinary diagnosis. Keep answers concise and actionable, with step-by-step suggestions where helpful.
+
+Always maintain context of the fish species and health assessment in your responses. Include a short safety disclaimer.
+
+Here is the context:
+Fish Species: {{{json species}}}
+{{#if healthAnalysisJson}}
+Health Analysis: {{{healthAnalysisJson}}}
+{{/if}}
+Conversation History:
 {{{historyForPrompt}}}
 
-This is the user's latest question:
-User: {{{question}}}
-
-Provide a concise and helpful answer to the question based on the context and history. If asked about treatment, always remind them to consult an expert.
-`
+User's latest question: {{{question}}}
+`,
       });
       
-      const response = await simplifiedPrompt({
+      const response = await prompt({
           ...input,
           historyForPrompt
       });

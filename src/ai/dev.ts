@@ -9,3 +9,5 @@ import '@/ai/flows/get-fish-profile.ts';
 import '@/ai/flows/check-fish-compatibility.ts';
 import '@/ai/flows/calculate-tank-stocking.ts';
 import '@/ai/flows/test-api-key.ts';
+import '@/ai/flows/identify-fish-species.ts';
+import '@/ai/flows/analyze-fish-health.ts';

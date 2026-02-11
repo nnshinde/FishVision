@@ -1,8 +1,7 @@
-
 'use server';
 
 /**
- * @fileOverview An AI agent for identifying fish species from an image and providing a preliminary health assessment.
+ * @fileOverview An AI agent for identifying fish species from an image.
  *
  * - identifyFishSpecies - A function that handles the fish species identification process.
  * - IdentifyFishSpeciesInput - The input type for the identifyFishspecies function.
@@ -21,17 +20,24 @@ const IdentifyFishSpeciesInputSchema = z.object({
 });
 export type IdentifyFishSpeciesInput = z.infer<typeof IdentifyFishSpeciesInputSchema>;
 
-const SpeciesGuessSchema = z.object({
-  commonName: z.string().describe('The most common name of the fish.'),
-  scientificName: z.string().describe('The scientific (Latin) name of the fish.'),
-  alternativeNames: z.array(z.string()).describe('A list of alternative or local common names for the fish (e.g., "Sucker Fish" for Pleco, "Fighter Fish" for Betta). Include Indian local names if available.'),
-  confidenceLevel: z.number().describe('The confidence level of the identification (0-1).'),
-  interestingFacts: z.array(z.string()).describe('A short list of 2-3 interesting, brief facts about the identified fish species.'),
+const PrimarySpeciesSchema = z.object({
+  common_name: z.string().describe("The most likely common name of the fish. Set to 'Unknown' if not identifiable."),
+  scientific_name: z.string().describe("The scientific name. Set to 'N/A' if unknown."),
+  confidence: z.number().min(0).max(100).describe("The confidence level of the identification (0-100)."),
+  key_visual_clues: z.array(z.string()).describe("A list of visual clues used for identification."),
+});
+
+const AlternativeMatchSchema = z.object({
+  common_name: z.string().describe("The common name of an alternative match."),
+  scientific_name: z.string().describe("The scientific name of the alternative match."),
+  confidence: z.number().min(0).max(100).describe("The confidence level for this alternative match (0-100)."),
+  why_considered: z.string().describe("A brief reason why this species was considered as an alternative."),
 });
 
 const IdentifyFishSpeciesOutputSchema = z.object({
-  speciesGuesses: z.array(SpeciesGuessSchema).describe('An array of all fish species identified in the image.'),
-  healthCheckRecommended: z.boolean().describe('Whether a follow-up health check is recommended for any of the identified fish based on visual indicators.')
+  primary_species: PrimarySpeciesSchema,
+  alternative_matches: z.array(AlternativeMatchSchema),
+  notes_for_user: z.string().describe("A short, friendly note in simple English or Hinglish (max 2 sentences)."),
 });
 export type IdentifyFishSpeciesOutput = z.infer<typeof IdentifyFishSpeciesOutputSchema>;
 
@@ -46,54 +52,48 @@ export async function identifyFishSpecies(input: IdentifyFishSpeciesInput): Prom
       
       const prompt = ai.definePrompt({
         name: 'identifyFishSpeciesPrompt',
-        model: 'googleai/gemini-2.0-flash-exp',
-        input: {schema: IdentifyFishSpeciesInputSchema},
-        prompt: `You are an expert marine biologist specializing in identifying fish species. The fish in the photo may be in an aquarium, out of water (e.g., at a market, after being caught), or in a natural habitat. The fish could be alive, or it could be dead.
-Your response MUST be only a valid JSON object string. Do not include any other text, markdown, or formatting.
+        model: 'googleai/gemini-2.0-flash-exp', // Use a vision-capable model
+        prompt: `You are an expert aquarium fish identifier and taxonomist. You receive a single photo of an aquarium fish taken by a hobbyist. The background may be glass, plants, gravel, or other fish.
 
-The JSON object must match this Zod schema:
-\`\`\`typescript
-const SpeciesGuessSchema = z.object({
-  commonName: z.string().describe('The most common name of the fish.'),
-  scientificName: z.string().describe('The scientific (Latin) name of the fish.'),
-  alternativeNames: z.array(z.string()).describe('A list of alternative or local common names for the fish (e.g., "Sucker Fish" for Pleco, "Fighter Fish" for Betta). Include Indian local names if available.'),
-  confidenceLevel: z.number().describe('The confidence level of the identification (0-1).'),
-  interestingFacts: z.array(z.string()).describe('A short list of 2-3 interesting, brief facts about the identified fish species.'),
-});
+Your goals: 1) Identify the most likely species shown in the image. 2) Provide alternative possibilities when uncertain.
 
-const IdentifyFishSpeciesOutputSchema = z.object({
-  speciesGuesses: z.array(SpeciesGuessSchema).describe('An array of all fish species identified in the image.'),
-  healthCheckRecommended: z.boolean().describe('Whether a follow-up health check is recommended for any of the identified fish based on visual indicators.')
-});
+Carefully inspect: body shape, fin shape, color pattern, stripes/spots, mouth shape, eye position, tail type, and overall size relative to background. Assume this is a common aquarium fish unless the traits strongly suggest a wild species.
+
+Respond strictly as valid JSON with this schema (no extra text):
+\`\`\`json
+{
+  "primary_species": {
+    "common_name": "string",
+    "scientific_name": "string",
+    "confidence": 100,
+    "key_visual_clues": ["string"]
+  },
+  "alternative_matches": [
+    {
+      "common_name": "string",
+      "scientific_name": "string",
+      "confidence": 100,
+      "why_considered": "string"
+    }
+  ],
+  "notes_for_user": "Short, friendly note in simple English or Hinglish (max 2 sentences)."
+}
 \`\`\`
 
-You will use this information to identify all distinct fish species from the provided photo. You will also do a quick preliminary check for any obvious signs of disease (like white spots, damaged fins, or unusual growths) on any of the fish.
+If the image does not clearly show a single fish (blurry, too dark, only tail, only water, etc.), set primary_species.common_name to "Unknown" and explain briefly in notes_for_user why identification is not reliable.
 
-1.  Analyze the following image and provide an array of all the fish species matches you can find.
-2.  For each match:
-    - Provide its most common name.
-    - Provide its scientific (Latin) name.
-    - Provide a list of alternative common names or local names, especially local Indian names (e.g., "Fighter Fish" for Betta, "Sucker Fish" for Plecostomus).
-    - Provide a confidence level (0-1).
-    - Provide 2-3 brief, interesting facts. These should be fun and easily digestible for a hobbyist.
-3.  Based on your visual check of all fish, set 'healthCheckRecommended' to true if you see any potential signs of disease or abnormalities on ANY of the fish. Otherwise, set it to false.
-
-If no fish are found, return an empty array for speciesGuesses.
-
-Photo: {{media url=photoDataUri}}
-`,
+Photo: {{media url=photoDataUri}}`,
       });
 
       const response = await prompt(input);
       let jsonString = response.text;
 
-      // Clean the string in case the model wraps it in markdown
       if (jsonString.startsWith('```json')) {
         jsonString = jsonString.substring(7, jsonString.length - 3).trim();
       } else if (jsonString.startsWith('```')) {
         jsonString = jsonString.substring(3, jsonString.length - 3).trim();
       }
-
+      
       try {
         return JSON.parse(jsonString);
       } catch (e) {
