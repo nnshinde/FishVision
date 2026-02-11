@@ -1,24 +1,20 @@
+
 {
   "entities": {
     "ScanHistory": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "ScanHistory",
       "type": "object",
-      "description": "Stores the history of fish scans, limited to the last 10 scans.",
+      "description": "Stores the history of saved fish lookups, limited to the last 10 entries.",
       "properties": {
         "id": {
           "type": "string",
           "description": "Unique identifier for the scan history entry."
         },
-        "scanTimestamp": {
+        "timestamp": {
           "type": "string",
           "description": "Timestamp of when the scan was performed.",
           "format": "date-time"
-        },
-        "imageThumbnail": {
-          "type": "string",
-          "description": "Base64 encoded thumbnail of the scanned image.",
-          "format": "uri"
         },
         "fishSpecies": {
           "type": "string",
@@ -27,20 +23,11 @@
         "confidenceLevel": {
           "type": "number",
           "description": "Confidence level of the species identification (0-1)."
-        },
-        "detectedDisease": {
-          "type": "string",
-          "description": "The detected disease, if any."
-        },
-        "diseaseDescription": {
-          "type": "string",
-          "description": "Short description of the detected disease."
         }
       },
       "required": [
         "id",
-        "scanTimestamp",
-        "imageThumbnail",
+        "timestamp",
         "fishSpecies",
         "confidenceLevel"
       ]
@@ -61,7 +48,7 @@
           "schema": {
             "$ref": "#/backend/entities/ScanHistory"
           },
-          "description": "Stores the history of fish scans for a specific user. Includes denormalized 'userId' for authorization independence.",
+          "description": "Stores the history of saved fish lookups for a specific user.",
           "params": [
             {
               "name": "userId",
@@ -69,12 +56,12 @@
             },
             {
               "name": "scanHistoryId",
-              "description": "The unique identifier of the scan history entry."
+              "description": "The unique identifier of the history entry."
             }
           ]
         }
       }
     ],
-    "reasoning": "The Firestore structure prioritizes user data isolation and efficient data retrieval. Scan History is stored as a subcollection under each user's document (`/users/{userId}/scanHistory/{scanHistoryId}`). This design ensures that each user's scan history is private and easily accessible. It provides Authorization Independence because access control is path-based, relying directly on the user ID. It also provides structural segregation since all documents under the `scanHistory` subcollection share the same security requirements.\n\nThis structure inherently supports the QAP of listing a user's scan history securely. Security rules can easily restrict access to `/users/{userId}/scanHistory` based on the authenticated user ID, ensuring that only the owner can list and access their scan history."
+    "reasoning": "The Firestore structure prioritizes user data isolation and efficient data retrieval. Saved results are stored as a subcollection under each user's document (`/users/{userId}/scanHistory/{scanHistoryId}`). This design ensures that each user's history is private and easily accessible."
   }
 }

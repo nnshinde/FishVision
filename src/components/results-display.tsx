@@ -15,11 +15,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ShieldAlert, BookOpen, Stethoscope, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X, Images, ExternalLink, Search, ShieldX, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
-import { performChat, performHealthAnalysis, performTextToSpeech, performGetFishProfile } from '@/app/scan/actions';
+import { performChat, performTextToSpeech, performGetFishProfile } from '@/app/scan/actions';
 import { cn } from '@/lib/utils';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from "@/components/ui/carousel"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
-import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from './ui/tooltip';
 import Link from 'next/link';
 import { Separator } from './ui/separator';
 import { useUser, useFirestore } from '@/firebase';
@@ -34,7 +32,6 @@ export function ResultsDisplay() {
   const [isSaved, setIsSaved] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [isChatting, setIsChatting] = useState(false);
-  const [isAnalyzingHealth, setIsAnalyzingHealth] = useState(false);
   
   const { user } = useUser();
   const firestore = useFirestore();
@@ -46,9 +43,6 @@ export function ResultsDisplay() {
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
   const [isFetchingProfile, setIsFetchingProfile] = useState(false);
   
-  const [carouselApi, setCarouselApi] = React.useState<CarouselApi>()
-  const [currentSlide, setCurrentSlide] = React.useState(0)
-
   const router = useRouter();
   const { toast } = useToast();
   const recognitionRef = useRef<any>(null);
@@ -67,7 +61,6 @@ export function ResultsDisplay() {
 
     if (data) {
       setResult(data);
-      setCurrentSlide(data.activeSpeciesIndex || 0);
     }
     setLoading(false);
 
@@ -103,37 +96,20 @@ export function ResultsDisplay() {
       }
   }, [result, history]);
 
-  useEffect(() => {
-    if (!carouselApi) return;
- 
-    setCurrentSlide(carouselApi.selectedScrollSnap())
-    carouselApi.on("select", () => {
-      handleFishChange(carouselApi.selectedScrollSnap());
-      setCurrentSlide(carouselApi.selectedScrollSnap())
-    })
-  }, [carouselApi])
-
-  const handleFishChange = (index: number) => {
-      if (!result) return;
-      const updatedResult = { ...result, activeSpeciesIndex: index, fishProfile: null, chatHistory: [], diseaseDetected: null, diseaseInfo: null };
-      setResult(updatedResult);
-      setLatestScan(updatedResult);
-  }
-
   const handleSaveToHistory = async () => {
     if (!user || !firestore) {
         toast({
             variant: 'destructive',
             title: "Sign In Required",
-            description: "You must be signed in to save your scan history.",
+            description: "You must be signed in to save your history.",
         });
         return;
     }
-    if (result && !result.isSearchResult) {
+    if (result) {
       await saveScanToHistory(user.uid, firestore, result);
       setIsSaved(true);
       toast({
-        title: "Scan Saved",
+        title: "Result Saved",
         description: "The result has been added to your history.",
       });
     }
@@ -146,113 +122,10 @@ export function ResultsDisplay() {
       setIsDeleting(false);
       setIsSaved(false);
       toast({
-        title: "Scan Deleted",
+        title: "Result Deleted",
         description: "The result has been removed from your history.",
       });
   }
-
-  const handleHealthAnalysis = async () => {
-    if (!result || !result.speciesGuesses || isAnalyzingHealth || result.isSearchResult) return;
-    setIsAnalyzingHealth(true);
-    const activeFish = result.speciesGuesses[result.activeSpeciesIndex];
-
-    const healthResult = await performHealthAnalysis({
-      photoDataUri: result.photoDataUri,
-      fishSpecies: activeFish.commonName,
-    });
-    
-    if (healthResult.success) {
-      const updatedResult = {
-        ...result,
-        diseaseDetected: healthResult.diseaseDetected!,
-        diseaseInfo: healthResult.diseaseInfo!,
-      };
-      setResult(updatedResult);
-      setLatestScan(updatedResult);
-       if (isSaved && user && firestore) {
-        await saveScanToHistory(user.uid, firestore, updatedResult);
-      }
-    } else {
-        toast({
-            variant: 'destructive',
-            title: 'Health Analysis Failed',
-            description: healthResult.error || 'Could not complete the health check.',
-        });
-    }
-
-    setIsAnalyzingHealth(false);
-  };
-  
-    const handleIncorrectDisease = async () => {
-        if (!result) return;
-        const updatedResult: ScanResult = {
-            ...result,
-            diseaseDetected: null,
-            diseaseInfo: null,
-            resetDisease: true, // Mark that user has reset this
-        };
-        setResult(updatedResult);
-        setLatestScan(updatedResult);
-        if (isSaved && user && firestore) {
-            await saveScanToHistory(user.uid, firestore, updatedResult);
-        }
-        toast({
-            title: 'Diagnosis Cleared',
-            description: 'The AI diagnosis has been dismissed.',
-        });
-    };
-
-    const handleIncorrectIdentification = async (indexToRemove: number) => {
-        if (!result || !user || !firestore) return;
-
-        const updatedGuesses = result.speciesGuesses.filter((_, index) => index !== indexToRemove);
-
-        // If it was the last guess, delete the whole scan record
-        if (updatedGuesses.length === 0) {
-            if (isSaved) {
-               await deleteScanFromHistory(user.uid, firestore, result.id);
-            }
-            setResult(null); 
-            setLatestScan(null); 
-            toast({
-                title: 'Identification Cleared',
-                description: 'All identifications have been dismissed. Please try a new scan or search.',
-            });
-            router.push('/history');
-            return;
-        }
-
-        const newActiveIndex = Math.max(0, indexToRemove -1);
-        
-        const updatedResult: ScanResult = {
-            ...result,
-            speciesGuesses: updatedGuesses,
-            activeSpeciesIndex: newActiveIndex,
-            // Reset downstream data since the fish changed
-            diseaseDetected: null,
-            diseaseInfo: null,
-            fishProfile: null,
-            chatHistory: [],
-        };
-        
-        setResult(updatedResult);
-        setLatestScan(updatedResult);
-        if (isSaved) {
-            await saveScanToHistory(user.uid, firestore, updatedResult);
-        }
-
-        toast({
-            title: 'Identification Dismissed',
-            description: 'Showing next best guess.',
-        });
-        
-        // Need to manually re-initialize the carousel
-        if (carouselApi) {
-          carouselApi.reInit();
-          carouselApi.scrollTo(newActiveIndex, true);
-        }
-    };
-
 
   const submitQuestion = async (question: string) => {
     if (!question.trim() || !result || !result.speciesGuesses || result.speciesGuesses.length === 0) return;
@@ -270,7 +143,7 @@ export function ResultsDisplay() {
   
     const chatRequest = {
       speciesName: activeFish.commonName,
-      diseaseDescription: result.diseaseInfo?.name || '',
+      diseaseDescription: '', // No disease info available
       question: question,
       history: result.chatHistory || [],
     };
@@ -417,13 +290,10 @@ export function ResultsDisplay() {
             <Skeleton className="h-8 w-3/4" />
             <Skeleton className="h-4 w-1/2" />
           </CardHeader>
-          <CardContent className="grid md:grid-cols-2 gap-6">
-            <Skeleton className="w-full h-64 rounded-lg" />
-            <div className="space-y-4">
+          <CardContent className="space-y-4">
               <Skeleton className="h-6 w-full" />
               <Skeleton className="h-6 w-5/6" />
               <Skeleton className="h-10 w-full" />
-            </div>
           </CardContent>
           <CardFooter className="flex-col sm:flex-row gap-2">
             <Skeleton className="h-10 w-full sm:w-32" />
@@ -439,7 +309,7 @@ export function ResultsDisplay() {
          <CardHeader>
           <HelpCircle className="mx-auto h-12 w-12 text-muted-foreground" />
           <CardTitle>No Result Found</CardTitle>
-          <CardDescription>We couldn't find any scan or search data. Please scan a fish to see the results.</CardDescription>
+          <CardDescription>We couldn't find any search data. Please perform a search to see results.</CardDescription>
         </CardHeader>
         <CardContent>
           <Button onClick={() => router.push('/')}>Back to Home</Button>
@@ -456,48 +326,28 @@ export function ResultsDisplay() {
     `Tank size?`,
     `Habitat requirements?`,
     `Tankmates?`,
-    
   ];
   
-  if (result.diseaseDetected && result.diseaseInfo) {
-      suggestions.push(`Treatment for ${result.diseaseInfo.name}?`);
-  }
-
   return (
     <div className="space-y-6">
        <audio ref={audioRef} className="hidden" />
       <div className="w-full animate-in fade-in-50">
         <div className="flex flex-col sm:flex-row items-start justify-between gap-4 mb-4">
           <div>
-            <CardTitle className="text-xl sm:text-3xl font-bold">{result.isSearchResult ? 'Search Result' : 'Analysis Results'}</CardTitle>
-            <CardDescription className="mt-1 sm:mt-2">{result.isSearchResult ? `Showing results for "${activeFish.commonName}"` : `Scan from ${new Date(result.timestamp).toLocaleString()}`}</CardDescription>
+            <CardTitle className="text-xl sm:text-3xl font-bold">Search Result</CardTitle>
+            <CardDescription className="mt-1 sm:mt-2">{`Showing results for "${activeFish.commonName}"`}</CardDescription>
           </div>
           <div className="flex w-full sm:w-auto justify-start sm:justify-end gap-2">
               <Button onClick={() => router.push('/')} variant="outline" className="flex-1 sm:w-auto">
-                  {result.isSearchResult ? <Search className="mr-2 h-4 w-4" /> : <Images className="mr-2 h-4 w-4" />}
-                  {result.isSearchResult ? 'New Search' : 'New Scan'}
+                  <Search className="mr-2 h-4 w-4" />
+                  New Search
               </Button>
           </div>
         </div>
 
         <div className="grid lg:grid-cols-5 gap-6">
-          <div className="lg:col-span-2 space-y-4">
-            <Card className="shadow-lg">
-                {!result.isSearchResult && (
-                  <CardContent className="p-2">
-                    <div className="aspect-video relative w-full rounded-md overflow-hidden border">
-                        <Image src={result.photoDataUri} alt={`Scanned fish: ${activeFish.commonName}`} layout="fill" objectFit="cover" data-ai-hint={'fish underwater'} />
-                    </div>
-                  </CardContent>
-                )}
-
-                {result.speciesGuesses.length > 1 && !result.isSearchResult && (
-                  <CardFooter className="p-2 justify-center text-sm text-muted-foreground">
-                    Fish {currentSlide + 1} of {result.speciesGuesses.length}
-                  </CardFooter>
-                )}
-            </Card>
-             {!result.isSearchResult && user && (
+          <div className="lg:col-span-5 space-y-4">
+             {user && (
                  isSaved ? (
                      <Button onClick={handleDeleteFromHistory} disabled={isDeleting} variant="destructive" className="w-full">
                          {isDeleting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
@@ -522,9 +372,7 @@ export function ResultsDisplay() {
                     <ExternalLink className="ml-auto h-4 w-4" />
                 </Button>
             </a>
-          </div>
 
-          <div className="lg:col-span-3 space-y-4">
             <Accordion type="single" collapsible defaultValue="item-1" className="w-full">
               <AccordionItem value="item-1">
                 <AccordionTrigger className='text-lg font-semibold'>
@@ -538,17 +386,10 @@ export function ResultsDisplay() {
                           <CardTitle className="text-2xl">{activeFish.commonName}</CardTitle>
                           <CardDescription className="italic">{activeFish.scientificName}</CardDescription>
                         </div>
-                         {!result.isSearchResult && (
-                          <Button variant="outline" size="sm" className="h-8" onClick={() => handleIncorrectIdentification(result.activeSpeciesIndex)}>
-                              <ShieldX className="mr-2 h-4 w-4"/> Not this fish?
-                          </Button>
-                         )}
                       </div>
-                       {!result.isSearchResult && (
-                        <Badge variant={'default'} className="bg-primary/20 text-primary-foreground border border-primary/30 hover:bg-primary/30 w-fit">
-                            Confidence: {`${(activeFish.confidenceLevel * 100).toFixed(0)}%`}
-                        </Badge>
-                      )}
+                       <Badge variant={'default'} className="bg-primary/20 text-primary-foreground border border-primary/30 hover:bg-primary/30 w-fit">
+                          Confidence: {`${(activeFish.confidenceLevel * 100).toFixed(0)}%`}
+                       </Badge>
                     </CardHeader>
                     <CardContent className="space-y-4">
                        {activeFish.alternativeNames && activeFish.alternativeNames.length > 0 && (
@@ -574,80 +415,6 @@ export function ResultsDisplay() {
                       )}
                     </CardContent>
                   </Card>
-                </AccordionContent>
-              </AccordionItem>
-
-              <AccordionItem value="item-2">
-                <AccordionTrigger className='text-lg font-semibold'>
-                  <span className='flex items-center gap-2'><Stethoscope className="h-5 w-5" /> Health Analysis</span>
-                </AccordionTrigger>
-                <AccordionContent className="p-4 space-y-4">
-                   {result.diseaseDetected === null && (
-                      <div className="space-y-4 flex flex-col items-center text-center p-4">
-                          {result.healthCheckRecommended && !result.isSearchResult && !result.resetDisease && (
-                              <Alert variant="default" className="bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200">
-                                  <ShieldAlert className="h-4 w-4 !text-amber-600 dark:!text-amber-400" />
-                                  <AlertTitle className="font-semibold text-amber-800 dark:text-amber-300">Health Check Recommended</AlertTitle>
-                                  <AlertDescription>
-                                      Our AI noticed potential signs of a health issue. Run a detailed analysis for more info.
-                                  </AlertDescription>
-                              </Alert>
-                          )}
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <div className="inline-block">
-                                  <Button size="lg" onClick={handleHealthAnalysis} disabled={isAnalyzingHealth || result.isSearchResult} className={cn('w-full', result.healthCheckRecommended && 'bg-amber-600 hover:bg-amber-700')}>
-                                      {isAnalyzingHealth ? (
-                                          <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Analyzing...</>
-                                      ) : (
-                                          <><Stethoscope className="mr-2 h-4 w-4" />Analyze Health for this Fish</>
-                                      )}
-                                  </Button>
-                                </div>
-                              </TooltipTrigger>
-                              {result.isSearchResult && (
-                                <TooltipContent>
-                                  <p>Health analysis requires an image. Please use the scan feature.</p>
-                                </TooltipContent>
-                              )}
-                            </Tooltip>
-                          </TooltipProvider>
-                      </div>
-                    )}
-                    {result.diseaseDetected === true && result.diseaseInfo && (
-                      <div className="p-2 space-y-4">
-                        <div className="flex justify-between items-center mb-2">
-                          <p className="font-bold text-lg">{result.diseaseInfo.name}</p>
-                          <Badge variant={result.diseaseInfo.severity === 'Serious Issue' ? "destructive" : "secondary"} className={cn(result.diseaseInfo.severity === 'Mild Concern' && 'bg-amber-500 hover:bg-amber-600 text-white')}>
-                              {result.diseaseInfo.severity}
-                          </Badge>
-                        </div>
-                        <div className="space-y-3 text-sm">
-                            <div>
-                              <h4 className="font-semibold flex items-center gap-1.5"><Bug className="h-4 w-4" /> Likely Causes</h4>
-                              <ul className="list-disc list-inside pl-2 text-muted-foreground">
-                                {result.diseaseInfo.causes.map((cause, i) => <li key={i}>{cause}</li>)}
-                              </ul>
-                            </div>
-                            <div>
-                              <h4 className="font-semibold flex items-center gap-1.5"><HelpCircle className="h-4 w-4" /> Recommendations</h4>
-                              <ul className="list-disc list-inside pl-2 text-muted-foreground">
-                                {result.diseaseInfo.recommendations.map((rec, i) => <li key={i}>{rec}</li>)}
-                              </ul>
-                            </div>
-                        </div>
-                         <Button variant="outline" size="sm" className="h-8 mt-4" onClick={handleIncorrectDisease}>
-                            <ShieldX className="mr-2 h-3 w-3"/> Dismiss Diagnosis
-                        </Button>
-                      </div>
-                    )}
-                    {result.diseaseDetected === false && (
-                      <div className="flex items-center gap-2 text-green-700 dark:text-green-400 font-medium p-4">
-                        <CheckCircle className="h-5 w-5"/>
-                        <p>No visible diseases or abnormalities were detected.</p>
-                      </div>
-                    )}
                 </AccordionContent>
               </AccordionItem>
 
@@ -795,5 +562,3 @@ export function ResultsDisplay() {
     </div>
   );
 }
-
-    

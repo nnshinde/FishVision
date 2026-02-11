@@ -1,3 +1,4 @@
+
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -9,13 +10,6 @@ export interface SpeciesGuess {
   alternativeNames: string[];
   confidenceLevel: number;
   interestingFacts: string[];
-}
-
-export interface DiseaseInfo {
-  name: string;
-  severity: 'Mild Concern' | 'Serious Issue' | 'Unknown';
-  causes: string[];
-  recommendations: string[];
 }
 
 export interface FishProfile {
@@ -31,17 +25,12 @@ export interface FishProfile {
 
 export interface ScanResult {
   id: string;
-  photoDataUri: string;
   speciesGuesses: SpeciesGuess[];
-  healthCheckRecommended: boolean;
-  diseaseDetected: boolean | null; 
-  diseaseInfo: DiseaseInfo | null;
   timestamp: string;
   chatHistory: ChatMessage[];
   activeSpeciesIndex: number;
   fishProfile: FishProfile | null;
   isSearchResult?: boolean;
-  resetDisease?: boolean;
 }
 
 export interface CompatibilityResult {

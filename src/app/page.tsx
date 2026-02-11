@@ -3,22 +3,16 @@
 
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { ScanLine, Users, Search, Ruler, ArrowLeft } from 'lucide-react';
-import { ScanForm } from '@/components/scan-form';
+import { Users, Search, Ruler, ArrowLeft } from 'lucide-react';
 import { CompatibilityChecker } from '@/components/compatibility-checker';
 import { ManualSearch } from '@/components/manual-search';
 import { TankCalculator } from '@/components/tank-calculator';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-type ActiveTool = 'scan' | 'search' | 'compatibility' | 'calculator' | null;
+type ActiveTool = 'search' | 'compatibility' | 'calculator' | null;
 
 const toolInfo = {
-  scan: {
-    icon: ScanLine,
-    title: 'Scan & Identify',
-    description: 'Upload or snap a photo to identify fish and check for diseases.',
-  },
   search: {
     icon: Search,
     title: 'Manual Search',
@@ -40,11 +34,6 @@ export default function Home() {
   const [fishList, setFishList] = useState<string[]>([]);
   const [activeTool, setActiveTool] = useState<ActiveTool>(null);
 
-  const handleScanComplete = (scannedFish: string[]) => {
-    const newFishList = [...new Set([...fishList, ...scannedFish])];
-    setFishList(newFishList);
-  };
-
   const renderActiveTool = () => {
     if (!activeTool) return null;
 
@@ -56,7 +45,6 @@ export default function Home() {
         </Button>
         <Card className="shadow-xl">
           <CardContent className="p-4 sm:p-6">
-            {activeTool === 'scan' && <ScanForm onScanComplete={handleScanComplete} />}
             {activeTool === 'search' && <ManualSearch />}
             {activeTool === 'compatibility' && <CompatibilityChecker fishList={fishList} setFishList={setFishList} />}
             {activeTool === 'calculator' && <TankCalculator fishList={fishList} setFishList={setFishList} />}

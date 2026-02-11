@@ -1,82 +1,18 @@
 
 'use server';
 
-import { identifyFishSpecies, type IdentifyFishSpeciesOutput } from '@/ai/flows/identify-fish-species';
-import { detectFishDiseases } from '@/ai/flows/detect-fish-diseases';
 import { chatAboutFish } from '@/ai/flows/chat-about-fish';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { getFishProfile } from '@/ai/flows/get-fish-profile';
 import { checkFishCompatibility } from '@/ai/flows/check-fish-compatibility';
 import { calculateTankStocking } from '@/ai/flows/calculate-tank-stocking';
-import type { ScanResult, DiseaseInfo, FishProfile, SpeciesGuess, CompatibilitySummary, TankStockingResult } from '@/lib/types';
+import type { ScanResult, FishProfile, SpeciesGuess, CompatibilitySummary, TankStockingResult } from '@/lib/types';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
-import type { DetectFishDiseasesInput } from '@/ai/flows/detect-fish-diseases';
 import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
 import type { GetFishProfileInput } from '@/ai/flows/get-fish-profile';
 import type { CheckFishCompatibilityInput } from '@/ai/flows/check-fish-compatibility';
 import type { CalculateTankStockingInput } from '@/ai/flows/calculate-tank-stocking';
 import { testApiKey as testApiKeyFlow } from '@/ai/flows/test-api-key';
-
-
-export async function performSpeciesIdentification(
-  photoDataUri: string
-): Promise<{ success: boolean; data?: ScanResult; error?: string }> {
-
-  if (!photoDataUri) {
-    return { success: false, error: 'Image data is missing.' };
-  }
-
-  try {
-    const speciesResult: IdentifyFishSpeciesOutput = await identifyFishSpecies({ photoDataUri });
-    
-    if (!speciesResult.speciesGuesses || speciesResult.speciesGuesses.length === 0) {
-      return { success: false, error: 'Could not identify any fish in the photo.' };
-    }
-
-    const result: ScanResult = {
-      id: new Date().getTime().toString(), // Use timestamp for simple unique ID
-      photoDataUri,
-      speciesGuesses: speciesResult.speciesGuesses,
-      healthCheckRecommended: speciesResult.healthCheckRecommended,
-      diseaseDetected: null, // Set to null initially
-      diseaseInfo: null,
-      timestamp: new Date().toISOString(),
-      chatHistory: [],
-      activeSpeciesIndex: 0,
-      fishProfile: null,
-      isSearchResult: false,
-    };
-
-    return { success: true, data: result };
-  } catch (e) {
-    console.error('Species Identification Error:', e);
-    const errorMessage =
-      e instanceof Error ? e.message : 'An unknown error occurred during analysis.';
-    return { success: false, error: errorMessage };
-  }
-}
-
-export async function performHealthAnalysis(
-  input: DetectFishDiseasesInput
-): Promise<{ success: boolean; diseaseDetected?: boolean; diseaseInfo?: DiseaseInfo | null; error?: string }> {
-    if (!input.photoDataUri || !input.fishSpecies) {
-        return { success: false, error: 'Missing required data for health analysis.' };
-    }
-
-    try {
-        const diseaseResult = await detectFishDiseases(input);
-        return { 
-            success: true, 
-            diseaseDetected: diseaseResult.diseaseDetected, 
-            diseaseInfo: diseaseResult.diseaseInfo 
-        };
-    } catch (e) {
-        console.error('Health Analysis Error:', e);
-        const errorMessage =
-        e instanceof Error ? e.message : 'An unknown error occurred during health analysis.';
-        return { success: false, error: errorMessage };
-    }
-}
 
 
 export async function performChat(
@@ -142,12 +78,7 @@ export async function searchFishByName(
 
     const result: ScanResult = {
       id: new Date().getTime().toString(),
-      // Use a transparent placeholder so no image box is rendered
-      photoDataUri: "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=",
       speciesGuesses: [speciesGuess],
-      healthCheckRecommended: false,
-      diseaseDetected: null,
-      diseaseInfo: null,
       timestamp: new Date().toISOString(),
       chatHistory: [],
       activeSpeciesIndex: 0,
