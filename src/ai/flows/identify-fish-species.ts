@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -52,7 +53,7 @@ export async function identifyFishSpecies(input: IdentifyFishSpeciesInput): Prom
       
       const prompt = ai.definePrompt({
         name: 'identifyFishSpeciesPrompt',
-        model: 'googleai/gemini-2.0-flash-exp', // Use a vision-capable model
+        model: 'googleai/gemini-1.5-flash', // Use a vision-capable model
         prompt: `You are an expert aquarium fish identifier and taxonomist. You receive a single photo of an aquarium fish taken by a hobbyist. The background may be glass, plants, gravel, or other fish.
 
 Your goals: 1) Identify the most likely species shown in the image. 2) Provide alternative possibilities when uncertain.
