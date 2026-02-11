@@ -7,7 +7,7 @@ import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { getFishProfile } from '@/ai/flows/get-fish-profile';
 import { checkFishCompatibility } from '@/ai/flows/check-fish-compatibility';
 import { calculateTankStocking } from '@/ai/flows/calculate-tank-stocking';
-import type { ScanResult, FishProfile, SpeciesGuess, CompatibilityResult as CompatibilitySummary, TankStockingResult } from '@/lib/types';
+import type { ScanResult, FishProfile, SpeciesGuess, CompatibilitySummary, TankStockingResult } from '@/lib/types';
 import type { IdentifyFishSpeciesOutput } from '@/ai/flows/identify-fish-species';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
 import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
@@ -36,7 +36,10 @@ export async function performSpeciesIdentification(
         scientificName: identification.primary_species.scientific_name,
         alternativeNames: [],
         confidenceLevel: identification.primary_species.confidence / 100,
-        interestingFacts: identification.primary_species.key_visual_clues,
+        interestingFacts: [
+            `Model's Analysis: ${identification.visual_analysis}`,
+            ...identification.primary_species.key_visual_clues
+        ],
     };
 
     const alternativeGuesses: SpeciesGuess[] = identification.alternative_matches.map(match => ({

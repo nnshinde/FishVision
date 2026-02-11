@@ -36,6 +36,7 @@ const AlternativeMatchSchema = z.object({
 });
 
 const IdentifyFishSpeciesOutputSchema = z.object({
+  visual_analysis: z.string().describe("A step-by-step description of the visual features observed on the fish."),
   primary_species: PrimarySpeciesSchema,
   alternative_matches: z.array(AlternativeMatchSchema),
   notes_for_user: z.string().describe("A short, friendly note in simple English or Hinglish (max 2 sentences)."),
@@ -54,15 +55,20 @@ export async function identifyFishSpecies(input: IdentifyFishSpeciesInput): Prom
       const prompt = ai.definePrompt({
         name: 'identifyFishSpeciesPrompt',
         model: 'googleai/gemini-1.5-flash', // Use a vision-capable model
-        prompt: `You are an expert aquarium fish identifier and taxonomist. You receive a single photo of an aquarium fish taken by a hobbyist. The background may be glass, plants, gravel, or other fish.
+        prompt: `You are an expert aquarium fish identifier and taxonomist. Your task is to analyze the provided image and identify the fish. Follow these steps:
 
-Your goals: 1) Identify the most likely species shown in the image. 2) Provide alternative possibilities when uncertain.
+1.  **Visual Analysis:** First, in the 'visual_analysis' field, describe the key visual features of the fish. Note its body shape, fin structure, color patterns, and any distinct markings.
+2.  **Identification:** Based on your analysis, provide the most likely species identification in the 'primary_species' field.
+3.  **Alternatives:** If the identification is not certain, provide alternative species in the 'alternative_matches' field.
 
 Carefully inspect: body shape, fin shape, color pattern, stripes/spots, mouth shape, eye position, tail type, and overall size relative to background. Assume this is a common aquarium fish unless the traits strongly suggest a wild species.
+
+If the image does not clearly show a single fish (blurry, too dark, only tail, only water, etc.), set primary_species.common_name to "Unknown", set confidence to 0, and explain briefly in notes_for_user why identification is not reliable.
 
 Respond strictly as valid JSON with this schema (no extra text):
 \`\`\`json
 {
+  "visual_analysis": "string",
   "primary_species": {
     "common_name": "string",
     "scientific_name": "string",
@@ -80,8 +86,6 @@ Respond strictly as valid JSON with this schema (no extra text):
   "notes_for_user": "Short, friendly note in simple English or Hinglish (max 2 sentences)."
 }
 \`\`\`
-
-If the image does not clearly show a single fish (blurry, too dark, only tail, only water, etc.), set primary_species.common_name to "Unknown" and explain briefly in notes_for_user why identification is not reliable.
 
 Photo: {{media url=photoDataUri}}`,
       });
