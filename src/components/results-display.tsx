@@ -142,8 +142,8 @@ export function ResultsDisplay() {
     setResult(updatedResultWithUserMessage);
   
     const chatRequest = {
-      speciesName: activeFish.commonName,
-      diseaseDescription: '', // No disease info available
+      species: activeFish,
+      healthAnalysisJson: '', // No disease info available yet
       question: question,
       history: result.chatHistory || [],
     };
@@ -332,9 +332,16 @@ export function ResultsDisplay() {
     <div className="space-y-6">
        <audio ref={audioRef} className="hidden" />
       <div className="w-full animate-in fade-in-50">
+        
+        {result.photoDataUri && (
+          <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden shadow-lg border bg-muted mb-6">
+            <Image src={result.photoDataUri} alt="Scanned fish" fill style={{ objectFit: 'cover' }} />
+          </div>
+        )}
+
         <div className="flex flex-col sm:flex-row items-start justify-between gap-4 mb-4">
           <div>
-            <CardTitle className="text-xl sm:text-3xl font-bold">Search Result</CardTitle>
+            <CardTitle className="text-xl sm:text-3xl font-bold">{result.isSearchResult ? 'Search Result' : 'Scan Result'}</CardTitle>
             <CardDescription className="mt-1 sm:mt-2">{`Showing results for "${activeFish.commonName}"`}</CardDescription>
           </div>
           <div className="flex w-full sm:w-auto justify-start sm:justify-end gap-2">

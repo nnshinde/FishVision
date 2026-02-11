@@ -1,18 +1,70 @@
 
 'use server';
 
+import { identifyFishSpecies } from '@/ai/flows/identify-fish-species';
 import { chatAboutFish } from '@/ai/flows/chat-about-fish';
 import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { getFishProfile } from '@/ai/flows/get-fish-profile';
 import { checkFishCompatibility } from '@/ai/flows/check-fish-compatibility';
 import { calculateTankStocking } from '@/ai/flows/calculate-tank-stocking';
-import type { ScanResult, FishProfile, SpeciesGuess, CompatibilitySummary, TankStockingResult } from '@/lib/types';
+import type { ScanResult, FishProfile, SpeciesGuess, CompatibilityResult as CompatibilitySummary, TankStockingResult } from '@/lib/types';
+import type { IdentifyFishSpeciesOutput } from '@/ai/flows/identify-fish-species';
 import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
 import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
 import type { GetFishProfileInput } from '@/ai/flows/get-fish-profile';
 import type { CheckFishCompatibilityInput } from '@/ai/flows/check-fish-compatibility';
 import type { CalculateTankStockingInput } from '@/ai/flows/calculate-tank-stocking';
 import { testApiKey as testApiKeyFlow } from '@/ai/flows/test-api-key';
+
+
+export async function performSpeciesIdentification(
+  photoDataUri: string
+): Promise<{ success: boolean; data?: ScanResult; error?: string }> {
+  if (!photoDataUri) {
+    return { success: false, error: 'Image data is missing.' };
+  }
+
+  try {
+    const identification: IdentifyFishSpeciesOutput = await identifyFishSpecies({ photoDataUri });
+
+    if (identification.primary_species.common_name === 'Unknown') {
+        return { success: false, error: identification.notes_for_user || "Could not identify fish in the image." };
+    }
+
+    const primaryGuess: SpeciesGuess = {
+        commonName: identification.primary_species.common_name,
+        scientificName: identification.primary_species.scientific_name,
+        alternativeNames: [],
+        confidenceLevel: identification.primary_species.confidence / 100,
+        interestingFacts: identification.primary_species.key_visual_clues,
+    };
+
+    const alternativeGuesses: SpeciesGuess[] = identification.alternative_matches.map(match => ({
+        commonName: match.common_name,
+        scientificName: match.scientific_name,
+        alternativeNames: [],
+        confidenceLevel: match.confidence / 100,
+        interestingFacts: [match.why_considered]
+    }));
+
+    const result: ScanResult = {
+      id: new Date().getTime().toString(),
+      photoDataUri,
+      speciesGuesses: [primaryGuess, ...alternativeGuesses],
+      timestamp: new Date().toISOString(),
+      chatHistory: [],
+      activeSpeciesIndex: 0,
+      fishProfile: null,
+    };
+
+    return { success: true, data: result };
+  } catch (e) {
+    console.error('Species Identification Error:', e);
+    const errorMessage =
+      e instanceof Error ? e.message : 'An unknown error occurred during analysis.';
+    return { success: false, error: errorMessage };
+  }
+}
 
 
 export async function performChat(

@@ -3,16 +3,22 @@
 
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Users, Search, Ruler, ArrowLeft } from 'lucide-react';
+import { Users, Search, Ruler, ArrowLeft, ScanLine } from 'lucide-react';
 import { CompatibilityChecker } from '@/components/compatibility-checker';
 import { ManualSearch } from '@/components/manual-search';
 import { TankCalculator } from '@/components/tank-calculator';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { ScanForm } from '@/components/scan-form';
 
-type ActiveTool = 'search' | 'compatibility' | 'calculator' | null;
+type ActiveTool = 'scan' | 'search' | 'compatibility' | 'calculator' | null;
 
 const toolInfo = {
+  scan: {
+    icon: ScanLine,
+    title: 'Scan & Identify',
+    description: 'Use your camera or an image to identify a fish.',
+  },
   search: {
     icon: Search,
     title: 'Manual Search',
@@ -45,6 +51,7 @@ export default function Home() {
         </Button>
         <Card className="shadow-xl">
           <CardContent className="p-4 sm:p-6">
+            {activeTool === 'scan' && <ScanForm />}
             {activeTool === 'search' && <ManualSearch />}
             {activeTool === 'compatibility' && <CompatibilityChecker fishList={fishList} setFishList={setFishList} />}
             {activeTool === 'calculator' && <TankCalculator fishList={fishList} setFishList={setFishList} />}

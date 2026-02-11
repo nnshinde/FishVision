@@ -25,6 +25,7 @@ export interface FishProfile {
 
 export interface ScanResult {
   id: string;
+  photoDataUri?: string;
   speciesGuesses: SpeciesGuess[];
   timestamp: string;
   chatHistory: ChatMessage[];
