@@ -61,7 +61,7 @@ export async function analyzeFishHealth(input: AnalyzeFishHealthInput): Promise<
       
       const prompt = ai.definePrompt({
         name: 'analyzeFishHealthPrompt',
-        model: 'googleai/gemini-1.5-flash', // Use a vision-capable model
+        model: 'googleai/gemini-1.5-flash-latest', // Use a vision-capable model
         prompt: `You are an aquatic veterinarian and experienced aquarium hobbyist. You receive: (1) A photo of a single aquarium fish. (2) The species name (user-confirmed or user-entered).
 
 Your job is to visually assess ONLY what can be seen in the image and estimate health issues.

@@ -54,7 +54,7 @@ export async function identifyFishSpecies(input: IdentifyFishSpeciesInput): Prom
       
       const prompt = ai.definePrompt({
         name: 'identifyFishSpeciesPrompt',
-        model: 'googleai/gemini-1.5-flash', // Use a vision-capable model
+        model: 'googleai/gemini-1.5-flash-latest', // Use a vision-capable model
         prompt: `You are an expert aquarium fish identifier and taxonomist. Your task is to analyze the provided image and identify the fish. Follow these steps:
 
 1.  **Visual Analysis:** First, in the 'visual_analysis' field, describe the key visual features of the fish. Note its body shape, fin structure, color patterns, and any distinct markings.
