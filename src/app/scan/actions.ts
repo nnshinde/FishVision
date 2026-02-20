@@ -34,14 +34,23 @@ export async function performSpeciesIdentification(
         return { success: false, error: identification.notes_for_user || "Could not identify fish in the image." };
     }
 
+    const analysisFacts = [
+      `Scene: ${identification.visual_analysis.scene_description}`,
+      `Fish Details: ${identification.visual_analysis.primary_subject_description}`,
+      `Setting: ${identification.visual_analysis.setting}`,
+    ];
+    if (identification.visual_analysis.notable_details) {
+        analysisFacts.push(`Notes: ${identification.visual_analysis.notable_details}`);
+    }
+
     const primaryGuess: SpeciesGuess = {
         commonName: identification.primary_species.common_name,
         scientificName: identification.primary_species.scientific_name,
         alternativeNames: [],
         confidenceLevel: identification.primary_species.confidence / 100,
         interestingFacts: [
-            `Model's Analysis: ${identification.visual_analysis}`,
-            ...identification.primary_species.key_visual_clues
+            ...analysisFacts,
+            ...identification.primary_species.key_visual_clues.map(clue => `Key Clue: ${clue}`)
         ],
     };
 

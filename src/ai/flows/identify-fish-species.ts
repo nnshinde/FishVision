@@ -21,11 +21,19 @@ const IdentifyFishSpeciesInputSchema = z.object({
 });
 export type IdentifyFishSpeciesInput = z.infer<typeof IdentifyFishSpeciesInputSchema>;
 
+const VisualAnalysisSchema = z.object({
+    scene_description: z.string().describe("An overall one-sentence description of the image."),
+    primary_subject_description: z.string().describe("A detailed description of the main fish's visual features (shape, color, fins, markings)."),
+    visible_objects: z.array(z.string()).describe("A list of other distinct objects or elements visible in the image (e.g., plants, gravel, other fish)."),
+    setting: z.string().describe("Analysis of the setting (e.g., 'Indoor aquarium', 'Outdoor pond', 'Fish market')."),
+    notable_details: z.string().describe("Any other notable details or quality issues with the image (e.g., 'Image is slightly blurry', 'Fish is partially obscured')."),
+});
+
 const PrimarySpeciesSchema = z.object({
   common_name: z.string().describe("The most likely common name of the fish. Set to 'Unknown' if not identifiable."),
   scientific_name: z.string().describe("The scientific name. Set to 'N/A' if unknown."),
   confidence: z.number().min(0).max(100).describe("The confidence level of the identification (0-100)."),
-  key_visual_clues: z.array(z.string()).describe("A list of visual clues used for identification."),
+  key_visual_clues: z.array(z.string()).describe("A list of the most critical visual clues from the image that led to this identification."),
 });
 
 const AlternativeMatchSchema = z.object({
@@ -36,7 +44,7 @@ const AlternativeMatchSchema = z.object({
 });
 
 const IdentifyFishSpeciesOutputSchema = z.object({
-  visual_analysis: z.string().describe("A step-by-step description of the visual features observed on the fish."),
+  visual_analysis: VisualAnalysisSchema,
   primary_species: PrimarySpeciesSchema,
   alternative_matches: z.array(AlternativeMatchSchema),
   notes_for_user: z.string().describe("A short, friendly note in simple English or Hinglish (max 2 sentences)."),
@@ -54,21 +62,32 @@ export async function identifyFishSpecies(input: IdentifyFishSpeciesInput): Prom
       
       const prompt = ai.definePrompt({
         name: 'identifyFishSpeciesPrompt',
-        model: 'googleai/gemini-1.5-flash-latest', // Use a vision-capable model
-        prompt: `You are an expert aquarium fish identifier and taxonomist. Your task is to analyze the provided image and identify the fish. Follow these steps:
+        model: 'googleai/gemini-1.5-flash-latest',
+        prompt: `You are an expert aquarium fish identifier and taxonomist. Your task is to analyze the provided image and identify the fish.
 
-1.  **Visual Analysis:** First, in the 'visual_analysis' field, describe the key visual features of the fish. Note its body shape, fin structure, color patterns, and any distinct markings.
-2.  **Identification:** Based on your analysis, provide the most likely species identification in the 'primary_species' field.
-3.  **Alternatives:** If the identification is not certain, provide alternative species in the 'alternative_matches' field.
+Your analysis must be structured and methodical. Follow these steps:
+1.  **Scene Description:** Provide a clear, one-sentence overall description of the scene.
+2.  **Primary Subject Description:** Detail the main fish's features: body shape, fin structure, color patterns, and any distinct markings.
+3.  **Visible Objects:** List other relevant objects in the scene (e.g., plants, gravel, equipment, other fish).
+4.  **Setting Analysis:** Determine the environment (e.g., 'Indoor aquarium', 'Outdoor pond', 'Natural riverbed').
+5.  **Notable Details:** Comment on image quality or anything unusual (e.g., 'Image is well-lit', 'Fish is partially hidden').
+6.  **Identification:** Based on your analysis, provide the most likely species identification.
+7.  **Alternatives:** If uncertain, list other possible species and explain why they were considered.
 
-Carefully inspect: body shape, fin shape, color pattern, stripes/spots, mouth shape, eye position, tail type, and overall size relative to background. Assume this is a common aquarium fish unless the traits strongly suggest a wild species.
+Assume this is a common aquarium fish unless traits strongly suggest a wild species.
 
-If the image does not clearly show a single fish (blurry, too dark, only tail, only water, etc.), set primary_species.common_name to "Unknown", set confidence to 0, and explain briefly in notes_for_user why identification is not reliable.
+If the image does not clearly show a single fish (e.g., it's blurry, too dark, or only shows a tail), set the primary_species.common_name to "Unknown" and briefly explain why identification isn't possible in the notes_for_user field.
 
 Respond strictly as valid JSON with this schema (no extra text):
 \`\`\`json
 {
-  "visual_analysis": "string",
+  "visual_analysis": {
+    "scene_description": "string",
+    "primary_subject_description": "string",
+    "visible_objects": ["string"],
+    "setting": "string",
+    "notable_details": "string"
+  },
   "primary_species": {
     "common_name": "string",
     "scientific_name": "string",
