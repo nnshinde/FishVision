@@ -2,19 +2,22 @@
 'use server';
 
 import { identifyFishSpecies } from '@/ai/flows/identify-fish-species';
-import { chatAboutFish } from '@/ai/flows/chat-about-fish';
-import { textToSpeech } from '@/ai/flows/text-to-speech';
-import { getFishProfile } from '@/ai/flows/get-fish-profile';
-import { checkFishCompatibility } from '@/ai/flows/check-fish-compatibility';
-import { calculateTankStocking } from '@/ai/flows/calculate-tank-stocking';
+import { chatAboutFish } from '@/ai/flows/chat-about-fish.ts';
+import { textToSpeech } from '@/ai/flows/text-to-speech.ts';
+import { getFishProfile } from '@/ai/flows/get-fish-profile.ts';
+import { checkFishCompatibility } from '@/ai/flows/check-fish-compatibility.ts';
+import { calculateTankStocking } from '@/ai/flows/calculate-tank-stocking.ts';
+import { analyzeFishHealth } from '@/ai/flows/analyze-fish-health';
+
 import type { ScanResult, FishProfile, SpeciesGuess, CompatibilitySummary, TankStockingResult } from '@/lib/types';
 import type { IdentifyFishSpeciesOutput } from '@/ai/flows/identify-fish-species';
-import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish';
-import type { TextToSpeechInput } from '@/ai/flows/text-to-speech';
-import type { GetFishProfileInput } from '@/ai/flows/get-fish-profile';
-import type { CheckFishCompatibilityInput } from '@/ai/flows/check-fish-compatibility';
-import type { CalculateTankStockingInput } from '@/ai/flows/calculate-tank-stocking';
+import type { ChatAboutFishInput } from '@/ai/flows/chat-about-fish.ts';
+import type { TextToSpeechInput } from '@/ai/flows/text-to-speech.ts';
+import type { GetFishProfileInput } from '@/ai/flows/get-fish-profile.ts';
+import type { CheckFishCompatibilityInput } from '@/ai/flows/check-fish-compatibility.ts';
+import type { CalculateTankStockingInput } from '@/ai/flows/calculate-tank-stocking.ts';
 import { testApiKey as testApiKeyFlow } from '@/ai/flows/test-api-key';
+import type { AnalyzeFishHealthInput, AnalyzeFishHealthOutput } from '@/ai/flows/analyze-fish-health';
 
 
 export async function performSpeciesIdentification(
@@ -185,4 +188,18 @@ export async function performStockingCalculation(
 
 export async function performApiKeyTest(): Promise<{ success: boolean; message: string }> {
     return await testApiKeyFlow();
+}
+
+export async function performHealthAnalysis(
+  input: AnalyzeFishHealthInput
+): Promise<{ success: boolean; data?: AnalyzeFishHealthOutput; error?: string }> {
+  try {
+    const result = await analyzeFishHealth(input);
+    return { success: true, data: result };
+  } catch (e) {
+    console.error('Health Analysis Error:', e);
+    const errorMessage =
+      e instanceof Error ? e.message : 'An unknown error occurred during health analysis.';
+    return { success: false, error: errorMessage };
+  }
 }

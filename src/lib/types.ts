@@ -1,4 +1,6 @@
 
+import type { AnalyzeFishHealthOutput } from "@/ai/flows/analyze-fish-health";
+
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -31,6 +33,7 @@ export interface ScanResult {
   chatHistory: ChatMessage[];
   activeSpeciesIndex: number;
   fishProfile: FishProfile | null;
+  healthAnalysis?: AnalyzeFishHealthOutput;
   isSearchResult?: boolean;
 }
 

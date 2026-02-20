@@ -15,12 +15,13 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Thermometer, Bug, CheckCircle, HelpCircle, Save, Info, Send, LoaderCircle, Sparkles, ShieldAlert, BookOpen, Stethoscope, Mic, MicOff, Volume2, Waves, SaveIcon, ChevronLeft, ChevronRight, Tags, GraduationCap, Droplet, Ruler, Fish as FishIconLucide, Users, X, Images, ExternalLink, Search, ShieldX, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from './ui/input';
-import { performChat, performTextToSpeech, performGetFishProfile } from '@/app/scan/actions';
+import { performChat, performTextToSpeech, performGetFishProfile, performHealthAnalysis } from '@/app/scan/actions';
 import { cn } from '@/lib/utils';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion';
 import Link from 'next/link';
 import { Separator } from './ui/separator';
 import { useUser, useFirestore } from '@/firebase';
+import type { AnalyzeFishHealthOutput } from '@/ai/flows/analyze-fish-health';
 
 // Speech Recognition setup
 const SpeechRecognition =
@@ -42,6 +43,7 @@ export function ResultsDisplay() {
   const [audioCache, setAudioCache] = useState<Record<string, string>>({});
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
   const [isFetchingProfile, setIsFetchingProfile] = useState(false);
+  const [isAnalyzingHealth, setIsAnalyzingHealth] = useState(false);
   
   const router = useRouter();
   const { toast } = useToast();
@@ -142,8 +144,11 @@ export function ResultsDisplay() {
     setResult(updatedResultWithUserMessage);
   
     const chatRequest = {
-      species: activeFish,
-      healthAnalysisJson: '', // No disease info available yet
+      species: {
+        commonName: activeFish.commonName,
+        scientificName: activeFish.scientificName,
+      },
+      healthAnalysisJson: result.healthAnalysis ? JSON.stringify(result.healthAnalysis) : undefined,
       question: question,
       history: result.chatHistory || [],
     };
@@ -282,6 +287,43 @@ export function ResultsDisplay() {
 
         setIsFetchingProfile(false);
     };
+
+    const handleHealthAnalysis = async () => {
+        if (!result || !result.photoDataUri || !activeFish || isAnalyzingHealth) return;
+        
+        setIsAnalyzingHealth(true);
+        
+        const analysisResult = await performHealthAnalysis({
+            photoDataUri: result.photoDataUri,
+            species: {
+                common_name: activeFish.commonName,
+                scientific_name: activeFish.scientificName,
+            }
+        });
+
+        if (analysisResult.success && analysisResult.data) {
+            const updatedResult = { ...result, healthAnalysis: analysisResult.data };
+            setResult(updatedResult);
+            setLatestScan(updatedResult);
+            if (isSaved && user && firestore) {
+                await saveScanToHistory(user.uid, firestore, updatedResult);
+            }
+            toast({ title: "Health analysis complete." });
+        } else {
+            toast({ variant: 'destructive', title: 'Health analysis failed', description: analysisResult.error });
+        }
+        setIsAnalyzingHealth(false);
+    };
+    
+    const getHealthStatusVariant = (status: AnalyzeFishHealthOutput['overall_health']['status']) => {
+        switch (status) {
+            case "Healthy": return 'default';
+            case "Mild concern": return 'default';
+            case "Moderate concern": return 'destructive';
+            case "Serious concern": return 'destructive';
+            default: return 'default';
+        }
+    }
 
   if (loading || isHistoryLoading) {
     return (
@@ -422,6 +464,75 @@ export function ResultsDisplay() {
                       )}
                     </CardContent>
                   </Card>
+                </AccordionContent>
+              </AccordionItem>
+              
+              <AccordionItem value="item-2">
+                <AccordionTrigger className='text-lg font-semibold'>
+                  <span className='flex items-center gap-2'><Stethoscope className="h-5 w-5" /> Health Analysis</span>
+                </AccordionTrigger>
+                <AccordionContent className="p-4 space-y-4">
+                  {result.healthAnalysis ? (
+                      <div className="space-y-4">
+                          <Alert variant={getHealthStatusVariant(result.healthAnalysis.overall_health.status)}>
+                            <ShieldAlert className="h-4 w-4" />
+                            <AlertTitle>{result.healthAnalysis.overall_health.status}</AlertTitle>
+                            <AlertDescription>{result.healthAnalysis.overall_health.reason_summary}</AlertDescription>
+                          </Alert>
+
+                          {result.healthAnalysis.suspected_conditions.length > 0 && (
+                            <div>
+                                <h4 className="font-semibold mb-2">Suspected Conditions</h4>
+                                <div className="space-y-3">
+                                    {result.healthAnalysis.suspected_conditions.map((condition, i) => (
+                                        <Card key={i}>
+                                            <CardHeader>
+                                                <CardTitle className="text-base">{condition.name}</CardTitle>
+                                                <CardDescription>Confidence: {condition.confidence}%</CardDescription>
+                                            </CardHeader>
+                                            <CardContent className="text-sm space-y-3">
+                                                <div>
+                                                    <h5 className="font-medium">Visible Signs</h5>
+                                                    <ul className="list-disc list-inside text-muted-foreground">
+                                                        {condition.visible_signs.map((sign, j) => <li key={j}>{sign}</li>)}
+                                                    </ul>
+                                                </div>
+                                                <div>
+                                                    <h5 className="font-medium">Recommended Actions</h5>
+                                                     <ul className="list-disc list-inside text-muted-foreground">
+                                                        {condition.recommended_actions.map((action, j) => <li key={j}>{action}</li>)}
+                                                    </ul>
+                                                </div>
+                                            </CardContent>
+                                        </Card>
+                                    ))}
+                                </div>
+                            </div>
+                          )}
+                          
+                           {result.healthAnalysis.preventive_tips.length > 0 && (
+                               <div>
+                                    <h4 className="font-semibold mb-2">Preventive Tips</h4>
+                                    <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
+                                        {result.healthAnalysis.preventive_tips.map((tip, i) => <li key={i}>{tip}</li>)}
+                                    </ul>
+                                </div>
+                            )}
+
+                          <p className="text-xs text-muted-foreground italic">{result.healthAnalysis.disclaimer}</p>
+                      </div>
+                  ) : (
+                      <div className="flex flex-col items-center justify-center text-center gap-2 p-4">
+                          <Button onClick={handleHealthAnalysis} disabled={isAnalyzingHealth || !!result.isSearchResult} size="lg">
+                              {isAnalyzingHealth ? (
+                                  <><LoaderCircle className="mr-2 h-4 w-4 animate-spin" />Analyzing...</>
+                              ) : (
+                                  <><Stethoscope className="mr-2 h-4 w-4" />Analyze Fish Health</>
+                              )}
+                          </Button>
+                          {result.isSearchResult && <p className="text-xs text-muted-foreground mt-2">Health analysis requires an image from a scan, not a manual search.</p>}
+                      </div>
+                  )}
                 </AccordionContent>
               </AccordionItem>
 
