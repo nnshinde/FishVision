@@ -59,10 +59,11 @@ export async function identifyFishSpecies(input: IdentifyFishSpeciesInput): Prom
       outputSchema: IdentifyFishSpeciesOutputSchema,
     },
     async input => {
-      
       const prompt = ai.definePrompt({
         name: 'identifyFishSpeciesPrompt',
         model: 'googleai/gemini-1.5-pro-latest',
+        input: { schema: IdentifyFishSpeciesInputSchema },
+        output: { schema: IdentifyFishSpeciesOutputSchema },
         prompt: `You are an expert aquarium fish identifier and taxonomist. Your task is to analyze the provided image and identify the fish.
 
 Your analysis must be structured and methodical. Follow these steps:
@@ -78,52 +79,14 @@ Assume this is a common aquarium fish unless traits strongly suggest a wild spec
 
 If the image does not clearly show a single fish (e.g., it's blurry, too dark, or only shows a tail), set the primary_species.common_name to "Unknown" and briefly explain why identification isn't possible in the notes_for_user field.
 
-Respond strictly as valid JSON with this schema (no extra text):
-\`\`\`json
-{
-  "visual_analysis": {
-    "scene_description": "string",
-    "primary_subject_description": "string",
-    "visible_objects": ["string"],
-    "setting": "string",
-    "notable_details": "string"
-  },
-  "primary_species": {
-    "common_name": "string",
-    "scientific_name": "string",
-    "confidence": 100,
-    "key_visual_clues": ["string"]
-  },
-  "alternative_matches": [
-    {
-      "common_name": "string",
-      "scientific_name": "string",
-      "confidence": 100,
-      "why_considered": "string"
-    }
-  ],
-  "notes_for_user": "Short, friendly note in simple English or Hinglish (max 2 sentences)."
-}
-\`\`\`
-
 Photo: {{media url=photoDataUri}}`,
       });
 
-      const response = await prompt(input);
-      let jsonString = response.text;
-
-      if (jsonString.startsWith('```json')) {
-        jsonString = jsonString.substring(7, jsonString.length - 3).trim();
-      } else if (jsonString.startsWith('```')) {
-        jsonString = jsonString.substring(3, jsonString.length - 3).trim();
+      const { output } = await prompt(input);
+      if (!output) {
+          throw new Error("AI failed to return structured output.");
       }
-      
-      try {
-        return JSON.parse(jsonString);
-      } catch (e) {
-        console.error("Failed to parse JSON from model:", jsonString, e);
-        throw new Error("AI returned invalid JSON format.");
-      }
+      return output;
     }
   );
   return identifyFishSpeciesFlow(input);

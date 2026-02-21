@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -41,9 +42,9 @@ export async function chatAboutFish(input: ChatAboutFishInput): Promise<ChatAbou
     },
     async input => {
       const historyForPrompt = input.history?.map(msg => {
-          if (msg.role === 'user') return `User: ${msg.content}`;
-          return `Assistant: ${msg.content}`;
-      }).join('\n');
+          if (msg.role === 'user') return { role: 'user', content: msg.content };
+          return { role: 'model', content: msg.content };
+      });
 
       const prompt = ai.definePrompt({
           name: 'fishChatPrompt',
@@ -51,16 +52,10 @@ export async function chatAboutFish(input: ChatAboutFishInput): Promise<ChatAbou
               species: z.any(),
               healthAnalysisJson: z.string().optional(),
               question: z.string(),
-              historyForPrompt: z.string().optional(),
           })},
+          history: historyForPrompt,
+          output: { schema: ChatAboutFishOutputSchema },
           prompt: `You are a friendly aquarium assistant for FishkeepersClub. You know: (1) The fish species (common + scientific name). (2) The latest health analysis JSON.
-
-Your response MUST be only a valid JSON object string that matches this Zod schema:
-\`\`\`typescript
-const ChatAboutFishOutputSchema = z.object({
-  answer: z.string().describe("The answer to the user's question."),
-});
-\`\`\`
 
 Goals: Answer follow-up questions about care, diet, tank mates, water parameters, and disease management for this specific fish. Support English and Hinglish in both understanding and replies.
 
@@ -73,34 +68,19 @@ Fish Species: {{{json species}}}
 {{#if healthAnalysisJson}}
 Health Analysis: {{{healthAnalysisJson}}}
 {{/if}}
-Conversation History:
-{{{historyForPrompt}}}
 
 User's latest question: {{{question}}}
 `,
       });
       
-      const response = await prompt({
+      const { output } = await prompt({
           ...input,
-          historyForPrompt
       });
 
-      let jsonString = response.text;
-
-      // Clean the string in case the model wraps it in markdown
-      if (jsonString.startsWith('```json')) {
-        jsonString = jsonString.substring(7, jsonString.length - 3).trim();
-      } else if (jsonString.startsWith('```')) {
-        jsonString = jsonString.substring(3, jsonString.length - 3).trim();
+      if (!output) {
+        throw new Error("AI failed to return structured output.");
       }
-
-      try {
-        return JSON.parse(jsonString);
-      } catch (e) {
-        console.error("Failed to parse JSON from model:", jsonString, e);
-        // Fallback for simple text response if JSON parsing fails
-        return { answer: jsonString };
-      }
+      return output;
     }
   );
   return chatAboutFishFlow(input);

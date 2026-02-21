@@ -49,19 +49,8 @@ export async function calculateTankStocking(input: CalculateTankStockingInput): 
       const prompt = ai.definePrompt({
         name: 'calculateTankStockingPrompt',
         input: { schema: CalculateTankStockingInputSchema },
+        output: { schema: CalculateTankStockingOutputSchema },
         prompt: `You are an expert aquarist and mathematician. Your task is to perform one of two actions based on the user's request: calculate a tank's stocking level or suggest a minimum tank size.
-Your response MUST be only a valid JSON object string. Do not include any other text, markdown, or formatting.
-
-The JSON object must match this Zod schema:
-\`\`\`typescript
-const CalculateTankStockingOutputSchema = z.object({
-  totalVolume: z.number().describe('The calculated total volume of the tank in US gallons.'),
-  stockingLevelPercent: z.number().int().describe("The calculated stocking level as a percentage (e.g., 85 for 85%). Set to 0 if suggesting a tank size or if no fish are provided in 'calculateStocking' mode."),
-  stockingLevel: z.enum(['Understocked', 'Good', 'Slightly Overstocked', 'Overstocked', 'N/A']).describe("A qualitative assessment of the stocking level. Set to 'N/A' if suggesting a tank size or no fish are provided."),
-  summary: z.string().describe('A brief, one or two-sentence summary of the situation.'),
-  recommendations: z.array(z.string()).describe('A list of actionable recommendations or key considerations.'),
-});
-\`\`\`
 
 Current Mode: {{{calculationMode}}}
 
@@ -102,22 +91,11 @@ Fish List: {{{json fish}}}
 `,
       });
 
-      const response = await prompt(input);
-      let jsonString = response.text;
-
-      // Clean the string in case the model wraps it in markdown
-      if (jsonString.startsWith('```json')) {
-        jsonString = jsonString.substring(7, jsonString.length - 3).trim();
-      } else if (jsonString.startsWith('```')) {
-        jsonString = jsonString.substring(3, jsonString.length - 3).trim();
+      const { output } = await prompt(input);
+      if (!output) {
+        throw new Error("AI failed to return structured output.");
       }
-
-      try {
-        return JSON.parse(jsonString);
-      } catch (e) {
-        console.error("Failed to parse JSON from model:", jsonString, e);
-        throw new Error("AI returned invalid JSON format.");
-      }
+      return output;
     }
   );
   return calculateTankStockingFlow(input);

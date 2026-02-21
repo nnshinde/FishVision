@@ -61,7 +61,9 @@ export async function analyzeFishHealth(input: AnalyzeFishHealthInput): Promise<
       
       const prompt = ai.definePrompt({
         name: 'analyzeFishHealthPrompt',
-        model: 'googleai/gemini-1.5-flash-latest', // Use a vision-capable model
+        model: 'googleai/gemini-1.5-flash-latest',
+        input: { schema: AnalyzeFishHealthInputSchema },
+        output: { schema: AnalyzeFishHealthOutputSchema },
         prompt: `You are an aquatic veterinarian and experienced aquarium hobbyist. You receive: (1) A photo of a single aquarium fish. (2) The species name (user-confirmed or user-entered).
 
 Your job is to visually assess ONLY what can be seen in the image and estimate health issues.
@@ -72,59 +74,16 @@ You must: 1) Classify overall visible health as one of: "Healthy", "Mild concern
 
 Safety rules: If visual evidence is weak or ambiguous, be conservative and say "uncertain" in disease name and explain the doubt. Never recommend human medicines or prescription-only drugs. Always include a disclaimer to consult an aquatic vet or experienced fishkeeper before treatment.
 
-Respond strictly as valid JSON:
-\`\`\`json
-{
-  "species_used_for_assessment": {
-    "common_name": "string",
-    "scientific_name": "string"
-  },
-  "overall_health": {
-    "status": "Healthy",
-    "reason_summary": "string"
-  },
-  "suspected_conditions": [
-    {
-      "name": "string",
-      "confidence": 100,
-      "visible_signs": [
-        "string"
-      ],
-      "likely_causes": [
-        "string"
-      ],
-      "recommended_actions": [
-        "string"
-      ]
-    }
-  ],
-  "preventive_tips": [
-    "string"
-  ],
-  "disclaimer": "string"
-}
-\`\`\`
-
 Here is the input:
 Species: {{{json species}}}
 Photo: {{media url=photoDataUri}}`,
       });
 
-      const response = await prompt(input);
-      let jsonString = response.text;
-
-      if (jsonString.startsWith('```json')) {
-        jsonString = jsonString.substring(7, jsonString.length - 3).trim();
-      } else if (jsonString.startsWith('```')) {
-        jsonString = jsonString.substring(3, jsonString.length - 3).trim();
+      const { output } = await prompt(input);
+      if (!output) {
+          throw new Error("AI failed to return structured output.");
       }
-      
-      try {
-        return JSON.parse(jsonString);
-      } catch (e) {
-        console.error("Failed to parse JSON from model:", jsonString, e);
-        throw new Error("AI returned invalid JSON format.");
-      }
+      return output;
     }
   );
   return analyzeFishHealthFlow(input);
