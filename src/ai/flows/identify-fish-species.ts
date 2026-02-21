@@ -62,7 +62,7 @@ export async function identifyFishSpecies(input: IdentifyFishSpeciesInput): Prom
       
       const prompt = ai.definePrompt({
         name: 'identifyFishSpeciesPrompt',
-        model: 'googleai/gemini-1.5-flash-latest',
+        model: 'googleai/gemini-1.5-pro-latest',
         prompt: `You are an expert aquarium fish identifier and taxonomist. Your task is to analyze the provided image and identify the fish.
 
 Your analysis must be structured and methodical. Follow these steps:
