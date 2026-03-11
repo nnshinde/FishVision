@@ -1,8 +1,8 @@
-
 'use server';
 
 /**
  * @fileOverview An advanced AI agent for identifying fish species with detailed vision analysis.
+ * Uses Gemini 1.5 Pro for maximum accuracy in visual identification.
  *
  * - identifyFishSpecies - A function that handles the fish species identification process.
  * - IdentifyFishSpeciesInput - The input type for the function.
@@ -23,11 +23,9 @@ export type IdentifyFishSpeciesInput = z.infer<typeof IdentifyFishSpeciesInputSc
 
 const VisualAnalysisSchema = z.object({
     scene_description: z.string().describe("A clear overall description of the scene."),
-    visible_objects: z.array(z.string()).describe("A list of all visible objects in the image."),
-    visible_text: z.string().optional().describe("Any visible text found in the image, transcribed exactly."),
-    people_detected: z.string().optional().describe("Description of any people detected, including clothing and actions."),
-    setting: z.string().describe("The setting (indoor/outdoor, environment type)."),
-    notable_details: z.string().describe("Any notable details or unusual elements observed."),
+    primary_subject_description: z.string().describe("Detailed description of the fish, markings, fins, and body shape."),
+    setting: z.string().describe("The environment (e.g., home aquarium, professional tank, river, market)."),
+    notable_details: z.string().optional().describe("Any unusual or specific details observed."),
 });
 
 const PrimarySpeciesSchema = z.object({
@@ -70,13 +68,11 @@ export async function identifyFishSpecies(input: IdentifyFishSpeciesInput): Prom
         Analyze the uploaded image carefully and provide a structured assessment.
         
         1. **Scene Description:** Provide a clear overall description of the scene.
-        2. **Visible Objects:** List all distinct objects visible (e.g., specific plants, equipment, substrate).
-        3. **Visible Text:** Transcribe any text exactly as shown in the image.
-        4. **People:** Describe any people detected (clothing, actions, approx age).
-        5. **Setting:** Identify if it is indoor/outdoor and the environment type (e.g., home aquarium, professional tank, river, market).
-        6. **Notable Details:** Mention any unusual or specific details (e.g., specific markings on the fish, water clarity, lighting issues).
+        2. **Fish Details:** Describe the primary subject in detail (colors, fin shape, size, unique markings).
+        3. **Setting:** Identify if it is indoor/outdoor and the environment type.
+        4. **Notable Details:** Mention any unusual elements (water clarity, lighting, behavior).
         
-        Finally, identify the primary fish species and any alternatives. Be concise and precise. If something is unclear, state that it appears unclear instead of guessing.
+        Finally, identify the primary fish species and any alternatives. Be concise and precise.
 
         Photo: {{media url=photoDataUri}}`,
       });

@@ -1,12 +1,7 @@
-
 'use server';
 
 /**
- * @fileOverview Provides answers to questions about a fish.
- *
- * - chatAboutFish - A function that handles the fish chat process.
- * - ChatAboutFishInput - The input type for the chatAboutFish function.
- * - ChatAboutFishOutput - The return type for the chatAboutFish function.
+ * @fileOverview Provides answers to questions about a fish using Gemini 1.5 Flash.
  */
 
 import {ai} from '@/ai/genkit';
@@ -48,6 +43,7 @@ export async function chatAboutFish(input: ChatAboutFishInput): Promise<ChatAbou
 
       const prompt = ai.definePrompt({
           name: 'fishChatPrompt',
+          model: 'googleai/gemini-1.5-flash-latest',
           input: {schema: z.object({
               species: z.any(),
               healthAnalysisJson: z.string().optional(),
@@ -55,28 +51,21 @@ export async function chatAboutFish(input: ChatAboutFishInput): Promise<ChatAbou
           })},
           history: historyForPrompt,
           output: { schema: ChatAboutFishOutputSchema },
-          prompt: `You are a friendly aquarium assistant for FishkeepersClub. You know: (1) The fish species (common + scientific name). (2) The latest health analysis JSON.
+          prompt: `You are a friendly aquarium assistant for FishkeepersClub. 
 
-Goals: Answer follow-up questions about care, diet, tank mates, water parameters, and disease management for this specific fish. Support English and Hinglish in both understanding and replies.
+Goals: Answer questions about care, diet, tank mates, water parameters, and health.
 
-Constraints: Do not contradict the latest health JSON. If user changes the species, respect the updated species. Never claim 100% certainty. For any treatment, mention that this is general guidance and not a veterinary diagnosis. Keep answers concise and actionable, with step-by-step suggestions where helpful.
+Constraints: Do not contradict the health analysis if provided. Always maintain context. Include a short safety disclaimer.
 
-Always maintain context of the fish species and health assessment in your responses. Include a short safety disclaimer.
-
-Here is the context:
+Context:
 Fish Species: {{{json species}}}
-{{#if healthAnalysisJson}}
 Health Analysis: {{{healthAnalysisJson}}}
-{{/if}}
 
-User's latest question: {{{question}}}
+User Question: {{{question}}}
 `,
       });
       
-      const { output } = await prompt({
-          ...input,
-      });
-
+      const { output } = await prompt(input);
       if (!output) {
         throw new Error("AI failed to return structured output.");
       }
