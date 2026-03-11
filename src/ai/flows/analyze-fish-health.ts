@@ -1,12 +1,7 @@
-
 'use server';
 
 /**
- * @fileOverview Visually assesses fish health from a photo using Gemini 2.0 Flash.
- *
- * - analyzeFishHealth - A function that handles the fish health analysis.
- * - AnalyzeFishHealthInput - The input type for the function.
- * - AnalyzeFishHealthOutput - The return type for the function.
+ * @fileOverview Visually assesses fish health from a photo using Gemini 1.5 Flash.
  */
 
 import {ai} from '@/ai/genkit';
@@ -57,7 +52,7 @@ export async function analyzeFishHealth(input: AnalyzeFishHealthInput): Promise<
       
       const prompt = ai.definePrompt({
         name: 'analyzeFishHealthPrompt',
-        model: 'googleai/gemini-2.0-flash',
+        model: 'googleai/gemini-1.5-flash',
         input: { schema: AnalyzeFishHealthInputSchema },
         output: { schema: AnalyzeFishHealthOutputSchema },
         prompt: `You are an aquatic veterinarian and experienced aquarium hobbyist. 

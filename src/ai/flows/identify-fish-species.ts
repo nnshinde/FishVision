@@ -1,9 +1,8 @@
-
 'use server';
 
 /**
  * @fileOverview An advanced AI agent for identifying fish species with detailed vision analysis.
- * Uses Gemini 2.0 Flash for maximum accuracy and speed in visual identification.
+ * Uses Gemini 1.5 Flash for high speed and reliable quota availability.
  *
  * - identifyFishSpecies - A function that handles the fish species identification process.
  * - IdentifyFishSpeciesInput - The input type for the function.
@@ -61,7 +60,7 @@ export async function identifyFishSpecies(input: IdentifyFishSpeciesInput): Prom
     async input => {
       const prompt = ai.definePrompt({
         name: 'identifyFishSpeciesPrompt',
-        model: 'googleai/gemini-2.0-flash',
+        model: 'googleai/gemini-1.5-flash',
         input: { schema: IdentifyFishSpeciesInputSchema },
         output: { schema: IdentifyFishSpeciesOutputSchema },
         prompt: `You are an advanced vision AI model specialized in ichthyology.
