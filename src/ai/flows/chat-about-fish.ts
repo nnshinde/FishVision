@@ -1,7 +1,8 @@
+
 'use server';
 
 /**
- * @fileOverview Provides answers to questions about a fish using Gemini 1.5 Flash.
+ * @fileOverview Provides answers to questions about a fish using Gemini 2.0 Flash.
  */
 
 import {ai} from '@/ai/genkit';
@@ -43,7 +44,7 @@ export async function chatAboutFish(input: ChatAboutFishInput): Promise<ChatAbou
 
       const prompt = ai.definePrompt({
           name: 'fishChatPrompt',
-          model: 'googleai/gemini-1.5-flash-latest',
+          model: 'googleai/gemini-2.0-flash',
           input: {schema: z.object({
               species: z.any(),
               healthAnalysisJson: z.string().optional(),

@@ -2,7 +2,7 @@
 'use server';
 
 /**
- * @fileOverview Detects diseases or abnormalities in fish from a photo.
+ * @fileOverview Detects diseases or abnormalities in fish from a photo using Gemini 2.0 Flash.
  *
  * - detectFishDiseases - A function that handles the fish disease detection process.
  * - DetectFishDiseasesInput - The input type for the detectFishDiseases function.
@@ -44,7 +44,7 @@ export async function detectFishDiseases(input: DetectFishDiseasesInput): Promis
       
       const prompt = ai.definePrompt({
         name: 'detectFishDiseasesPrompt',
-        model: 'googleai/gemini-1.5-flash-latest',
+        model: 'googleai/gemini-2.0-flash',
         input: {schema: DetectFishDiseasesInputSchema},
         output: { schema: DetectFishDiseasesOutputSchema },
         prompt: `You are an expert veterinarian specializing in fish diseases.

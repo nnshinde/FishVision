@@ -34,7 +34,7 @@ export async function testApiKey(): Promise<TestApiKeyOutput> {
 
       try {
         const { text } = await ai.generate({
-          model: 'googleai/gemini-1.5-flash',
+          model: 'googleai/gemini-2.0-flash',
           prompt: 'Please say the phrase "Hello World!" and nothing else.',
           config: {
             temperature: 0,
