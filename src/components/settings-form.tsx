@@ -2,12 +2,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getAppSettings, setAppSettings } from '@/lib/history';
+import { getAppSettings, setAppSettings, setLatestScan } from '@/lib/history';
 import type { AppSettings } from '@/lib/history';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { ShieldCheck, Trash2 } from 'lucide-react';
+import { ShieldCheck, Trash2, RefreshCcw } from 'lucide-react';
 import { Button } from './ui/button';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { useUser, useFirestore } from '@/firebase';
 import { collection, getDocs, writeBatch } from 'firebase/firestore';
+import { useRouter } from 'next/navigation';
 
 export function SettingsForm() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -30,6 +31,7 @@ export function SettingsForm() {
   const { toast } = useToast();
   const { user } = useUser();
   const firestore = useFirestore();
+  const router = useRouter();
 
   useEffect(() => {
     setSettings(getAppSettings());
@@ -76,6 +78,20 @@ export function SettingsForm() {
     }
   }
 
+  const handleResetApp = () => {
+      // Clear local storage and session storage
+      localStorage.clear();
+      sessionStorage.clear();
+      setLatestScan(null);
+      toast({
+          title: "App Reset",
+          description: "Local data cleared. Reloading page...",
+      });
+      setTimeout(() => {
+          window.location.href = '/';
+      }, 1000);
+  }
+
   // Avoid hydration mismatch by rendering only on the client
   if (!isMounted || !settings) {
     return null;
@@ -86,10 +102,10 @@ export function SettingsForm() {
         <div className="flex items-center justify-between rounded-lg border p-4">
             <div className="space-y-0.5">
                 <Label htmlFor="local-only-mode" className="text-base font-medium">
-                    Local-only Mode (Not Implemented)
+                    Local-only Mode (Experimental)
                 </Label>
                 <p className="text-sm text-muted-foreground">
-                    This feature is disabled when signed in.
+                    Disable cloud saving and AI features (not recommended).
                 </p>
             </div>
             <Switch
@@ -110,7 +126,7 @@ export function SettingsForm() {
             </Alert>
         )}
 
-        <div className="rounded-lg border p-4">
+        <div className="rounded-lg border p-4 space-y-4">
             <div className="flex items-center justify-between">
                  <div className="space-y-0.5">
                     <Label className="text-base font-medium">
@@ -143,6 +159,21 @@ export function SettingsForm() {
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
+            </div>
+            
+            <div className="border-t pt-4 flex items-center justify-between">
+                <div className="space-y-0.5">
+                    <Label className="text-base font-medium">
+                        Restart App
+                    </Label>
+                    <p className="text-sm text-muted-foreground">
+                        Reset local state and start fresh.
+                    </p>
+                </div>
+                <Button variant="outline" onClick={handleResetApp}>
+                    <RefreshCcw className="mr-2 h-4 w-4" />
+                    Reset & Restart
+                </Button>
             </div>
         </div>
     </div>
